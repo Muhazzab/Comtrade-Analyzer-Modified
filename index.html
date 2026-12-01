@@ -1516,9 +1516,12 @@
         document.getElementById('homeConfirmModal').style.display = 'flex';
     });
     document.getElementById('confirmHomeBtn').addEventListener('click', () => { document.getElementById('homeConfirmModal').style.display = 'none'; goHome(); });
+    // Escape closes any open pop-up, exactly as its × button does.
     document.addEventListener('keydown', (e) => {
-        const m = document.getElementById('homeConfirmModal');
-        if (e.key === 'Escape' && m.style.display === 'flex') { m.style.display = 'none'; }
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.modal').forEach(m => {
+            if (m.style.display === 'flex') { const x = m.querySelector('.close-btn'); if (x) x.click(); else m.style.display = 'none'; }
+        });
     });
 
     function generateFrequencyTrack(sourceIdx) {
