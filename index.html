@@ -350,7 +350,7 @@
     </div>
     
     <div class="header-center">
-        <button id="closeRecordBtn" class="btn-default tool-btn" title="Close Record (stops it reopening on refresh)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9.5" y1="12.5" x2="14.5" y2="17.5"></line><line x1="14.5" y1="12.5" x2="9.5" y2="17.5"></line></svg></button>
+        <button id="homeBtn" class="btn-default tool-btn" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></button>
         <button id="openGroupModalBtn" class="btn-action tool-btn" title="Group Signals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></button>
         <button id="openTransformModalBtn" class="btn-action tool-btn" title="Create Transformed Trace"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></button>
         <button id="openScaleModalBtn" class="btn-math tool-btn" title="Create Scaled Trace"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button>
@@ -1363,11 +1363,21 @@
         }
     }
 
-    // ---- Session persistence: keep the open record across a browser refresh ----
-    // The raw CFG/DAT go to IndexedDB (they can be many MB); the small view state
-    // goes to localStorage, written synchronously when the page is hidden or unloaded.
-    const PERSIST_DB = 'comtradeAnalyzer', PERSIST_STORE = 'session', PERSIST_KEY = 'currentRecord', STATE_KEY = 'comtradeAnalyzer.viewState';
-    let persistDisabled = false;
+    // ---- Session persistence: keep the open record across a browser refresh only ----
+    // The raw CFG/DAT go to IndexedDB (they can be many MB), keyed by an id held in
+    // sessionStorage. sessionStorage survives a refresh of the tab but is cleared when
+    // the tab or browser is closed, so a fresh visit always starts at the home page.
+    // The small view state goes to sessionStorage, written when the page is hidden or unloaded.
+    const PERSIST_DB = 'comtradeAnalyzer', PERSIST_STORE = 'session', STATE_KEY = 'comtradeAnalyzer.viewState', TAB_KEY = 'comtradeAnalyzer.tabId';
+    const STALE_RECORD_MS = 12 * 60 * 60 * 1000;
+    let persistDisabled = false, isNewSession = false;
+    const PERSIST_KEY = (() => {
+        try {
+            let id = sessionStorage.getItem(TAB_KEY);
+            if (!id) { isNewSession = true; id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); sessionStorage.setItem(TAB_KEY, id); }
+            return 'record_' + id;
+        } catch (e) { persistDisabled = true; return null; }
+    })();
 
     function openPersistDb() {
         return new Promise((resolve, reject) => {
@@ -1388,9 +1398,9 @@
     }
 
     function persistRecord() {
-        if (!filesLoaded.cfg || !filesLoaded.dat) return;
+        if (persistDisabled || !filesLoaded.cfg || !filesLoaded.dat) return;
         const record = { cfg: filesLoaded.cfg, dat: filesLoaded.dat, baseName: filesLoaded.baseName, savedAt: Date.now() };
-        try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+        try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
         persistDbRequest('readwrite', store => store.put(record, PERSIST_KEY))
             .then(() => { filesLoaded.savedAt = record.savedAt; saveViewState(); })
             .catch(err => console.warn('Could not keep the record for refresh:', err));
@@ -1413,7 +1423,7 @@
 
     function saveViewState() {
         if (persistDisabled || !cfgData || !filesLoaded.savedAt) return;
-        try { localStorage.setItem(STATE_KEY, JSON.stringify(getWorkspaceState())); } catch (e) { console.warn('Could not save view state:', e); }
+        try { sessionStorage.setItem(STATE_KEY, JSON.stringify(getWorkspaceState())); } catch (e) { console.warn('Could not save view state:', e); }
     }
 
     function applyWorkspaceState(state) {
@@ -1437,34 +1447,51 @@
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
     }
 
+    function pruneOldRecords() {
+        // Records left behind by closed tabs or browsers are never restored; remove them.
+        return persistDbRequest('readwrite', store => {
+            const req = store.openCursor();
+            req.onsuccess = () => {
+                const cur = req.result; if (!cur) return;
+                const stale = cur.key !== PERSIST_KEY && (!cur.value || !cur.value.savedAt || Date.now() - cur.value.savedAt > STALE_RECORD_MS || !String(cur.key).startsWith('record_'));
+                if (stale) cur.delete();
+                cur.continue();
+            };
+            return null;
+        }).catch(() => {});
+    }
+
     function restoreSession() {
-        persistDbRequest('readonly', store => store.get(PERSIST_KEY)).then(record => {
+        if (persistDisabled) return;
+        const cleanup = pruneOldRecords();
+        if (isNewSession) return;
+        cleanup.then(() => persistDbRequest('readonly', store => store.get(PERSIST_KEY))).then(record => {
             if (!record || !record.cfg || !record.dat || cfgData) return;
             let state = null;
-            try { state = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
+            try { state = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
             if (state && state.recordSavedAt !== record.savedAt) state = null;
             filesLoaded = { cfg: record.cfg, dat: record.dat, baseName: record.baseName || 'analyzer_export', savedAt: record.savedAt };
             try { parseFiles(state); } catch (err) {
                 console.error('Could not restore the previous record:', err);
                 // A state that no longer fits the record should not trap the user: retry with defaults.
-                try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+                try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
                 if (state) { try { parseFiles(null); return; } catch (e) {} }
-                closeRecord();
+                goHome();
             }
         }).catch(err => console.warn('Could not read the saved record:', err));
     }
 
-    function closeRecord() {
+    function goHome() {
         persistDisabled = true;
-        try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+        try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
         persistDbRequest('readwrite', store => store.delete(PERSIST_KEY)).catch(() => {}).finally(() => location.reload());
     }
 
     window.addEventListener('pagehide', saveViewState);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveViewState(); });
-    document.getElementById('closeRecordBtn').addEventListener('click', () => {
+    document.getElementById('homeBtn').addEventListener('click', () => {
         if (!cfgData) return;
-        if (confirm('Close this record? Unsaved changes to groups, traces and layout will be lost. Use Save Configuration first to keep them.')) closeRecord();
+        if (confirm('Go back to the home page? Unsaved changes to groups, traces and layout will be lost. Use Save Configuration first to keep them.')) goHome();
     });
 
     function generateFrequencyTrack(sourceIdx) {
