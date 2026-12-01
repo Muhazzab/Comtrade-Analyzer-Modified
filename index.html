@@ -361,7 +361,7 @@
         <button id="printBtn" class="btn-default tool-btn" title="Print to PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
         <button id="openExportModalBtn" class="btn-export tool-btn" title="Export COMTRADE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
         <button id="saveConfigBtn" class="btn-config tool-btn" title="Save Configuration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button>
-        <button id="loadConfigBtn" class="btn-config tool-btn" title="Load Configuration" onclick="document.getElementById('fileInput').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></button>
+        <button id="loadConfigBtn" class="btn-config tool-btn" title="Load Configuration" onclick="openFilePicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></button>
         <button id="boxZoomBtn" class="btn-default tool-btn" title="Box Zoom (Esc to cancel)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="11" cy="11" r="3"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
         <button id="resetZoomBtn" class="btn-default tool-btn" title="Reset Zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></button>
     </div>
@@ -404,7 +404,7 @@
                 To open a COMTRADE record, please select both the CFG and DAT files together from your directory.
             </p>
             <div style="display: flex; justify-content: flex-end;">
-                <button class="btn-action" onclick="document.getElementById('fileWarningModal').style.display='none'; document.getElementById('fileInput').click();">Select Files Again</button>
+                <button class="btn-action" onclick="document.getElementById('fileWarningModal').style.display='none'; openFilePicker();">Select Files Again</button>
             </div>
         </div>
     </div>
@@ -896,10 +896,69 @@
         });
     });
 
-    document.getElementById('dropOverlay').addEventListener('click', () => document.getElementById('fileInput').click());
+    // ---- Remember where the record came from, so Save Configuration can open that folder ----
+    // Chrome/Edge expose file handles (File System Access API); the save dialog can then start
+    // in the record's folder. Other browsers keep the original file input and download behaviour.
+    let lastFileHandle = null;
+    const pickRecordHandle = (handles) => handles.find(h => h && /\.(cfg|cff|dat)$/i.test(h.name)) || null;
+
+    async function openFilePicker() {
+        if (!window.showOpenFilePicker) { document.getElementById('fileInput').click(); return; }
+        let handles;
+        try {
+            const opts = { multiple: true, types: [{ description: 'COMTRADE / configuration', accept: { 'application/octet-stream': ['.cfg', '.dat', '.cff', '.json'] } }], excludeAcceptAllOption: false };
+            if (lastFileHandle) opts.startIn = lastFileHandle;
+            handles = await window.showOpenFilePicker(opts);
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;          // user cancelled
+            document.getElementById('fileInput').click(); return;   // picker unavailable here: fall back
+        }
+        const files = await Promise.all(handles.map(h => h.getFile()));
+        const recHandle = pickRecordHandle(handles); if (recHandle) lastFileHandle = recHandle;
+        handleFiles(files);
+    }
+
+    async function saveConfiguration() {
+        if (!cfgData) { alert("No workspace to save."); return false; }
+        const config = { 
+            virtualSignals: virtualSignals, customGroups: customGroups, colorMap: colorMap, globalIsComplexMap: globalIsComplexMap,
+            hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible 
+        };
+        const json = JSON.stringify(config, null, 2);
+        if (window.showSaveFilePicker) {
+            try {
+                const opts = { suggestedName: `${filesLoaded.baseName}.json`, types: [{ description: 'Configuration', accept: { 'application/json': ['.json'] } }] };
+                if (lastFileHandle) opts.startIn = lastFileHandle;
+                let fh;
+                try { fh = await window.showSaveFilePicker(opts); }
+                catch (err) { if (err && err.name === 'AbortError') return false; if (!opts.startIn) throw err; delete opts.startIn; fh = await window.showSaveFilePicker(opts); }
+                const w = await fh.createWritable(); await w.write(json); await w.close();
+                return true;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return false;
+                console.warn('Save dialog unavailable, downloading instead:', err);
+            }
+        }
+        const blob = new Blob([json], { type: "application/json" });
+        const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `${filesLoaded.baseName}.json`;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        await new Promise(r => setTimeout(r, 800));   // let the download start before anything reloads the page
+        return true;
+    }
+
+    document.getElementById('dropOverlay').addEventListener('click', () => openFilePicker());
     document.body.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drag-active'); });
     document.body.addEventListener('dragleave', (e) => { if (e.clientX === 0 || e.clientY === 0) document.body.classList.remove('drag-active'); });
-    document.body.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('drag-active'); handleFiles(e.dataTransfer.files); });
+    document.body.addEventListener('drop', (e) => {
+        e.preventDefault(); document.body.classList.remove('drag-active');
+        const files = Array.from(e.dataTransfer.files);
+        const items = Array.from(e.dataTransfer.items || []).filter(it => it.kind === 'file' && typeof it.getAsFileSystemHandle === 'function');
+        if (items.length === 0) { handleFiles(files); return; }
+        // Handles must be requested during the drop event; they resolve shortly after.
+        Promise.all(items.map(it => it.getAsFileSystemHandle().catch(() => null)))
+            .then(handles => { if (files.some(f => /\.(cfg|cff|dat)$/i.test(f.name))) lastFileHandle = pickRecordHandle(handles); })
+            .finally(() => handleFiles(files));
+    });
     document.getElementById('fileInput').addEventListener('change', (e) => handleFiles(e.target.files));
     
     document.getElementById('boxZoomBtn').addEventListener('click', () => { toggleBoxZoom(!isBoxZoomActive); });
@@ -1236,16 +1295,7 @@
 
     document.getElementById('runExportBtn').addEventListener('click', () => { document.getElementById('exportModal').style.display = 'none'; exportComtrade(); });
 
-    document.getElementById('saveConfigBtn').addEventListener('click', () => {
-        if (!cfgData) { alert("No workspace to save."); return; }
-        const config = { 
-            virtualSignals: virtualSignals, customGroups: customGroups, colorMap: colorMap, globalIsComplexMap: globalIsComplexMap,
-            hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible 
-        };
-        const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
-        const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `${filesLoaded.baseName}.json`;
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    });
+    document.getElementById('saveConfigBtn').addEventListener('click', () => { saveConfiguration(); });
 
     function loadConfig(file) {
         const reader = new FileReader();
@@ -1414,7 +1464,9 @@
 
     function persistDbRequest(mode, fn) {
         return openPersistDb().then(db => new Promise((resolve, reject) => {
-            const tx = db.transaction(PERSIST_STORE, mode); const req = fn(tx.objectStore(PERSIST_STORE));
+            let tx, req;
+            try { tx = db.transaction(PERSIST_STORE, mode); req = fn(tx.objectStore(PERSIST_STORE)); }
+            catch (err) { db.close(); reject(err); return; }
             tx.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); };
             tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
         }));
@@ -1422,9 +1474,10 @@
 
     function persistRecord() {
         if (persistDisabled || !filesLoaded.cfg || !filesLoaded.dat) return;
-        const record = { cfg: filesLoaded.cfg, dat: filesLoaded.dat, baseName: filesLoaded.baseName, savedAt: Date.now() };
+        const record = { cfg: filesLoaded.cfg, dat: filesLoaded.dat, baseName: filesLoaded.baseName, savedAt: Date.now(), fileHandle: lastFileHandle || null };
         try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
         persistDbRequest('readwrite', store => store.put(record, PERSIST_KEY))
+            .catch(err => { if (!record.fileHandle) throw err; record.fileHandle = null; return persistDbRequest('readwrite', store => store.put(record, PERSIST_KEY)); })
             .then(() => { filesLoaded.savedAt = record.savedAt; saveViewState(); })
             .catch(err => console.warn('Could not keep the record for refresh:', err));
     }
@@ -1494,6 +1547,7 @@
             try { state = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
             if (state && state.recordSavedAt !== record.savedAt) state = null;
             filesLoaded = { cfg: record.cfg, dat: record.dat, baseName: record.baseName || 'analyzer_export', savedAt: record.savedAt };
+            if (record.fileHandle) lastFileHandle = record.fileHandle;
             try { parseFiles(state); } catch (err) {
                 console.error('Could not restore the previous record:', err);
                 // A state that no longer fits the record should not trap the user: retry with defaults.
@@ -1519,8 +1573,7 @@
     document.getElementById('confirmHomeBtn').addEventListener('click', () => { document.getElementById('homeConfirmModal').style.display = 'none'; goHome(); });
     document.getElementById('saveAndHomeBtn').addEventListener('click', () => {
         document.getElementById('homeConfirmModal').style.display = 'none';
-        document.getElementById('saveConfigBtn').click();   // same download as the Save Configuration button
-        setTimeout(goHome, 800);                             // let the download start before the page reloads
+        saveConfiguration().then(saved => { if (saved) goHome(); });   // stay on the record if the save is cancelled
     });
     // Escape closes any open pop-up, exactly as its × button does.
     document.addEventListener('keydown', (e) => {
