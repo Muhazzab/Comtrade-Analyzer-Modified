@@ -1113,6 +1113,7 @@
     document.getElementById('saveGroupBtn').addEventListener('click', () => {
         const s1 = parseInt(document.getElementById('gSig1').value), s2 = parseInt(document.getElementById('gSig2').value), s3 = parseInt(document.getElementById('gSig3').value);
         if (isNaN(s1) || isNaN(s2) || isNaN(s3)) { alert("Cannot create group: Incompatible or missing signals."); return; }
+        if (new Set([s1, s2, s3]).size < 3) { alert("Please choose three different signals for the group."); return; }
         const gName = document.getElementById('gNameInput').value || 'Custom Group';
         if (isNameTaken(gName)) { alert("Name already in use. Please choose a unique name."); return; }
         
@@ -1811,8 +1812,38 @@
             }
         }
         
+        // Virtual signals point at their inputs by channel index, and those indices move when an
+        // earlier trace is wiped or the AFC channel is added. Remember each input's name and
+        // re-find it by name on every render so the reference always stays on the same signal.
+        const chNameAt = i => (cfgData.analogs[i] ? cfgData.analogs[i].name : undefined);
+        const resolveCh = (idx, name) => {
+            if (name === undefined) return idx;
+            if (cfgData.analogs[idx] && cfgData.analogs[idx].name === name) return idx;
+            return cfgData.analogs.findIndex(c => c && c.name === name);
+        };
+        const resolveGroupChannels = g => g.indices.map((ix, k) => (g.channelNames && g.channelNames[k] !== undefined) ? resolveCh(ix, g.channelNames[k]) : ix);
+
         virtualSignals.forEach((vs, vIndex) => {
             if (!vs.id) vs.id = 'vs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            if (vs.type === 'scale' || vs.type === 'transform') {
+                if (vs.sourceName === undefined) vs.sourceName = chNameAt(vs.source);
+                vs.source = resolveCh(vs.source, vs.sourceName);
+                if (vs.source < 0 || !signalData[vs.source]) return;
+            } else if (vs.type === 'math' && vs.op !== '3P') {
+                if (vs.s1Name === undefined) vs.s1Name = chNameAt(vs.s1);
+                if (vs.s2Name === undefined) vs.s2Name = chNameAt(vs.s2);
+                vs.s1 = resolveCh(vs.s1, vs.s1Name); vs.s2 = resolveCh(vs.s2, vs.s2Name);
+                if (vs.s1 < 0 || vs.s2 < 0 || !signalData[vs.s1] || !signalData[vs.s2]) return;
+            } else if (vs.type === 'math' && vs.op === '3P') {
+                if (vs.s1Group === undefined && customGroups[vs.s1]) vs.s1Group = customGroups[vs.s1].name;
+                if (vs.s2Group === undefined && customGroups[vs.s2]) vs.s2Group = customGroups[vs.s2].name;
+                const g1 = customGroups.findIndex(g => g.name === vs.s1Group), g2 = customGroups.findIndex(g => g.name === vs.s2Group);
+                if (g1 >= 0) vs.s1 = g1; if (g2 >= 0) vs.s2 = g2;
+            } else if (vs.type === 'seq') {
+                if (!vs.sourceNames) vs.sourceNames = vs.indices.map(chNameAt);
+                vs.indices = vs.indices.map((ix, k) => resolveCh(ix, vs.sourceNames[k]));
+                if (vs.indices.some(i => i < 0 || !signalData[i])) return;
+            }
             
             if (vs.type === 'createGroup') {
                 if (!vs.groupCreated) {
@@ -1857,8 +1888,10 @@
                     const vGrp = customGroups[vs.s1]; const iGrp = customGroups[vs.s2];
                     if (!vGrp || !iGrp) return;
                     
-                    const vA_idx = vGrp.indices[0], vB_idx = vGrp.indices[1], vC_idx = vGrp.indices[2];
-                    const iA_idx = iGrp.indices[0], iB_idx = iGrp.indices[1], iC_idx = iGrp.indices[2];
+                    const vIdx = resolveGroupChannels(vGrp), iIdx = resolveGroupChannels(iGrp);
+                    if (vIdx.length < 3 || iIdx.length < 3 || vIdx.concat(iIdx).some(i => i < 0 || !signalData[i])) return;
+                    const vA_idx = vIdx[0], vB_idx = vIdx[1], vC_idx = vIdx[2];
+                    const iA_idx = iIdx[0], iB_idx = iIdx[1], iC_idx = iIdx[2];
                     
                     const pChV = cfgData.analogs[vA_idx], pChI = cfgData.analogs[iA_idx];
                     const toPrimaryV = viewMode === 'S' ? (pChV.primary || 1) / (pChV.secondary || 1) : 1;
@@ -1866,7 +1899,7 @@
 
                     if (!isC) {
                         const sigVa = signalData[vA_idx], sigVb = signalData[vB_idx], sigVc = signalData[vC_idx];
-                        const sigIa = signalData[iA_idx], sigIb = signalData[iC_idx], sigIc = signalData[iC_idx];
+                        const sigIa = signalData[iA_idx], sigIb = signalData[iB_idx], sigIc = signalData[iC_idx];
                         const scaleTotal = toPrimaryV * toPrimaryI;
                         for (let i = 0; i < len; i++) {
                             const P_inst = (sigVa[i]*sigIa[i] + sigVb[i]*sigIb[i] + sigVc[i]*sigIc[i]) * scaleTotal;
@@ -1997,13 +2030,14 @@
         if (Array.from(afcSelect.options).some(o => o.value === currentAfc)) afcSelect.value = currentAfc; else afcSelect.value = "-1";
 
         const refSelect = document.getElementById('refAngleSelect'); 
-        const currentRef = refSelect.value; refSelect.innerHTML = '<option value="-1">Absolute (0°)</option>';
+        const currentRef = refSelect.value; const currentRefText = refSelect.selectedOptions[0] ? refSelect.selectedOptions[0].textContent : ''; refSelect.innerHTML = '<option value="-1">Absolute (0°)</option>';
         cfgData.analogs.forEach((ch, i) => { 
             if (ch.deleted || ch.name === 'AFC Frequency') return; 
             const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(); 
             const opt = document.createElement('option'); opt.value = i; opt.textContent = ` ${cleanName}`; refSelect.appendChild(opt); 
         });
-        if (Array.from(refSelect.options).some(o => o.value === currentRef)) refSelect.value = currentRef; else refSelect.value = "-1";
+        const sameRef = currentRef !== '-1' && currentRefText ? Array.from(refSelect.options).find(o => o.textContent === currentRefText) : null;
+        if (sameRef) refSelect.value = sameRef.value; else if (Array.from(refSelect.options).some(o => o.value === currentRef)) refSelect.value = currentRef; else refSelect.value = "-1";
 
         customGroups.forEach(g => {
             if (!g.channelNames || g.channelNames.length === 0) { g.channelNames = g.indices.map(i => cfgData.analogs[i] ? cfgData.analogs[i].name : null).filter(n => n !== null); }
@@ -2191,6 +2225,8 @@
         gTitleInput.addEventListener('change', (e) => { 
             let newName = e.target.value.trim(); if (newName === '') newName = 'Group'; 
             if (isNameTaken(newName, gIdx)) { alert("Name already in use. Reverting to previous name."); e.target.value = group.name; return; }
+            const oldName = customGroups[gIdx].name;
+            virtualSignals.forEach(v => { if (v.s1Group === oldName) v.s1Group = newName; if (v.s2Group === oldName) v.s2Group = newName; });
             customGroups[gIdx].name = newName; 
         });
         const colon = document.createElement('span'); colon.textContent = ': '; colon.style.marginRight = '5px';
@@ -2443,7 +2479,7 @@
     }
 
     function createSignalTimingRow() {
-        if (!digitalVisible || cfgData.numD === 0) return;
+        if (cfgData.numD === 0) return;
         
         let activeSignals = [];
         let maxEvents = 0;
@@ -2477,6 +2513,7 @@
         row.className = 'chart-row print-new-page';
         row.id = 'row-SignalTiming';
         row.style.flexDirection = 'column';
+        if (!digitalVisible) row.style.display = 'none';
         
         const header = document.createElement('div');
         header.className = 'chart-header';
@@ -2550,8 +2587,7 @@
         
         let newTotalUs = us + Math.round(relTimeMs * 1000);
         let addSec = Math.floor(newTotalUs / 1000000);
-        let remUs = newTotalUs % 1000000;
-        if (remUs < 0) { remUs += 1000000; addSec -= 1; }
+        let remUs = newTotalUs - addSec * 1000000;   // always 0..999999 because addSec is floored
         
         let finalDate = new Date(Date.UTC(y, m, d, h, min, s + addSec));
         
@@ -2567,7 +2603,7 @@
     }
 
     function createChronologicalSOERow() {
-        if (!digitalVisible || cfgData.numD === 0) return;
+        if (cfgData.numD === 0) return;
         
         let allEvents = [];
         cfgData.digitals.forEach((dCh, ch) => {
@@ -2878,7 +2914,7 @@
         let exportIndices = []; for (let i = 0; i < cfgData.numA; i++) { const cb = document.getElementById(`expA_${i}`); if (cb && cb.checked) exportIndices.push(i); }
         if (exportIndices.length === 0 && (!incDigitals || cfgData.numD === 0)) { alert("No signals selected for export."); return; }
         const exportAnalogs = exportIndices.map((origIdx, newIdx) => {
-            const ch = cfgData.analogs[origIdx]; const maxVal = Math.max(...signalData[origIdx].map(Math.abs)); let a = maxVal / 32767.0; if (a === 0) a = 1.0;
+            const ch = cfgData.analogs[origIdx]; let maxVal = 0; const srcArr = signalData[origIdx]; for (let k = 0; k < srcArr.length; k++) { const v = Math.abs(srcArr[k]); if (v > maxVal) maxVal = v; } let a = maxVal / 32767.0; if (a === 0) a = 1.0;
             return { origIdx, newIdx: newIdx + 1, name: ch.name, unit: ch.units, a: a, b: 0, primary: ch.primary, secondary: ch.secondary, ps: viewMode };
         });
         const numA = exportAnalogs.length; const numD = incDigitals ? cfgData.numD : 0;
@@ -2887,8 +2923,12 @@
         exportAnalogs.forEach(ch => { if (is1991Export) { cfgStr += `${ch.newIdx},${ch.name},,,${ch.unit},${ch.a.toExponential(5)},${ch.b},0,-32767,32767\r\n`; } else { cfgStr += `${ch.newIdx},${ch.name},,,${ch.unit},${ch.a.toExponential(5)},${ch.b},0,-32767,32767,${ch.primary},${ch.secondary},${ch.ps}\r\n`; } });
         if (incDigitals) { cfgData.digitals.forEach((d, i) => { cfgStr += `${i+1},${d.name},,,0\r\n`; }); }
         cfgStr += `${cfgData.nominalFreq}\r\n1\r\n${cfgData.sampleRate},${timeData.length}\r\n`;
-        const pad = (n, w) => String(n).padStart(w, '0'); const st = new Date(cfgData.startTimeSec * 1000); const timeStr = `${pad(st.getUTCDate(),2)}/${pad(st.getUTCMonth()+1,2)}/${st.getUTCFullYear()},${pad(st.getUTCHours(),2)}:${pad(st.getUTCMinutes(),2)}:${pad(st.getUTCSeconds(),2)}.000000`;
-        cfgStr += `${timeStr}\r\n${timeStr}\r\n${format}\r\n1\r\n`;
+        const pad = (n, w) => String(n).padStart(w, '0');
+        const fmtUs = (totalUs) => { const sec = Math.floor(totalUs / 1e6); const us = Math.round(totalUs - sec * 1e6); const st = new Date(sec * 1000); return `${pad(st.getUTCDate(),2)}/${pad(st.getUTCMonth()+1,2)}/${st.getUTCFullYear()},${pad(st.getUTCHours(),2)}:${pad(st.getUTCMinutes(),2)}:${pad(st.getUTCSeconds(),2)}.${pad(us,6)}`; };
+        // Start and trigger come from the record (trigger as adjusted in the app); start = trigger + start offset.
+        const trigUs = parseComtradeTime(cfgData.triggerTimeStr);
+        const trigStr = trigUs ? fmtUs(trigUs) : fmtUs(0), startStr = trigUs ? fmtUs(trigUs + Math.round(cfgData.startTimeSec * 1e6)) : fmtUs(0);
+        cfgStr += `${startStr}\r\n${trigStr}\r\n${format}\r\n1\r\n`;
 
         let datBlob;
         if (format === 'ASCII') {
