@@ -350,6 +350,7 @@
     </div>
     
     <div class="header-center">
+        <button id="closeRecordBtn" class="btn-default tool-btn" title="Close Record (stops it reopening on refresh)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9.5" y1="12.5" x2="14.5" y2="17.5"></line><line x1="14.5" y1="12.5" x2="9.5" y2="17.5"></line></svg></button>
         <button id="openGroupModalBtn" class="btn-action tool-btn" title="Group Signals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></button>
         <button id="openTransformModalBtn" class="btn-action tool-btn" title="Create Transformed Trace"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></button>
         <button id="openScaleModalBtn" class="btn-math tool-btn" title="Create Scaled Trace"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button>
@@ -1321,7 +1322,7 @@
         }
     }
 
-    function parseFiles() {
+    function parseFiles(restoreState = null) {
         const cfgLines = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, ''));
         const firstLineParts = cfgLines[0].split(','); 
         const is1991 = firstLineParts.length < 3 || (firstLineParts[2].trim() !== '1999' && firstLineParts[2].trim() !== '2013');
@@ -1352,8 +1353,119 @@
         cfgData.triggerTimeStr = cfgLines[startLineIdx + 1] ? cfgLines[startLineIdx + 1].trim() : '--';
         cfgData.startTimeSec = (startTimeUs - triggerTimeUs) / 1000000; 
 
-        virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; autoDetectGroups(); processDataAndRender(false);
+        virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; autoDetectGroups();
+        if (restoreState) {
+            applyWorkspaceState(restoreState);
+            processDataAndRender(restoreState.cursor1 !== null && restoreState.cursor1 !== undefined);
+        } else {
+            processDataAndRender(false);
+            persistRecord();
+        }
     }
+
+    // ---- Session persistence: keep the open record across a browser refresh ----
+    // The raw CFG/DAT go to IndexedDB (they can be many MB); the small view state
+    // goes to localStorage, written synchronously when the page is hidden or unloaded.
+    const PERSIST_DB = 'comtradeAnalyzer', PERSIST_STORE = 'session', PERSIST_KEY = 'currentRecord', STATE_KEY = 'comtradeAnalyzer.viewState';
+    let persistDisabled = false;
+
+    function openPersistDb() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+            const req = indexedDB.open(PERSIST_DB, 1);
+            req.onupgradeneeded = () => { req.result.createObjectStore(PERSIST_STORE); };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function persistDbRequest(mode, fn) {
+        return openPersistDb().then(db => new Promise((resolve, reject) => {
+            const tx = db.transaction(PERSIST_STORE, mode); const req = fn(tx.objectStore(PERSIST_STORE));
+            tx.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); };
+            tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        }));
+    }
+
+    function persistRecord() {
+        if (!filesLoaded.cfg || !filesLoaded.dat) return;
+        const record = { cfg: filesLoaded.cfg, dat: filesLoaded.dat, baseName: filesLoaded.baseName, savedAt: Date.now() };
+        try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+        persistDbRequest('readwrite', store => store.put(record, PERSIST_KEY))
+            .then(() => { filesLoaded.savedAt = record.savedAt; saveViewState(); })
+            .catch(err => console.warn('Could not keep the record for refresh:', err));
+    }
+
+    function getWorkspaceState() {
+        let zoom = null;
+        if (charts.length > 0 && charts[0].scales && charts[0].scales.x) zoom = { min: charts[0].scales.x.min, max: charts[0].scales.x.max };
+        const sel = id => document.getElementById(id).value;
+        return {
+            recordSavedAt: filesLoaded.savedAt || null,
+            virtualSignals: virtualSignals, customGroups: customGroups, colorMap: colorMap, globalIsComplexMap: globalIsComplexMap,
+            hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
+            triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
+            controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2,
+            lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
+        };
+    }
+
+    function saveViewState() {
+        if (persistDisabled || !cfgData || !filesLoaded.savedAt) return;
+        try { localStorage.setItem(STATE_KEY, JSON.stringify(getWorkspaceState())); } catch (e) { console.warn('Could not save view state:', e); }
+    }
+
+    function applyWorkspaceState(state) {
+        virtualSignals = state.virtualSignals || []; customGroups = state.customGroups || []; colorMap = state.colorMap || {};
+        globalIsComplexMap = state.globalIsComplexMap || {}; digitalVisible = state.digitalVisible ?? true;
+        if (state.hiddenAnalogs) state.hiddenAnalogs.forEach((h, i) => { if (cfgData.analogs[i]) cfgData.analogs[i].hidden = h; if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].hidden = h; });
+        if (state.deletedAnalogs) state.deletedAnalogs.forEach((d, i) => { if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].deleted = d; });
+        if (state.triggerTimeStr) cfgData.triggerTimeStr = state.triggerTimeStr;
+        if (typeof state.startTimeSec === 'number') cfgData.startTimeSec = state.startTimeSec;
+        const c = state.controls || {};
+        const setSelect = (id, v) => {
+            if (v === undefined || v === null) return; const s = document.getElementById(id);
+            // AFC and reference selects are filled during render, so make sure the saved option exists first.
+            if (!Array.from(s.options).some(o => o.value === String(v))) { const o = document.createElement('option'); o.value = v; s.appendChild(o); }
+            s.value = v;
+        };
+        if (c.scalingMode) { const r = document.querySelector(`input[name="scalingMode"][value="${c.scalingMode}"]`); if (r) r.checked = true; }
+        setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
+        savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
+        if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
+        if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
+    }
+
+    function restoreSession() {
+        persistDbRequest('readonly', store => store.get(PERSIST_KEY)).then(record => {
+            if (!record || !record.cfg || !record.dat || cfgData) return;
+            let state = null;
+            try { state = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
+            if (state && state.recordSavedAt !== record.savedAt) state = null;
+            filesLoaded = { cfg: record.cfg, dat: record.dat, baseName: record.baseName || 'analyzer_export', savedAt: record.savedAt };
+            try { parseFiles(state); } catch (err) {
+                console.error('Could not restore the previous record:', err);
+                // A state that no longer fits the record should not trap the user: retry with defaults.
+                try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+                if (state) { try { parseFiles(null); return; } catch (e) {} }
+                closeRecord();
+            }
+        }).catch(err => console.warn('Could not read the saved record:', err));
+    }
+
+    function closeRecord() {
+        persistDisabled = true;
+        try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+        persistDbRequest('readwrite', store => store.delete(PERSIST_KEY)).catch(() => {}).finally(() => location.reload());
+    }
+
+    window.addEventListener('pagehide', saveViewState);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveViewState(); });
+    document.getElementById('closeRecordBtn').addEventListener('click', () => {
+        if (!cfgData) return;
+        if (confirm('Close this record? Unsaved changes to groups, traces and layout will be lost. Use Save Configuration first to keep them.')) closeRecord();
+    });
 
     function generateFrequencyTrack(sourceIdx) {
         const arr = signalData[sourceIdx];
@@ -2653,6 +2765,8 @@
             setTimeout(() => { link.href = URL.createObjectURL(datBlob); link.download = "export.dat"; link.click(); document.body.removeChild(link); }, 500);
         }
     }
+
+    restoreSession();
 </script>
 </body>
 </html>
