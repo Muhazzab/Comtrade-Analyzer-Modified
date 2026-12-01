@@ -580,10 +580,11 @@
         </div>
         <div class="modal-body">
             <p style="font-size: 1.05em; line-height: 1.4; margin-bottom: 20px;">
-                This closes the current record and returns to the file upload page. Unsaved groups, traces and layout changes will be lost. Use <strong>Save Configuration</strong> first to keep them.
+                This closes the current record and returns to the file upload page. Unsaved groups, traces and layout changes will be lost unless you save the configuration first.
             </p>
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button class="btn-default" onclick="document.getElementById('homeConfirmModal').style.display='none'">Cancel</button>
+                <button id="saveAndHomeBtn" class="btn-config">Save &amp; Go Home</button>
                 <button id="confirmHomeBtn" class="btn-action">Go to Home</button>
             </div>
         </div>
@@ -1516,6 +1517,11 @@
         document.getElementById('homeConfirmModal').style.display = 'flex';
     });
     document.getElementById('confirmHomeBtn').addEventListener('click', () => { document.getElementById('homeConfirmModal').style.display = 'none'; goHome(); });
+    document.getElementById('saveAndHomeBtn').addEventListener('click', () => {
+        document.getElementById('homeConfirmModal').style.display = 'none';
+        document.getElementById('saveConfigBtn').click();   // same download as the Save Configuration button
+        setTimeout(goHome, 800);                             // let the download start before the page reloads
+    });
     // Escape closes any open pop-up, exactly as its × button does.
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
