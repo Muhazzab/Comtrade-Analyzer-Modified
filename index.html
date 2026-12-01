@@ -1516,6 +1516,10 @@
         document.getElementById('homeConfirmModal').style.display = 'flex';
     });
     document.getElementById('confirmHomeBtn').addEventListener('click', () => { document.getElementById('homeConfirmModal').style.display = 'none'; goHome(); });
+    document.addEventListener('keydown', (e) => {
+        const m = document.getElementById('homeConfirmModal');
+        if (e.key === 'Escape' && m.style.display === 'flex') { m.style.display = 'none'; }
+    });
 
     function generateFrequencyTrack(sourceIdx) {
         const arr = signalData[sourceIdx];
