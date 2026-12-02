@@ -2,6 +2,12 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.10.0] - 2026-12-03
+
+### Added
+- Desktop: a names button on the Digital Event Chart switches the signal names between the right (lined up with the analog charts, long names shortened) and the left (full names). The choice is kept when the page is refreshed.
+- Desktop: resting the mouse on a digital signal name shows the full name.
+
 ## [1.9.1] - 2026-12-03
 
 ### Fixed
