@@ -838,8 +838,9 @@
 
     // Charts taller than this (screen px) are drawn shorter for printing so each fits on a page.
     const PRINT_MAX_CHART_PX = 480, PRINT_MIN_CHART_PX = 150, PRINT_TALL_TABLES_PX = 600, PRINT_EST_CANVAS_W = 655;
+    function refreshDigitalChart() { const d = charts.find(c => c.canvas && c.canvas.closest('#row-D')); if (d) d.update('none'); }
     function preparePrintLayout() {
-        document.body.classList.add('print-prep');
+        document.body.classList.add('print-prep'); refreshDigitalChart();
         charts.forEach(chart => {
             const cont = chart.canvas && chart.canvas.parentElement;
             if (!cont || cont.closest('#row-D') || cont.dataset.printOrigHeight !== undefined) return;
@@ -872,7 +873,7 @@
         });
     }
     function restorePrintLayout() {
-        document.body.classList.remove('print-prep');
+        document.body.classList.remove('print-prep'); refreshDigitalChart();
         document.querySelectorAll('[data-print-orig-height]').forEach(cont => { cont.style.height = cont.dataset.printOrigHeight; delete cont.dataset.printOrigHeight; });
         document.querySelectorAll('[data-print-orig-table-height]').forEach(tb => { tb.style.height = tb.dataset.printOrigTableHeight; delete tb.dataset.printOrigTableHeight; });
         document.querySelectorAll('[data-print-orig-width]').forEach(cont => { cont.style.width = cont.dataset.printOrigWidth; delete cont.dataset.printOrigWidth; });
@@ -2743,6 +2744,22 @@
         attachCursorEvents(canvas, chart); charts.push(chart);
     }
 
+    // Line the digital chart's time axis up with the analog charts: same left edge (padding where the analog
+    // y-axis is) and same right edge (signal names take the width of the value-table column).
+    function computeDigitalAlign(chart) {
+        // Phones and printouts keep the names on the left across the full width, as before
+        const use = !isPhoneLayout() && !document.body.classList.contains('print-prep');
+        chart.options.scales.y.position = use ? 'right' : 'left';
+        if (!use) return null;
+        const ref = charts.find(c => c !== chart && c.chartArea && c.canvas && /^row-[AG]-/.test((c.canvas.closest('.chart-row') || {}).id || '') && c.canvas.getBoundingClientRect().width > 0);
+        const dr = chart.canvas.getBoundingClientRect(); if (!ref || dr.width === 0) return null;
+        const rr = ref.canvas.getBoundingClientRect();
+        const left = Math.round(rr.left + ref.chartArea.left - dr.left), right = Math.round(dr.right - (rr.left + ref.chartArea.right));
+        if (left < 0 || right < 120) return null;
+        return { left, right };
+    }
+    const digitalAlignPlugin = { id: 'digitalAlign', beforeUpdate: (chart) => { chart.$digAlign = computeDigitalAlign(chart); } };
+
     function createDigitalChartRow() {
         const row = document.createElement('div'); 
         row.className = 'chart-row print-new-page'; 
@@ -2795,7 +2812,7 @@
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: [] },
             options: { 
-                layout: { padding: { top: 15, bottom: 15, left: 10, right: 15 } }, 
+                layout: { padding: (c) => c.chart.$digAlign ? { top: 15, bottom: 15, left: c.chart.$digAlign.left, right: 0 } : { top: 15, bottom: 15, left: 10, right: 15 } }, 
                 responsive: true, 
                 maintainAspectRatio: false, 
                 animation: false, 
@@ -2814,6 +2831,10 @@
                 scales: { 
                     x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, 
                     y: { 
+                        // Desktop: signal names sit on the right, in the column the analog value tables use, so the
+                        // time axis lines up with the analog charts above (see digitalAlignPlugin)
+                        position: 'left',
+                        afterFit: (scale) => { if (scale.chart.$digAlign) scale.width = scale.chart.$digAlign.right; },
                         min: -0.5, 
                         max: 1.5, 
                         grid: { display: true, color: 'rgba(128,128,128,0.1)' }, 
@@ -2828,7 +2849,7 @@
                     } 
                 } 
             }, 
-            plugins: [cursorRendererPlugin]
+            plugins: [cursorRendererPlugin, digitalAlignPlugin]
         });
 
         const updateFilterButtons = () => {
@@ -2878,7 +2899,9 @@
                 const reversedIdx = numVis - 1 - Math.floor(value / 2); 
                 if (reversedIdx >= 0 && reversedIdx < numVis) {
                     let name = visibleChannels[reversedIdx].dCh.name || `D${visibleChannels[reversedIdx].ch + 1}`;
-                    return name.length > 64 ? name.slice(-64) : name;
+                    // in the right-hand column, keep the name within the column width (about 7 px per character)
+                    const maxChars = chart.$digAlign ? Math.max(8, Math.floor((chart.$digAlign.right - 16) / 7)) : 64;
+                    return name.length > maxChars ? '…' + name.slice(-(maxChars - 1)) : name;
                 }
                 return ''; 
             };

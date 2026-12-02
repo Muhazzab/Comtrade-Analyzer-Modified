@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.9.0] - 2026-12-03
+
+### Changed
+- Desktop: the Digital Event Chart shows signal names on the right, in the same column as the analog value tables, so its time axis lines up exactly with the analog charts above and the cursors and zoom window fall in the same place. Long names are shortened from the front to fit. Phones and printouts keep the names on the left.
+
 ## [1.8.2] - 2026-12-03
 
 ### Fixed
