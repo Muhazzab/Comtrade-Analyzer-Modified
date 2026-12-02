@@ -192,6 +192,7 @@
            height instead of stretching to the height of the value tables beside them. */
         body.print-prep .chart-row:not(#row-D) { align-items: flex-start; }
         body.print-prep .chart-row:not(#row-D) .canvas-container { flex-grow: 0; }
+        body.print-prep .table-section > div:not(.action-box) { max-height: none !important; overflow: visible !important; }
         
         @media print {
             @page { size: landscape; margin: 10mm; }
@@ -836,7 +837,7 @@
     }
 
     // Charts taller than this (screen px) are drawn shorter for printing so each fits on a page.
-    const PRINT_MAX_CHART_PX = 480, PRINT_TALL_TABLES_PX = 600;
+    const PRINT_MAX_CHART_PX = 480, PRINT_MIN_CHART_PX = 150, PRINT_TALL_TABLES_PX = 600, PRINT_EST_CANVAS_W = 655;
     function preparePrintLayout() {
         document.body.classList.add('print-prep');
         charts.forEach(chart => {
@@ -848,10 +849,34 @@
             const tables = row.querySelector('.table-section');
             row.classList.toggle('print-tall', !!tables && tables.getBoundingClientRect().height > PRINT_TALL_TABLES_PX);
         });
+        // Make each analog/group chart end level with the value tables beside it (rows whose tables are
+        // too tall for that keep their own chart height and print the tables underneath).
+        charts.forEach(chart => {
+            const cont = chart.canvas && chart.canvas.parentElement; const row = cont && cont.closest('.chart-row');
+            if (!row || row.id === 'row-D' || !/^row-[AG]-/.test(row.id) || row.classList.contains('print-tall') || row.style.display === 'none') return;
+            const tables = row.querySelector('.table-section'); if (!tables) return;
+            const target = Math.round(tables.getBoundingClientRect().bottom - cont.getBoundingClientRect().top);
+            const h = Math.max(PRINT_MIN_CHART_PX, Math.min(PRINT_MAX_CHART_PX, target));
+            // Redraw the chart at about its printed width (A4 landscape) and the matching height; print CSS
+            // then scales it to the page width keeping that shape.
+            if (cont.dataset.printOrigHeight === undefined) cont.dataset.printOrigHeight = cont.style.height;
+            cont.dataset.printOrigWidth = cont.style.width;
+            cont.style.width = PRINT_EST_CANVAS_W + 'px'; cont.style.height = h + 'px'; chart.resize();
+            // A single short table: stretch its rows so the table ends level with the (minimum-height) chart
+            const tbls = tables.querySelectorAll('table');
+            if (target < h && tbls.length === 1) {
+                const tb = tbls[0];
+                tb.dataset.printOrigTableHeight = tb.style.height;
+                tb.style.height = Math.round(tb.getBoundingClientRect().height + (h - target)) + 'px';
+            }
+        });
     }
     function restorePrintLayout() {
         document.body.classList.remove('print-prep');
         document.querySelectorAll('[data-print-orig-height]').forEach(cont => { cont.style.height = cont.dataset.printOrigHeight; delete cont.dataset.printOrigHeight; });
+        document.querySelectorAll('[data-print-orig-table-height]').forEach(tb => { tb.style.height = tb.dataset.printOrigTableHeight; delete tb.dataset.printOrigTableHeight; });
+        document.querySelectorAll('[data-print-orig-width]').forEach(cont => { cont.style.width = cont.dataset.printOrigWidth; delete cont.dataset.printOrigWidth; });
+        charts.forEach(c => c.resize());
         document.querySelectorAll('.chart-row.print-tall').forEach(row => row.classList.remove('print-tall'));
     }
 

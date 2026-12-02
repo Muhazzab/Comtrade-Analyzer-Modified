@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.8.1] - 2026-12-03
+
+### Fixed
+- Print: each analog or group chart is now drawn to end level with the value tables beside it, and is sized for the printed page so its text stays readable. Rows whose tables are too tall for one page keep the previous layout.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added
