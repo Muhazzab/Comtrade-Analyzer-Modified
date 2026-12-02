@@ -2,6 +2,12 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.7.0] - 2026-12-02
+
+### Added
+- Desktop: rest the mouse on an analog chart and the curve nearest to it shows its value, unit and time, with a dot on the curve.
+- Desktop: setting, hovering on or dragging a time cursor shows its time in a label at the bottom of the cursor line.
+
 ## [1.6.0] - 2026-12-02
 
 ### Changed

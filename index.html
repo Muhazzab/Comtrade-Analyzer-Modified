@@ -336,6 +336,11 @@
 
         /* ===== Phone layout (screens up to 768px wide). Desktop styles above are unchanged. ===== */
         .phone-only { display: none; }
+        /* Desktop hover read-outs: value of the nearest analog curve, and the time of a cursor being set or moved */
+        .hover-readout { position: fixed; z-index: 950; pointer-events: none; display: none; background: var(--surface-color); color: var(--text-main);
+            border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 7px; font-size: 12px; font-family: monospace, monospace; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+        .hover-dot { position: fixed; z-index: 949; pointer-events: none; display: none; width: 8px; height: 8px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid var(--surface-color); }
+        @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
         @media screen and (min-width: 769px) { #boxZoomBtn { display: none; } }
         @media screen and (max-width: 768px) {
@@ -1106,7 +1111,7 @@
     const CLICK_SLOP_PX = 5;
     let cursorGrab = null;   // { n: 1|2, canvas } while a cursor line is being dragged
     window.addEventListener('mouseup', (e) => {
-        const g = cursorGrab; if (!g) return; cursorGrab = null; g.canvas.style.cursor = '';
+        const g = cursorGrab; if (!g) return; cursorGrab = null; g.canvas.style.cursor = ''; clearTimeout(timeTipTimer); timeTipTimer = setTimeout(hideTimeTip, 1500);
         // Pressed on a cursor line but didn't drag: behave like a normal click (left = C1, right = C2)
         if (!g.moved && e.button === g.button) { lastActiveCursor = g.button === 0 ? 1 : 2; if (lastActiveCursor === 1) cursor1 = g.t; else cursor2 = g.t; updateCursors(); }
     });
@@ -2254,8 +2259,69 @@
     // Desktop: a press that moves less than CLICK_SLOP_PX is a click and sets the cursor (left = C1,
     // right = C2). A longer left drag is the box zoom (handled by the zoom plugin); a longer right
     // drag pans all charts together. A drag never moves a cursor.
+    // ---- Desktop hover read-outs ----
+    const HOVER_DELAY_MS = 350, HOVER_MAX_PX = 40;
+    const makeFloat = (cls) => { const el = document.createElement('div'); el.className = cls; document.body.appendChild(el); return el; };
+    const valueTip = makeFloat('hover-readout'), valueDot = makeFloat('hover-dot'), timeTip = makeFloat('hover-readout');
+    let hoverTimer = null, timeTipTimer = null;
+    const hideValueTip = () => { clearTimeout(hoverTimer); valueTip.style.display = 'none'; valueDot.style.display = 'none'; };
+    const hideTimeTip = () => { clearTimeout(timeTipTimer); timeTip.style.display = 'none'; };
+    window.addEventListener('scroll', () => { hideValueTip(); hideTimeTip(); }, true);
+
+    // Value of the analog curve closest (vertically) to the mouse, at the mouse's time
+    function showNearestValue(chart, e) {
+        const xs = chart.scales.x, ys = chart.scales.y, a = chart.chartArea;
+        if (e.offsetX < a.left || e.offsetX > a.right || e.offsetY < a.top || e.offsetY > a.bottom) return;
+        const t = xs.getValueForPixel(e.offsetX); let best = null;
+        chart.data.datasets.forEach((ds, di) => {
+            if (ds.unit === undefined || !chart.isDatasetVisible(di)) return;
+            const pts = ds._data || ds.data; if (!pts || !pts.length) return;
+            let lo = 0, hi = pts.length - 1;
+            while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].x < t) lo = mid; else hi = mid; }
+            const pt = Math.abs(pts[lo].x - t) <= Math.abs(pts[hi].x - t) ? pts[lo] : pts[hi];
+            if (!isFinite(pt.y)) return;
+            const d = Math.abs(ys.getPixelForValue(pt.y) - e.offsetY);
+            if (d <= HOVER_MAX_PX && (!best || d < best.d)) best = { d, pt, ds };
+        });
+        if (!best) return;
+        const r = chart.canvas.getBoundingClientRect();
+        const px = r.left + xs.getPixelForValue(best.pt.x), py = r.top + ys.getPixelForValue(best.pt.y);
+        const v = Math.abs(best.pt.y) >= 1000 ? best.pt.y.toFixed(1) : best.pt.y.toFixed(3);
+        valueTip.textContent = `${best.ds.label ? best.ds.label + ': ' : ''}${v} ${best.ds.unit || ''}  @ ${best.pt.x.toFixed(3)} ${timeUnit}`;
+        valueDot.style.background = best.ds.borderColor; valueDot.style.left = px + 'px'; valueDot.style.top = py + 'px'; valueDot.style.display = 'block';
+        valueTip.style.display = 'block';
+        const w = valueTip.offsetWidth, h = valueTip.offsetHeight;
+        valueTip.style.left = Math.min(px + 10, window.innerWidth - w - 4) + 'px';
+        valueTip.style.top = (py - h - 10 < 4 ? py + 10 : py - h - 10) + 'px';
+    }
+
+    // Time of cursor n, shown at the bottom of its line on this chart
+    function showCursorTime(chart, n, holdMs) {
+        const t = n === 1 ? cursor1 : cursor2, xs = chart.scales.x;
+        if (t === null || t === undefined || t < xs.min || t > xs.max) { hideTimeTip(); return; }
+        const r = chart.canvas.getBoundingClientRect();
+        timeTip.textContent = `T${n}: ${t.toFixed(3)} ${timeUnit}`;
+        timeTip.style.color = n === 1 ? '#ec4899' : '#06b6d4'; timeTip.style.borderColor = timeTip.style.color;
+        timeTip.style.display = 'block';
+        const w = timeTip.offsetWidth;
+        timeTip.style.left = Math.max(4, Math.min(r.left + xs.getPixelForValue(t) - w / 2, window.innerWidth - w - 4)) + 'px';
+        timeTip.style.top = (r.top + chart.chartArea.bottom + 2) + 'px';
+        clearTimeout(timeTipTimer); if (holdMs) timeTipTimer = setTimeout(hideTimeTip, holdMs);
+    }
+
     function attachDesktopMouse(canvas, chart, getXVal) {
         let press = null;
+        canvas.addEventListener('mousemove', (e) => {
+            hideValueTip();
+            if (cursorGrab || press) return;
+            const n = cursorNear(e);
+            if (n) { showCursorTime(chart, n); return; }
+            hideTimeTip();
+            hoverTimer = setTimeout(() => showNearestValue(chart, e), HOVER_DELAY_MS);
+        });
+        canvas.addEventListener('mouseleave', () => { hideValueTip(); if (!cursorGrab) hideTimeTip(); });
+        canvas.addEventListener('mousedown', () => hideValueTip(), true);
+        canvas.addEventListener('wheel', () => hideValueTip());
         // Pressing on a cursor line (within CURSOR_GRAB_PX) drags that cursor instead of zooming/panning.
         const CURSOR_GRAB_PX = 6;
         const cursorNear = (e) => {
@@ -2277,7 +2343,7 @@
                 if (cursorGrab.canvas !== canvas) return;
                 if (!cursorGrab.moved && Math.hypot(e.clientX - cursorGrab.x, e.clientY - cursorGrab.y) <= CLICK_SLOP_PX) return;
                 cursorGrab.moved = true;
-                const t = getXVal(e); if (cursorGrab.n === 1) cursor1 = t; else cursor2 = t;
+                const t = getXVal(e); if (cursorGrab.n === 1) cursor1 = t; else cursor2 = t; showCursorTime(chart, cursorGrab.n);
                 if (!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); }
                 return;
             }
@@ -2301,7 +2367,7 @@
             const t = getXVal(e); activeDragCursor = null;
             lastActiveCursor = p.button === 0 ? 1 : 2;
             if (lastActiveCursor === 1) cursor1 = t; else cursor2 = t;
-            updateCursors();
+            updateCursors(); showCursorTime(chart, lastActiveCursor, 1500);
         });
         canvas.addEventListener('mouseleave', () => { press = null; });
         canvas.oncontextmenu = (e) => e.preventDefault();
@@ -2429,7 +2495,7 @@
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
         const yAxisLabel = getAxisLabel(idx);
         const chart = new Chart(ctx, {
-            type: 'line', data: { datasets: [{ data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5 }] },
+            type: 'line', data: { datasets: [{ label: cleanName, unit: channelMetadata[idx].unit, data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5 }] },
             options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         colorPicker.addEventListener('input', (e) => { chart.data.datasets[0].borderColor = e.target.value; titleText.style.color = e.target.value; colorMap[mapKey] = e.target.value; chart.update('none'); });
@@ -2466,7 +2532,7 @@
             
             const scale = channelScales[cIdx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = ch.isComplex && ch.complexData ? ch.complexData.mag : signalData[cIdx];
             for(let k=0; k<timeData.length; k++) chartFormattedData[k] = { x: timeData[k], y: sourceArr[k] / scale };
-            datasets.push({ label: cleanName, data: chartFormattedData, borderColor: col, borderWidth: 1.5 });
+            datasets.push({ label: cleanName, unit: channelMetadata[cIdx].unit, data: chartFormattedData, borderColor: col, borderWidth: 1.5 });
         });
         
         header.appendChild(titleBox);
