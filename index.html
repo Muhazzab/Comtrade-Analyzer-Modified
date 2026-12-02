@@ -133,7 +133,7 @@
         .stats-table th { background: var(--table-th); font-weight: bold; position: sticky; top: 0; }
         .stats-table th:first-child, .stats-table td:first-child { width: 30%; background: var(--table-td); font-weight: bold; text-align: left; color: var(--text-muted); }
         .stats-table th:nth-child(2), .stats-table td:nth-child(2), .stats-table th:nth-child(3), .stats-table td:nth-child(3) { width: 35%; }
-        .val-t1, .val-t2 { font-family: monospace; }
+        .val-t1, .val-t2 { font-family: monospace, monospace; } /* doubled name stops browsers shrinking monospace text */
 
         /* Value tables beside analog/complex charts: compact rows, striped like the other tables, theme-aware colours */
         :root { --c1-head: #f87171; --c2-head: #60a5fa; --c1c-head: #f472b6; --c2c-head: #22d3ee; }
@@ -2687,7 +2687,7 @@
             const bgCell = isAlt ? 'rgba(128, 128, 128, 0.1)' : 'transparent';
             
             tableHTML += `<tr style="background-color: ${bgCell};">
-                <td style="text-align: left; font-family: monospace; padding-left: 10px;">${sig.name}</td>`;
+                <td style="text-align: left; font-family: monospace, monospace; padding-left: 10px;">${sig.name}</td>`;
             
             for (let i = 0; i < colsToRender; i++) {
                 if (i < sig.events.length) {
@@ -2701,7 +2701,7 @@
                 // Time difference between this event and the one before it, after every pair of event columns
                 if (i % 2 === 1) {
                     const dtStr = i < sig.events.length ? ((sig.events[i].t - sig.events[i - 1].t) * (timeUnit === 's' ? 1000 : 1)).toFixed(2) : '';
-                    tableHTML += `<td style="text-align: right; font-weight: bold;">${dtStr}</td>`;
+                    tableHTML += `<td style="text-align: right;">${dtStr}</td>`;
                 }
             }
             if (maxEvents > MAX_COLS) {
