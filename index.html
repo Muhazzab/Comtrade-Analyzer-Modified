@@ -2833,6 +2833,7 @@
         table.style.width = 'max-content'; table.style.border = 'none'; table.style.margin = '0';
         
         let currentSoeRefMs = 0; 
+        let selectedSoeIdx = -1;   // the clicked event row; only this row is highlighted
 
         table.innerHTML = `
             <thead>
@@ -2855,7 +2856,7 @@
         const renderSOETable = () => {
             let tbodyHTML = '';
             let count = 1;
-            allEvents.forEach((ev) => {
+            allEvents.forEach((ev, evIdx) => {
                 if (currentSoeFilter === 'HIGH' && ev.state !== 1) return;
                 if (currentSoeFilter === 'LOW' && ev.state !== 0) return;
 
@@ -2864,7 +2865,7 @@
                 const relTimeMs = ev.t * (timeUnit === 's' ? 1000 : 1);
                 const newRelTimeMs = relTimeMs - currentSoeRefMs;
                 
-                if (relTimeMs === currentSoeRefMs && currentSoeRefMs !== 0) { bgCell = 'rgba(14, 165, 233, 0.2)'; }
+                if (evIdx === selectedSoeIdx) { bgCell = 'rgba(14, 165, 233, 0.2)'; }
 
                 const absTimeStr = getAbsoluteTimeStr(cfgData.triggerTimeStr, relTimeMs);
                 const stateStr = ev.state === 1 ? '<span style="color:#ef4444; font-weight:bold;">High</span>' : '<span style="color:#10b981; font-weight:bold;">Low</span>';
@@ -2873,7 +2874,7 @@
                 if (dispName.length > 64) dispName = '...' + dispName.slice(-61);
 
                 // Add data-ch to identify the channel for cursor updates
-                tbodyHTML += `<tr style="background-color: ${bgCell}; cursor: pointer;" data-time="${relTimeMs}" data-ch="${ev.ch}" class="soe-row" title="Click to highlight cursors and set time ref">
+                tbodyHTML += `<tr style="background-color: ${bgCell}; cursor: pointer;" data-time="${relTimeMs}" data-ch="${ev.ch}" data-idx="${evIdx}" class="soe-row" title="Click to highlight cursors and set time ref">
                     <td>${count++}</td>
                     <td style="font-family: monospace;">${absTimeStr}</td>
                     <td style="font-family: monospace; text-align: right;">${relTimeMs.toFixed(3)}</td>
@@ -2889,6 +2890,7 @@
             tbody.querySelectorAll('.soe-row').forEach(row => {
                 row.addEventListener('click', function() {
                     currentSoeRefMs = parseFloat(this.getAttribute('data-time'));
+                    selectedSoeIdx = parseInt(this.getAttribute('data-idx'));
                     window.clickedDigitalSignalIndex = parseInt(this.getAttribute('data-ch'));
                     renderSOETable(); 
                     if (!cursorUpdatePending) {
