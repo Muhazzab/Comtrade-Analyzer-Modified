@@ -2673,6 +2673,7 @@
 
         for (let i = 0; i < colsToRender; i++) {
             tableHTML += `<th style="text-align: right; position: sticky; top: 0; z-index: 2;">Event ${i + 1} (ms)</th>`;
+            if (i % 2 === 1) tableHTML += `<th style="text-align: right; position: sticky; top: 0; z-index: 2;">&Delta;t (ms)</th>`;
         }
         if (maxEvents > MAX_COLS) {
             tableHTML += `<th style="text-align: right; position: sticky; top: 0; z-index: 2;">...</th>`;
@@ -2696,6 +2697,11 @@
                     tableHTML += `<td style="text-align: right;">${timeStr} ${stateStr}</td>`;
                 } else {
                     tableHTML += `<td></td>`;
+                }
+                // Time difference between this event and the one before it, after every pair of event columns
+                if (i % 2 === 1) {
+                    const dtStr = i < sig.events.length ? ((sig.events[i].t - sig.events[i - 1].t) * (timeUnit === 's' ? 1000 : 1)).toFixed(2) : '';
+                    tableHTML += `<td style="text-align: right; font-weight: bold;">${dtStr}</td>`;
                 }
             }
             if (maxEvents > MAX_COLS) {
