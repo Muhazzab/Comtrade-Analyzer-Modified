@@ -320,6 +320,55 @@
             .chart-row[style*="display: none"], #row-D[style*="display: none"],
             #row-SignalTiming[style*="display: none"], #row-Chronological-SOE[style*="display: none"] { display: none !important; }
         }
+
+        /* ===== Phone layout (screens up to 768px wide). Desktop styles above are unchanged. ===== */
+        .phone-only { display: none; }
+        @media screen and (max-width: 768px) {
+            .phone-only { display: flex; }
+            body { padding-bottom: 56px; }   /* room for the cursor bar fixed at the bottom */
+
+            /* Toolbar: settings in a 3-column grid, tool buttons wrap, nothing hidden off-screen */
+            .control-panel { position: static; height: auto; flex-wrap: wrap; padding: 8px; gap: 8px; overflow: visible; }
+            .header-left { min-width: 0; width: 100%; flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+            .header-left .control-group { min-width: 0; }
+            .header-left select, #calcMethodSelect, #afcSourceSelect, #refAngleSelect { width: 100%; min-width: 0; max-width: 100%; font-size: 16px; padding: 6px 4px; }
+            .toggle-container { align-self: flex-start; }
+            .toggle-container label { padding: 8px 14px; font-size: 16px; }
+            .header-center { min-width: 0; width: 100%; flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; padding: 0; gap: 8px; }
+            .tool-btn { width: 40px; height: 40px; }
+
+            /* Cursor times + which cursor a tap moves, always visible at the bottom of the screen */
+            .header-right { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; min-width: 0; justify-content: space-between;
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--surface-color); border-top: 1px solid var(--border-color); gap: 8px; }
+            .header-stats { gap: 8px; font-size: 0.8em; flex-wrap: wrap; min-width: 0; }
+            .delta-display { padding: 2px 6px; }
+            .tap-cursor-toggle { gap: 0; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+            .tap-cursor-toggle button { border-radius: 0; box-shadow: none; padding: 8px 12px; background: var(--input-bg); color: var(--text-muted); transform: none; font-size: 0.85em; }
+            .tap-cursor-toggle button.active[data-cursor="1"] { background: #ec4899; color: #fff; }
+            .tap-cursor-toggle button.active[data-cursor="2"] { background: #06b6d4; color: #fff; }
+
+            /* Upload box fits the screen */
+            .drop-overlay { width: calc(100% - 32px); box-sizing: border-box; padding: 36px 16px; text-align: center; }
+
+            /* Chart cards: chart on top, value tables underneath */
+            .workspace { padding: 8px; gap: 10px; }
+            .chart-row { flex-direction: column; padding: 10px; gap: 8px; min-width: 0; }
+            .chart-header { height: auto; min-height: 32px; flex-wrap: wrap; gap: 6px; }
+            .chart-title-box { min-width: 0; }
+            .group-title-input { max-width: 140px; }
+            .table-section { width: 100%; min-width: 0; }
+            .table-section > div:not(.action-box) { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; max-height: none !important; overflow: visible !important; padding-right: 0 !important; }
+            .action-box { justify-content: flex-start; }
+            .icon-btn { min-width: 36px; min-height: 36px; }
+            .stats-table { font-size: 0.8em; }
+            /* Vertical swipes on a chart scroll the page; horizontal swipes pan the chart; pinch zooms */
+            .canvas-container canvas { touch-action: pan-y !important; }
+            .resizer { height: 16px; }
+
+            /* Pop-ups use the whole width and scroll inside */
+            .modal-content { width: 94%; padding: 14px; max-height: 85vh; box-sizing: border-box; }
+            .modal-content select, .modal-content input[type="text"], .modal-content input[type="number"] { font-size: 16px; }
+        }
     </style>
 </head>
 <body>
@@ -388,6 +437,9 @@
     </div>
 
     <div class="header-right">
+        <div class="tap-cursor-toggle phone-only" title="Which cursor a tap on a chart moves">
+            <button type="button" data-cursor="1" class="active">C1</button><button type="button" data-cursor="2">C2</button>
+        </div>
         <div class="header-stats">
             <div class="t1-display" id="headerTime1">T1: --</div>
             <div class="t2-display" id="headerTime2">T2: --</div>
@@ -2113,9 +2165,17 @@
         }
     };
 
+    // Phone layout: a tap can only act like a left click, so the bottom-bar toggle picks which cursor it moves.
+    const isPhoneLayout = () => window.matchMedia('(max-width: 768px)').matches;
+    let tapCursorTarget = 1;
+    document.querySelectorAll('.tap-cursor-toggle button').forEach(btn => btn.addEventListener('click', () => {
+        tapCursorTarget = parseInt(btn.dataset.cursor); lastActiveCursor = tapCursorTarget;
+        document.querySelectorAll('.tap-cursor-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+    }));
+
     function attachCursorEvents(canvas, chart) {
         const getXVal = (e) => chart.scales.x.getValueForPixel(e.offsetX || (e.touches && e.touches[0].clientX - canvas.getBoundingClientRect().left));
-        canvas.addEventListener('mousedown', (e) => { if (e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); activeDragCursor = (e.button === 0) ? 1 : 2; lastActiveCursor = activeDragCursor; if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; updateCursors(); });
+        canvas.addEventListener('mousedown', (e) => { if (e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); activeDragCursor = (e.button === 0) ? (isPhoneLayout() ? tapCursorTarget : 1) : 2; lastActiveCursor = activeDragCursor; if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; updateCursors(); });
         canvas.addEventListener('mousemove', (e) => { if (!activeDragCursor || e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; if(!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); } });
         canvas.addEventListener('mouseup', () => activeDragCursor = null); canvas.addEventListener('mouseleave', () => activeDragCursor = null); canvas.oncontextmenu = (e) => e.preventDefault(); 
     }
@@ -2207,7 +2267,7 @@
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: [{ data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5 }] },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         colorPicker.addEventListener('input', (e) => { chart.data.datasets[0].borderColor = e.target.value; titleText.style.color = e.target.value; colorMap[mapKey] = e.target.value; chart.update('none'); });
         attachCursorEvents(canvas, chart); charts.push(chart);
@@ -2317,7 +2377,7 @@
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: datasets },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         
         const pickers = titleBox.querySelectorAll('.color-picker');
@@ -2389,7 +2449,7 @@
                     decimation: { enabled: true, algorithm: 'min-max' }, 
                     tooltip: { enabled: false }, 
                     zoom: { 
-                        zoom: { wheel: { enabled: false }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, 
+                        zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, 
                         pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } 
                     } 
                 }, 
