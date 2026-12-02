@@ -1081,6 +1081,9 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && isBoxZoomActive) { toggleBoxZoom(false); }
         if (timeData.length === 0) return;
+        // Arrow keys move the text caret / change the option while typing in a field; they only move cursors elsewhere.
+        const tgt = e.target; const isEditing = tgt && (tgt.isContentEditable || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT' || (tgt.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'color', 'file', 'range', 'submit', 'reset'].includes(tgt.type)));
+        if (isEditing) return;
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault(); const currentT = lastActiveCursor === 1 ? cursor1 : cursor2; if (currentT === null) return;
             let idx = getIndexForTime(currentT);
@@ -1300,6 +1303,7 @@
         radio.addEventListener('change', (e) => {
             const op = e.target.value; if (op === '*' || op === '/' || op === 'S' || op === '3P') { document.getElementById('mTypeC').checked = true; } else { document.getElementById('mTypeA').checked = true; }
             updateMathModalSelects();
+            if (op === '*' || op === '/') document.getElementById('mUnitInput').value = '';   // result unit varies: let the user type it
         });
     });
 
