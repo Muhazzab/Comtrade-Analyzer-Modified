@@ -1104,6 +1104,12 @@
     // Desktop mouse: left-drag box-zooms, right-drag pans, a click (no drag) sets C1 / C2.
     // Phones keep touch panning, pinch zoom and the Box Zoom button.
     const CLICK_SLOP_PX = 5;
+    let cursorGrab = null;   // { n: 1|2, canvas } while a cursor line is being dragged
+    window.addEventListener('mouseup', (e) => {
+        const g = cursorGrab; if (!g) return; cursorGrab = null; g.canvas.style.cursor = '';
+        // Pressed on a cursor line but didn't drag: behave like a normal click (left = C1, right = C2)
+        if (!g.moved && e.button === g.button) { lastActiveCursor = g.button === 0 ? 1 : 2; if (lastActiveCursor === 1) cursor1 = g.t; else cursor2 = g.t; updateCursors(); }
+    });
     const zoomDragOptions = () => isPhoneLayout()
         ? { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }
         : { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: null, threshold: CLICK_SLOP_PX };
@@ -2250,6 +2256,33 @@
     // drag pans all charts together. A drag never moves a cursor.
     function attachDesktopMouse(canvas, chart, getXVal) {
         let press = null;
+        // Pressing on a cursor line (within CURSOR_GRAB_PX) drags that cursor instead of zooming/panning.
+        const CURSOR_GRAB_PX = 6;
+        const cursorNear = (e) => {
+            const xs = chart.scales.x; let best = null, bestD = CURSOR_GRAB_PX + 1;
+            [[1, cursor1], [2, cursor2]].forEach(([n, t]) => {
+                if (t === null || t === undefined || t < xs.min || t > xs.max) return;
+                const d = Math.abs(xs.getPixelForValue(t) - e.offsetX); if (d <= CURSOR_GRAB_PX && d < bestD) { best = n; bestD = d; }
+            });
+            return best;
+        };
+        // Capture phase: runs before the zoom plugin's own mousedown, so a grab can stop the box zoom.
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 && e.button !== 2) return;
+            const n = cursorNear(e); if (!n) return;
+            e.stopImmediatePropagation(); cursorGrab = { n, canvas, button: e.button, x: e.clientX, y: e.clientY, t: getXVal(e), moved: false }; lastActiveCursor = n;
+        }, true);
+        canvas.addEventListener('mousemove', (e) => {
+            if (cursorGrab) {
+                if (cursorGrab.canvas !== canvas) return;
+                if (!cursorGrab.moved && Math.hypot(e.clientX - cursorGrab.x, e.clientY - cursorGrab.y) <= CLICK_SLOP_PX) return;
+                cursorGrab.moved = true;
+                const t = getXVal(e); if (cursorGrab.n === 1) cursor1 = t; else cursor2 = t;
+                if (!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); }
+                return;
+            }
+            if (!press) canvas.style.cursor = cursorNear(e) ? 'ew-resize' : '';
+        });
         canvas.addEventListener('mousedown', (e) => {
             if (e.button !== 0 && e.button !== 2) return;
             press = { button: e.button, x: e.clientX, y: e.clientY, lastX: e.clientX, dragging: false };
