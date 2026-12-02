@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
+
+## [1.5.0] - 2026-12-02
+
+### Changed
+- Value tables beside analog and complex charts are more compact: shorter rows, smaller text and shading on every second row, like the other tables.
+- Table text and the C1/C2 headings use colours that stay readable in both dark and light themes.
+- Numbers in the value tables and signal names in Signal Timing now match the size of the text around them.
+- Sequence of Events: clicking a row highlights only that row, not every event with the same time.
+- Phone view: value tables are hidden until you tap the table button on that chart, so the charts follow one after another.
+
+### Added
+- Signal Timing: a **Δt (ms)** column after each pair of event columns shows the time between the two events.
+
+## [1.4.0] - 2026-12-02
+
+### Added
+- Vertical axis labels on analog and complex charts, chosen from the signal's unit, for example "Current (A/kA)" or "Voltage (V/kV)". When the type can't be identified, only the unit is shown in brackets.
+
+### Changed
+- Math traces: for `*` and `/`, the Result Unit field starts blank. If it is left empty, a pop-up asks for the unit instead of using "calc".
+- Arrow keys and other editing keys now work normally in every text field.
+
+## [1.3.0] - 2026-12-02
+
+### Added
+- Phone-friendly layout for screens up to 768px wide; the desktop view is unchanged.
+  - Settings in a three-column grid, larger tool buttons, and an upload box and pop-ups that fit the screen.
+  - Each chart sits above its values, with a bottom bar showing T1, T2 and ΔT and a C1/C2 switch for which cursor a tap moves.
+  - Swipe up and down to scroll, swipe sideways to pan a chart, and pinch to zoom.
+
+## [1.2.0] - 2026-12-01
+
+### Fixed
+- Printing no longer produces blank or nearly blank pages.
+- 3-phase power used the wrong current for phase B.
+- Math traces, groups and the reference angle now keep pointing at the right signals after signals are deleted.
+- Sequence of Events absolute times could be off by one second.
+- Export timestamps were wrong, and very long records could crash the export.
+- Signal Timing and Sequence of Events now appear correctly after hiding and showing digital signals.
+- A group can no longer contain the same signal twice.
+
+## [1.1.0] - 2026-12-01
+
+### Added
+- The open record is kept when the browser page is refreshed. Closing and reopening the browser starts on the upload page.
+- **Home** button (replaces Close Record) returns to the upload page, with a pop-up in the app's own style.
+- **Save & Go Home** option in the Home pop-up.
+- Escape closes any open pop-up.
+- In Chrome and Edge, the save dialog opens in the folder the record came from.
+
+## [1.0.0]
+
+- The version before these changes.
