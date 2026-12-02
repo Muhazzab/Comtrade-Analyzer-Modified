@@ -2974,14 +2974,14 @@
                     const ev = sig.events[i];
                     const stateStr = ev.state === 1 ? '<span style="color:#ef4444; font-weight:bold;">&uarr;</span>' : '<span style="color:#10b981; font-weight:bold;">&darr;</span>';
                     const timeStr = (ev.t * (timeUnit === 's' ? 1000 : 1)).toFixed(2);
-                    tableHTML += `<td style="text-align: right;">${timeStr} ${stateStr}</td>`;
+                    tableHTML += `<td style="text-align: right;"><span style="font-family: monospace, monospace;">${timeStr}</span> ${stateStr}</td>`;
                 } else {
                     tableHTML += `<td></td>`;
                 }
                 // Time difference between this event and the one before it, after every pair of event columns
                 if (i % 2 === 1) {
                     const dtStr = i < sig.events.length ? ((sig.events[i].t - sig.events[i - 1].t) * (timeUnit === 's' ? 1000 : 1)).toFixed(2) : '';
-                    tableHTML += `<td style="text-align: right;">${dtStr}</td>`;
+                    tableHTML += `<td style="text-align: right; font-family: monospace, monospace;">${dtStr}</td>`;
                 }
             }
             if (maxEvents > MAX_COLS) {
@@ -3156,10 +3156,10 @@
                 // Add data-ch to identify the channel for cursor updates
                 tbodyHTML += `<tr style="background-color: ${bgCell}; cursor: pointer;" data-time="${relTimeMs}" data-ch="${ev.ch}" data-idx="${evIdx}" class="soe-row" title="Click to highlight cursors and set time ref">
                     <td>${count++}</td>
-                    <td style="font-family: monospace;">${absTimeStr}</td>
-                    <td style="font-family: monospace; text-align: right;">${relTimeMs.toFixed(3)}</td>
-                    <td style="font-family: monospace; font-weight: bold; color: var(--primary-color); text-align: right;">${newRelTimeMs.toFixed(3)}</td>
-                    <td style="text-align: left; font-family: monospace;" title="${escapeHtml(ev.name)}"><bdo dir="ltr">${escapeHtml(dispName)}</bdo></td>
+                    <td style="font-family: monospace, monospace;">${absTimeStr}</td>
+                    <td style="font-family: monospace, monospace; text-align: right;">${relTimeMs.toFixed(3)}</td>
+                    <td style="font-family: monospace, monospace; font-weight: bold; color: var(--primary-color); text-align: right;">${newRelTimeMs.toFixed(3)}</td>
+                    <td style="text-align: left; font-family: monospace, monospace;" title="${escapeHtml(ev.name)}"><bdo dir="ltr">${escapeHtml(dispName)}</bdo></td>
                     <td>${stateStr}</td>
                     <td class="print-hide soe-c1" data-ch="${ev.ch}" style="color: #ec4899;">--</td>
                     <td class="print-hide soe-c2" data-ch="${ev.ch}" style="color: #06b6d4;">--</td>

@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.8.2] - 2026-12-03
+
+### Fixed
+- Signal Timing and Sequence of Events now use the same text style: times, timestamps and signal names in the same fixed-width font at the same size, so the two tables match.
+
 ## [1.8.1] - 2026-12-03
 
 ### Fixed
