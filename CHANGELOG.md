@@ -2,6 +2,12 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.9.1] - 2026-12-03
+
+### Fixed
+- Phones held sideways now get the phone layout. Wider phones in landscape were getting the desktop layout before.
+- On phones, an up or down swipe over a chart, including over the digital signal names, always scrolls the page and no longer pans the chart. Only a sideways swipe pans.
+
 ## [1.9.0] - 2026-12-03
 
 ### Changed

@@ -343,8 +343,10 @@
         .hover-dot { position: fixed; z-index: 949; pointer-events: none; display: none; width: 8px; height: 8px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid var(--surface-color); }
         @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
-        @media screen and (min-width: 769px) { #boxZoomBtn { display: none; } }
-        @media screen and (max-width: 768px) {
+        #boxZoomBtn { display: none; }
+        /* Phone layout: narrow screens, and phones held in landscape (touch screen, short height) */
+        @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
+            #boxZoomBtn { display: flex; }
             .phone-only { display: flex; }
             body { padding-bottom: 56px; }   /* room for the cursor bar fixed at the bottom */
 
@@ -2378,7 +2380,11 @@
     };
 
     // Phone layout: a tap can only act like a left click, so the bottom-bar toggle picks which cursor it moves.
-    const isPhoneLayout = () => window.matchMedia('(max-width: 768px)').matches;
+    const isPhoneLayout = () => window.matchMedia('screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px)').matches;
+    // Touch panning only reacts to sideways swipes, so an up/down swipe on a chart always scrolls the page
+    // When the browser takes a swipe over for page scrolling it cancels the touch; Hammer reads the cancel's zero coordinates as a large sideways move, so never start a pan from it
+    const rejectScrollPan = ({event}) => !(event && event.srcEvent && /cancel/.test(event.srcEvent.type));
+    if (window.Hammer && Hammer.Pan && Hammer.Pan.prototype.defaults) Hammer.Pan.prototype.defaults.direction = Hammer.DIRECTION_HORIZONTAL;
     let tapCursorTarget = 1;
     document.querySelectorAll('.tap-cursor-toggle button').forEach(btn => btn.addEventListener('click', () => {
         tapCursorTarget = parseInt(btn.dataset.cursor); lastActiveCursor = tapCursorTarget;
@@ -2625,7 +2631,7 @@
         const yAxisLabel = getAxisLabel(idx);
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: [{ label: cleanName, unit: channelMetadata[idx].unit, data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5 }] },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         colorPicker.addEventListener('input', (e) => { chart.data.datasets[0].borderColor = e.target.value; titleText.style.color = e.target.value; colorMap[mapKey] = e.target.value; chart.update('none'); });
         attachCursorEvents(canvas, chart); charts.push(chart);
@@ -2736,7 +2742,7 @@
         const yAxisLabel = getAxisLabel(group.indices.find(i => cfgData.analogs[i] && !cfgData.analogs[i].deleted));
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: datasets },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         
         const pickers = titleBox.querySelectorAll('.color-picker');
@@ -2825,7 +2831,7 @@
                     tooltip: { enabled: false }, 
                     zoom: { 
                         zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, 
-                        pan: { enabled: panEnabled(), mode: 'x', onPan: ({chart}) => syncAxes(chart) } 
+                        pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } 
                     } 
                 }, 
                 scales: { 
