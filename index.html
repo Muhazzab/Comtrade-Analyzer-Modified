@@ -1317,6 +1317,9 @@
         if (isNaN(s1Idx) || isNaN(s2Idx)) { alert("Invalid signal selection."); return; }
 
         const op = document.querySelector('input[name="mOp"]:checked').value; const subType = document.querySelector('input[name="mathType"]:checked').value;
+        if ((op === '*' || op === '/') && !document.getElementById('mUnitInput').value.trim()) {
+            alert("Please enter the Result Unit for this calculation."); document.getElementById('mUnitInput').focus(); return;
+        }
         
         if (op === '3P') {
             const vGrp = customGroups[s1Idx]; const iGrp = customGroups[s2Idx];
