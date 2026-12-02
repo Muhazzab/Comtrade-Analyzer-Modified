@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.7.1] - 2026-12-02
+
+### Fixed
+- Chart.js is now loaded at a fixed version (4.6.2) instead of "latest", so a future Chart.js release can't change or break the charts without warning.
+
 ## [1.7.0] - 2026-12-02
 
 ### Added
