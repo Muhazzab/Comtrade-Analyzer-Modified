@@ -664,6 +664,32 @@
     </div>
 </div>
 
+<!-- Modal: Result Unit Required (math * and /) -->
+<div class="modal" id="unitRequiredModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="margin: 0; color: #f59e0b; display:flex; align-items:center; gap:8px;">
+                <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                Result Unit Required
+            </h3>
+            <button class="close-btn" onclick="document.getElementById('unitRequiredModal').style.display='none'">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size: 1.05em; line-height: 1.4; margin-bottom: 15px;">
+                The unit of a multiplied or divided signal can't be worked out automatically. Please enter the unit of the result.
+            </p>
+            <div class="modal-field">
+                <label for="unitRequiredInput">Result Unit:</label>
+                <input type="text" id="unitRequiredInput" placeholder="e.g. Ohm, W, A/V">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                <button class="btn-default" onclick="document.getElementById('unitRequiredModal').style.display='none'">Cancel</button>
+                <button id="unitRequiredOkBtn" class="btn-math">Add Math Signal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal: Sequence Components -->
 <div class="modal" id="seqModal">
     <div class="modal-content">
@@ -1318,7 +1344,8 @@
 
         const op = document.querySelector('input[name="mOp"]:checked').value; const subType = document.querySelector('input[name="mathType"]:checked').value;
         if ((op === '*' || op === '/') && !document.getElementById('mUnitInput').value.trim()) {
-            alert("Please enter the Result Unit for this calculation."); document.getElementById('mUnitInput').focus(); return;
+            const um = document.getElementById('unitRequiredModal'), ui = document.getElementById('unitRequiredInput');
+            ui.value = ''; um.style.display = 'flex'; setTimeout(() => ui.focus(), 0); return;
         }
         
         if (op === '3P') {
@@ -1678,13 +1705,26 @@
         document.getElementById('homeConfirmModal').style.display = 'none';
         saveConfiguration().then(saved => { if (saved) goHome(); });   // stay on the record if the save is cancelled
     });
-    // Escape closes any open pop-up, exactly as its × button does.
+    // Escape closes the open pop-up (the top one, if one is open over another), exactly as its × button does.
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        document.querySelectorAll('.modal').forEach(m => {
-            if (m.style.display === 'flex') { const x = m.querySelector('.close-btn'); if (x) x.click(); else m.style.display = 'none'; }
-        });
+        const open = Array.from(document.querySelectorAll('.modal')).filter(m => m.style.display === 'flex');
+        const m = open[open.length - 1]; if (!m) return;
+        const x = m.querySelector('.close-btn'); if (x) x.click(); else m.style.display = 'none';
     });
+
+    // Unit pop-up for * and / math: copy the typed unit into the Math dialog and add the signal.
+    function submitRequiredUnit() {
+        const ui = document.getElementById('unitRequiredInput'); const v = ui.value.trim();
+        if (!v) { ui.focus(); ui.style.borderColor = '#ef4444'; return; }
+        ui.style.borderColor = '';
+        document.getElementById('unitRequiredModal').style.display = 'none';
+        document.getElementById('mUnitInput').value = v;
+        document.getElementById('saveMathBtn').click();
+    }
+    document.getElementById('unitRequiredOkBtn').addEventListener('click', submitRequiredUnit);
+    document.getElementById('unitRequiredInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitRequiredUnit(); } });
+    document.getElementById('unitRequiredInput').addEventListener('input', (e) => { e.target.style.borderColor = ''; });
 
     function generateFrequencyTrack(sourceIdx) {
         const arr = signalData[sourceIdx];
