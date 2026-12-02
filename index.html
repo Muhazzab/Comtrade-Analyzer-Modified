@@ -2206,6 +2206,22 @@
         return true;
     }
 
+    // Vertical-axis label from the signal's unit: "Voltage (kV)", "Current (A)", or just "(unit)" when
+    // the quantity can't be told from the unit. The unit already carries the automatic k/M/m prefix.
+    const AXIS_QUANTITIES = [
+        [/^v$/i, 'Voltage'], [/^a$/i, 'Current'], [/^va$/i, 'Apparent Power'], [/^w$/i, 'Active Power'],
+        [/^(var|vars)$/i, 'Reactive Power'], [/^hz$/i, 'Frequency'], [/^(ohm|ohms|Ω)$/i, 'Impedance'], [/^(deg|°)$/i, 'Angle']
+    ];
+    function getAxisLabel(idx) {
+        const ch = cfgData.analogs[idx], meta = channelMetadata[idx]; if (!ch || !meta) return '';
+        const unit = (meta.unit || ch.units || '').trim(), base = (ch.units || '').trim();
+        const findQty = u => { const m = AXIS_QUANTITIES.find(([re]) => re.test(u)); return m ? m[1] : null; };
+        let qty = findQty(base);
+        if (!qty && base.length > 1 && 'kKMmµu'.includes(base[0])) qty = findQty(base.slice(1));   // e.g. "kW", "MVAr"
+        if (!unit) return qty || '';
+        return qty ? `${qty} (${unit})` : `(${unit})`;
+    }
+
     function createChartRow(channel, idx, cleanName) {
         const row = document.createElement('div'); row.className = 'chart-row'; row.id = `row-A-${idx}`;
         if (channel.hidden) row.style.display = 'none';
@@ -2265,9 +2281,10 @@
         const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
         for(let i=0; i<timeData.length; i++) chartFormattedData[i] = { x: timeData[i], y: sourceArr[i] / scale };
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
+        const yAxisLabel = getAxisLabel(idx);
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: [{ data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5 }] },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         colorPicker.addEventListener('input', (e) => { chart.data.datasets[0].borderColor = e.target.value; titleText.style.color = e.target.value; colorMap[mapKey] = e.target.value; chart.update('none'); });
         attachCursorEvents(canvas, chart); charts.push(chart);
@@ -2375,9 +2392,10 @@
         tableWrapper.innerHTML = tablesHTML; tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
 
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
+        const yAxisLabel = getAxisLabel(group.indices.find(i => cfgData.analogs[i] && !cfgData.analogs[i].deleted));
         const chart = new Chart(ctx, {
             type: 'line', data: { datasets: datasets },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: { enabled: true, backgroundColor: 'rgba(14,165,233,0.2)', modifierKey: isBoxZoomActive ? null : 'shift' }, mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: !isBoxZoomActive, mode: 'x', onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         
         const pickers = titleBox.querySelectorAll('.color-picker');
