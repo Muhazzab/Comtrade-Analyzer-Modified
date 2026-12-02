@@ -134,6 +134,19 @@
         .stats-table th:first-child, .stats-table td:first-child { width: 30%; background: var(--table-td); font-weight: bold; text-align: left; color: var(--text-muted); }
         .stats-table th:nth-child(2), .stats-table td:nth-child(2), .stats-table th:nth-child(3), .stats-table td:nth-child(3) { width: 35%; }
         .val-t1, .val-t2 { font-family: monospace; }
+
+        /* Value tables beside analog/complex charts: compact rows, striped like the other tables, theme-aware colours */
+        :root { --c1-head: #f87171; --c2-head: #60a5fa; --c1c-head: #f472b6; --c2c-head: #22d3ee; }
+        body.light-theme { --c1-head: #dc2626; --c2-head: #2563eb; --c1c-head: #db2777; --c2c-head: #0891b2; }
+        .stats-table.analog-stats { font-size: 0.75em; }
+        .stats-table.analog-stats th, .stats-table.analog-stats td { padding: 2px 8px; line-height: 1.3; }
+        .stats-table.analog-stats td { color: var(--text-main); }
+        .stats-table.analog-stats td:first-child { color: var(--text-main); }
+        .stats-table.analog-stats tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.12); }
+        .stats-table.analog-stats th.c1-head { color: var(--c1-head); }
+        .stats-table.analog-stats th.c2-head { color: var(--c2-head); }
+        .stats-table.analog-stats th.c1c-head { color: var(--c1c-head); }
+        .stats-table.analog-stats th.c2c-head { color: var(--c2c-head); }
         
         /* Signal Timing Table overrides */
         .stats-table.soe-table { width: max-content; table-layout: auto; border-collapse: collapse; margin: 0; }
@@ -2321,8 +2334,8 @@
         actionBox.appendChild(btnAC); actionBox.appendChild(hideBtn); actionBox.appendChild(deleteBtn); tableSec.appendChild(actionBox);
         
         const tableWrapper = document.createElement('div'); tableWrapper.style.width = '100%';
-        if (channel.isComplex) { tableWrapper.innerHTML = `<table class="stats-table"><tr><th>Parameter</th><th style="color: #ec4899;">C1</th><th style="color: #06b6d4;">C2</th></tr><tr><td>Mag</td><td id="c1-magC-${idx}" class="val-t1">--</td><td id="c2-magC-${idx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${idx}" class="val-t1">--</td><td id="c2-angC-${idx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${idx}" class="val-t1">--</td><td id="c2-realC-${idx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${idx}" class="val-t1">--</td><td id="c2-imagC-${idx}" class="val-t2">--</td></tr></table>`; } 
-        else { tableWrapper.innerHTML = `<table class="stats-table"><tr><th>Parameter</th><th style="color: #ef4444;">C1</th><th style="color: #3b82f6;">C2</th></tr><tr><td>Inst</td><td id="c1-inst-${idx}" class="val-t1">--</td><td id="c2-inst-${idx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${idx}" class="val-t1">--</td><td id="c2-rms-${idx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${idx}" class="val-t1">--</td><td id="c2-mag-${idx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${idx}" class="val-t1">--</td><td id="c2-pha-${idx}" class="val-t2">--</td></tr></table>`; }
+        if (channel.isComplex) { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1c-head">C1</th><th class="c2c-head">C2</th></tr></thead><tbody><tr><td>Mag</td><td id="c1-magC-${idx}" class="val-t1">--</td><td id="c2-magC-${idx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${idx}" class="val-t1">--</td><td id="c2-angC-${idx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${idx}" class="val-t1">--</td><td id="c2-realC-${idx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${idx}" class="val-t1">--</td><td id="c2-imagC-${idx}" class="val-t2">--</td></tr></tbody></table>`; } 
+        else { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th></tr></thead><tbody><tr><td>Inst</td><td id="c1-inst-${idx}" class="val-t1">--</td><td id="c2-inst-${idx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${idx}" class="val-t1">--</td><td id="c2-rms-${idx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${idx}" class="val-t1">--</td><td id="c2-mag-${idx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${idx}" class="val-t1">--</td><td id="c2-pha-${idx}" class="val-t2">--</td></tr></tbody></table>`; }
         tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
 
         const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
@@ -2432,9 +2445,9 @@
         group.indices.forEach((cIdx) => {
             if(!cfgData.analogs[cIdx] || cfgData.analogs[cIdx].deleted) return; 
             const ch = cfgData.analogs[cIdx]; const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
-            tablesHTML += `<table class="stats-table"><tr><th colspan="3" style="font-size: 0.9em;">${cleanName} [${channelMetadata[cIdx].unit}]</th></tr><tr><th>Parameter</th><th style="color: #ef4444;">C1</th><th style="color: #3b82f6;">C2</th></tr>`;
-            if (ch.isComplex) { tablesHTML += `<tr><td>Mag</td><td id="c1-magC-${cIdx}" class="val-t1">--</td><td id="c2-magC-${cIdx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${cIdx}" class="val-t1">--</td><td id="c2-angC-${cIdx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${cIdx}" class="val-t1">--</td><td id="c2-realC-${cIdx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${cIdx}" class="val-t1">--</td><td id="c2-imagC-${cIdx}" class="val-t2">--</td></tr></table>`; } 
-            else { tablesHTML += `<tr><td>Inst</td><td id="c1-inst-${cIdx}" class="val-t1">--</td><td id="c2-inst-${cIdx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${cIdx}" class="val-t1">--</td><td id="c2-rms-${cIdx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${cIdx}" class="val-t1">--</td><td id="c2-mag-${cIdx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${cIdx}" class="val-t1">--</td><td id="c2-pha-${cIdx}" class="val-t2">--</td></tr></table>`; }
+            tablesHTML += `<table class="stats-table analog-stats"><thead><tr><th colspan="3" style="font-size: 0.9em;">${cleanName} [${channelMetadata[cIdx].unit}]</th></tr><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th></tr></thead><tbody>`;
+            if (ch.isComplex) { tablesHTML += `<tr><td>Mag</td><td id="c1-magC-${cIdx}" class="val-t1">--</td><td id="c2-magC-${cIdx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${cIdx}" class="val-t1">--</td><td id="c2-angC-${cIdx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${cIdx}" class="val-t1">--</td><td id="c2-realC-${cIdx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${cIdx}" class="val-t1">--</td><td id="c2-imagC-${cIdx}" class="val-t2">--</td></tr></tbody></table>`; } 
+            else { tablesHTML += `<tr><td>Inst</td><td id="c1-inst-${cIdx}" class="val-t1">--</td><td id="c2-inst-${cIdx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${cIdx}" class="val-t1">--</td><td id="c2-rms-${cIdx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${cIdx}" class="val-t1">--</td><td id="c2-mag-${cIdx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${cIdx}" class="val-t1">--</td><td id="c2-pha-${cIdx}" class="val-t2">--</td></tr></tbody></table>`; }
         });
         tableWrapper.innerHTML = tablesHTML; tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
 
