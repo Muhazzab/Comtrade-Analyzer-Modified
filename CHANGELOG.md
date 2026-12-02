@@ -2,6 +2,12 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.6.0] - 2026-12-02
+
+### Changed
+- Desktop charts: left-click and drag zooms to the dragged area, and right-click and drag pans the charts. A plain left or right click still sets C1 or C2, and a drag never moves a cursor.
+- The Box Zoom button is no longer shown on desktop. Phones keep it, along with touch panning and pinch zoom.
+
 ## [1.5.0] - 2026-12-02
 
 ### Changed
