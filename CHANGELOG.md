@@ -2,6 +2,20 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.8.0] - 2026-12-03
+
+### Added
+- Opens DAT files in the COMTRADE 2013 BINARY32 (32-bit) and FLOAT32 formats.
+- Records with several sample rates, or timed only by the DAT timestamps, now get a correct time axis. They are shown on one even time grid at the highest rate.
+
+### Fixed
+- COMTRADE 1991 dates (mm/dd/yy) are read correctly, and 1991 exports write dates in that format.
+- 2013 exports now include the time-zone and time-quality lines. The record's own values are kept when it has them.
+- Channel, signal and group names from the file are shown as plain text and can no longer be read as HTML.
+
+### Changed
+- Changing a setting is much faster on large records. The file is decoded once instead of on every change, and the phasor calculation no longer slows down with longer windows (a 200,000-sample record went from about 12 s to under 0.5 s per change, with identical results).
+
 ## [1.7.1] - 2026-12-02
 
 ### Fixed

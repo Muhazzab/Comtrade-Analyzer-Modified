@@ -1432,7 +1432,7 @@
             let groupHtml = `<div class="section-header"><h4 style="margin:0;">Custom Groups</h4><div><button onclick="toggleAllVis('groups', true)" class="btn-action btn-small">All</button><button onclick="toggleAllVis('groups', false)" class="btn-danger btn-small">None</button></div></div>`;
             customGroups.forEach((g, i) => { 
                 const allDeleted = g.indices.every(cIdx => cfgData.analogs[cIdx] && cfgData.analogs[cIdx].deleted);
-                if (!allDeleted) { hasValidGroups = true; groupHtml += `<div class="vis-item"><input type="checkbox" id="visG_${i}" ${!g.hidden ? 'checked' : ''} onchange="toggleVisibility('row-G-', ${i}, this.checked);"><label for="visG_${i}">${g.name}</label></div>`; }
+                if (!allDeleted) { hasValidGroups = true; groupHtml += `<div class="vis-item"><input type="checkbox" id="visG_${i}" ${!g.hidden ? 'checked' : ''} onchange="toggleVisibility('row-G-', ${i}, this.checked);"><label for="visG_${i}">${escapeHtml(g.name)}</label></div>`; }
             });
             if (hasValidGroups) body.innerHTML += groupHtml;
         }
@@ -1441,7 +1441,7 @@
         cfgData.analogs.forEach((ch, i) => {
             if (ch.deleted || groupedChannels.has(i)) return;
             const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
-            html += `<div class="vis-item"><input type="checkbox" id="visA_${i}" ${!ch.hidden ? 'checked' : ''} onchange="toggleVisibility('row-A-', ${i}, this.checked);"><label for="visA_${i}">${cleanName}</label></div>`;
+            html += `<div class="vis-item"><input type="checkbox" id="visA_${i}" ${!ch.hidden ? 'checked' : ''} onchange="toggleVisibility('row-A-', ${i}, this.checked);"><label for="visA_${i}">${escapeHtml(cleanName)}</label></div>`;
         });
         body.innerHTML += html; document.getElementById('visModal').style.display = 'flex';
     });
@@ -1454,7 +1454,7 @@
         cfgData.analogs.forEach((ch, i) => {
             if (ch.deleted || ch.name === 'AFC Frequency') return;
             let isVis = false; if (renderedChannels.has(i)) isVis = true; else if (!allGroupedChannels.has(i) && !ch.hidden) isVis = true;
-            list.innerHTML += `<div class="vis-item" style="padding:2px 0;"><input type="checkbox" id="expA_${i}" ${isVis ? 'checked' : ''}><label for="expA_${i}">CH${ch.index}: ${ch.name}</label></div>`;
+            list.innerHTML += `<div class="vis-item" style="padding:2px 0;"><input type="checkbox" id="expA_${i}" ${isVis ? 'checked' : ''}><label for="expA_${i}">CH${ch.index}: ${escapeHtml(ch.name)}</label></div>`;
         });
         document.getElementById('expDigitals').checked = digitalVisible && cfgData.numD > 0; document.getElementById('exportModal').style.display = 'flex';
     });
@@ -1561,6 +1561,101 @@
         }
     }
 
+    // "mm/dd/yy,hh:mm:ss.ssssss" (COMTRADE 1991) -> "dd/mm/yyyy,hh:mm:ss.ssssss". Dates that already carry a
+    // 4-digit year are left alone.
+    // Names and units come from the record file: show them as text, never as HTML
+    function escapeHtml(v) {
+        return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function convert1991Date(line) {
+        const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{2})\s*,(.*)$/.exec(line || '');
+        if (!m) return line;
+        const yy = parseInt(m[3], 10), year = yy < 70 ? 2000 + yy : 1900 + yy;
+        return `${m[2].padStart(2, '0')}/${m[1].padStart(2, '0')}/${year},${m[4].trim()}`;
+    }
+
+    // ---- DAT decoding, done once per record and reused by every re-render ----
+    // Returns raw sample values (before a*x+b scaling), digital states and the time of each sample in
+    // seconds from the start of the record on an evenly spaced grid. Records with several sample
+    // rates, or timed only by DAT timestamps, are resampled onto one even grid at the highest rate.
+    let datCache = null;
+    function getDecodedDat() {
+        if (datCache && datCache.dat === filesLoaded.dat && datCache.cfg === filesLoaded.cfg) { if (datCache.result.resampled) cfgData.sampleRate = datCache.result.rate; return datCache.result; }
+        const numA = cfgData.originalNumA, numD = cfgData.numD, ft = cfgData.fileType || (cfgData.isBinary ? 'BINARY' : 'ASCII');
+        const rowIdx = [], stamps = [], raw = [], dig = [];
+        for (let ch = 0; ch < numA; ch++) raw.push([]);
+        for (let ch = 0; ch < numD; ch++) dig.push([]);
+        if (ft !== 'ASCII') {
+            const dv = new DataView(filesLoaded.dat); const aBytes = ft === 'BINARY' ? 2 : 4; const numWords = Math.ceil(numD / 16);
+            const bytesPerRecord = 8 + (numA * aBytes) + (numWords * 2); const n = Math.floor(dv.byteLength / bytesPerRecord);
+            for (let i = 0; i < n; i++) {
+                const offset = i * bytesPerRecord; rowIdx.push(i); stamps.push(dv.getUint32(offset + 4, true));
+                for (let ch = 0; ch < numA; ch++) {
+                    const o = offset + 8 + ch * aBytes;
+                    raw[ch].push(ft === 'BINARY' ? dv.getInt16(o, true) : ft === 'BINARY32' ? dv.getInt32(o, true) : dv.getFloat32(o, true));
+                }
+                const digOffset = offset + 8 + numA * aBytes;
+                for (let w = 0; w < numWords; w++) { const word = dv.getUint16(digOffset + w * 2, true); for (let b = 0; b < 16; b++) { const ch = w * 16 + b; if (ch < numD) dig[ch].push((word >> b) & 1); } }
+            }
+        } else {
+            const datLinesRaw = new TextDecoder('utf-8').decode(filesLoaded.dat).split('\n').filter(line => line.trim().length > 0);
+            for (let i = 0; i < datLinesRaw.length; i++) {
+                const parts = datLinesRaw[i].split(','); if (parts.length < numA + 2) continue;
+                rowIdx.push(i); stamps.push(parseFloat(parts[1]));
+                for (let ch = 0; ch < numA; ch++) raw[ch].push(parseFloat(parts[2 + ch]));
+                for (let ch = 0; ch < numD; ch++) dig[ch].push(parseInt(parts[2 + numA + ch]) || 0);
+            }
+        }
+        const n = rowIdx.length;
+        const rates = (cfgData.rates || []).filter(r => r.samp > 0);
+        const singleRate = rates.length === 1 && (cfgData.rates || []).length === 1;
+        let t = new Array(n), result;
+        if (singleRate || (rates.length === 0 && !stamps.some(v => isFinite(v) && v > 0))) {
+            // One sample rate (the usual case): same timing as before
+            const sr = cfgData.sampleRate;
+            for (let k = 0; k < n; k++) t[k] = rowIdx[k] / sr;
+            result = { n, t, raw, dig, resampled: false };
+        } else {
+            // Actual sample times: from the rate table (several rates) or from the DAT timestamps
+            if (rates.length > 0) {
+                let seg = 0, segStartIdx = 0, segStartT = 0;
+                for (let k = 0; k < n; k++) {
+                    const sampNo = rowIdx[k] + 1;
+                    while (seg < rates.length - 1 && sampNo > rates[seg].endsamp) {
+                        segStartT += (rates[seg].endsamp - segStartIdx) / rates[seg].samp; segStartIdx = rates[seg].endsamp; seg++;
+                    }
+                    t[k] = segStartT + (sampNo - 1 - segStartIdx) / rates[seg].samp;
+                }
+            } else {
+                for (let k = 0; k < n; k++) t[k] = (stamps[k] || 0) * cfgData.timeMult / 1e6;
+            }
+            let rate;
+            if (rates.length > 0) rate = Math.max(...rates.map(r => r.samp));
+            else {
+                const dts = []; for (let k = 1; k < n; k++) { const d = t[k] - t[k - 1]; if (d > 0) dts.push(d); }
+                dts.sort((a, b) => a - b); rate = dts.length ? 1 / dts[Math.floor(dts.length / 2)] : 1000;
+                if (rate > 10) rate = Math.round(rate);
+            }
+            // Resample onto an even grid: analog values interpolated, digital states held from the last sample
+            const t0 = n ? t[0] : 0, tEnd = n ? t[n - 1] : 0, m = n ? Math.floor((tEnd - t0) * rate + 1e-9) + 1 : 0;
+            const gt = new Array(m), graw = raw.map(() => new Array(m)), gdig = dig.map(() => new Array(m));
+            let k = 0;
+            for (let j = 0; j < m; j++) {
+                const tj = t0 + j / rate; gt[j] = tj;
+                while (k < n - 2 && t[k + 1] <= tj) k++;
+                const k1 = Math.min(k + 1, n - 1), span = t[k1] - t[k], f = span > 0 ? Math.min(Math.max((tj - t[k]) / span, 0), 1) : 0;
+                for (let ch = 0; ch < raw.length; ch++) graw[ch][j] = raw[ch][k] + (raw[ch][k1] - raw[ch][k]) * f;
+                const kd = (f >= 1 || tj >= t[k1]) ? k1 : k;
+                for (let ch = 0; ch < dig.length; ch++) gdig[ch][j] = dig[ch][kd];
+            }
+            cfgData.sampleRate = rate;
+            result = { n: m, t: gt, raw: graw, dig: gdig, resampled: true, rate };
+        }
+        datCache = { dat: filesLoaded.dat, cfg: filesLoaded.cfg, result };
+        return result;
+    }
+
     function parseFiles(restoreState = null) {
         const cfgLines = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, ''));
         const firstLineParts = cfgLines[0].split(','); 
@@ -1584,13 +1679,32 @@
         cfgData.originalAnalogs = JSON.parse(JSON.stringify(cfgData.analogs));
         for (let i = 2 + numA; i < 2 + numA + numD; i++) { const parts = cfgLines[i].split(','); cfgData.digitals.push({ index: parseInt(parts[0]), name: parts[1] || `D${i - (2 + numA)}` }); }
         
-        const rateIndex = 3 + numA + numD; cfgData.nominalFreq = parseFloat(cfgLines[rateIndex - 1]); const nrates = parseInt(cfgLines[rateIndex]);
-        if (nrates > 0) cfgData.sampleRate = parseFloat(cfgLines[rateIndex + 1].split(',')[0]);
-        const startLineIdx = rateIndex + 1 + (nrates === 0 ? 0 : nrates);
-        const startTimeUs = parseComtradeTime(cfgLines[startLineIdx]); const triggerTimeUs = parseComtradeTime(cfgLines[startLineIdx + 1]);
-        cfgData.startTimeStr = cfgLines[startLineIdx] ? cfgLines[startLineIdx].trim() : '--';
-        cfgData.triggerTimeStr = cfgLines[startLineIdx + 1] ? cfgLines[startLineIdx + 1].trim() : '--';
+        const rateIndex = 3 + numA + numD; cfgData.nominalFreq = parseFloat(cfgLines[rateIndex - 1]); const nrates = parseInt(cfgLines[rateIndex]) || 0;
+        // Sample-rate lines: "samp,endsamp". With nrates = 0 there is still one line ("0,endsamp"); samp = 0 means
+        // the DAT timestamps give the timing.
+        const rateLineCount = Math.max(nrates, 1);
+        cfgData.rates = [];
+        for (let k = 0; k < rateLineCount; k++) {
+            const rp = (cfgLines[rateIndex + 1 + k] || '').split(',');
+            cfgData.rates.push({ samp: parseFloat(rp[0]) || 0, endsamp: parseInt(rp[1]) || 0 });
+        }
+        if (nrates > 0 && cfgData.rates[0].samp > 0) cfgData.sampleRate = cfgData.rates[0].samp;
+        const startLineIdx = rateIndex + 1 + rateLineCount;
+        let startLine = (cfgLines[startLineIdx] || '').trim(), triggerLine = (cfgLines[startLineIdx + 1] || '').trim();
+        // COMTRADE 1991 writes dates as mm/dd/yy; convert to the dd/mm/yyyy form used everywhere else
+        if (is1991) { startLine = convert1991Date(startLine); triggerLine = convert1991Date(triggerLine); }
+        const startTimeUs = parseComtradeTime(startLine); const triggerTimeUs = parseComtradeTime(triggerLine);
+        cfgData.startTimeStr = startLine || '--';
+        cfgData.triggerTimeStr = triggerLine || '--';
         cfgData.startTimeSec = (startTimeUs - triggerTimeUs) / 1000000; 
+
+        // Data file type (ASCII, BINARY, BINARY32, FLOAT32), time multiplier and, for 2013 files, the time-code lines
+        const ftLine = (cfgLines[startLineIdx + 2] || '').trim().toUpperCase();
+        cfgData.fileType = ['ASCII', 'BINARY', 'BINARY32', 'FLOAT32'].includes(ftLine) ? ftLine : (cfgData.isBinary ? 'BINARY' : 'ASCII');
+        cfgData.isBinary = cfgData.fileType !== 'ASCII';
+        cfgData.timeMult = parseFloat(cfgLines[startLineIdx + 3]) || 1;
+        cfgData.timeCodeLine = (cfgLines[startLineIdx + 4] || '').trim();
+        cfgData.tmqLine = (cfgLines[startLineIdx + 5] || '').trim();
 
         virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; autoDetectGroups();
         if (restoreState) {
@@ -1810,10 +1924,24 @@
         return smoothed;
     }
 
+    // Phasors by a sliding DFT against the reference angle. Running sums of arr*cos and arr*sin make each
+    // window O(1), so the cost no longer grows with window length (same result as summing every window).
+    let refTrigCache = null;
+    function getRefTrig() {
+        if (refTrigCache && refTrigCache.theta === globalThetaRef) return refTrigCache;
+        const len = globalThetaRef.length, cos = new Float64Array(len), sin = new Float64Array(len);
+        for (let k = 0; k < len; k++) { const ang = -globalThetaRef[k]; cos[k] = Math.cos(ang); sin[k] = Math.sin(ang); }
+        refTrigCache = { theta: globalThetaRef, cos, sin };
+        return refTrigCache;
+    }
+
     function getStationaryPhasors(arr, fftCycles) {
         const len = arr.length;
         const rArr = new Float32Array(len), iArr = new Float32Array(len), magArr = new Float32Array(len);
         const sampleRate = cfgData.sampleRate;
+        const { cos, sin } = getRefTrig();
+        const pc = new Float64Array(len + 1), ps = new Float64Array(len + 1);
+        for (let k = 0; k < len; k++) { pc[k + 1] = pc[k] + arr[k] * cos[k]; ps[k + 1] = ps[k] + arr[k] * sin[k]; }
 
         for (let i = 0; i < len; i++) {
             const freq = globalFTrackArr ? globalFTrackArr[i] : cfgData.nominalFreq;
@@ -1821,9 +1949,7 @@
             const N = Math.max(1, Math.round(spc * fftCycles));
             const extractScale = Math.SQRT2 / N;
 
-            let real = 0, imag = 0, count = 0;
             let startK, endK;
-
             if (globalIsCentered) {
                 const halfN = Math.floor(N / 2);
                 startK = i - halfN;
@@ -1833,14 +1959,9 @@
                 endK = i;
             }
 
-            for (let k = startK; k <= endK; k++) {
-                if (k >= 0 && k < len) {
-                    const ang = -globalThetaRef[k];
-                    real += arr[k] * Math.cos(ang);
-                    imag += arr[k] * Math.sin(ang);
-                    count++;
-                }
-            }
+            const lo = Math.max(startK, 0), hi = Math.min(endK, len - 1);
+            let real = 0, imag = 0, count = 0;
+            if (hi >= lo) { real = pc[hi + 1] - pc[lo]; imag = ps[hi + 1] - ps[lo]; count = hi - lo + 1; }
             const scaleFactor = count > 0 ? (Math.SQRT2 / count) : extractScale;
             rArr[i] = real * scaleFactor;
             iArr[i] = imag * scaleFactor;
@@ -1885,36 +2006,18 @@
 
         let safeTotalSamples = 0;
         
-        if (cfgData.isBinary) {
-            const dv = new DataView(filesLoaded.dat); const numWords = Math.ceil(numDigitals / 16); const bytesPerRecord = 8 + (baseNumAnalogs * 2) + (numWords * 2);
-            safeTotalSamples = Math.floor(dv.byteLength / bytesPerRecord);
-            const durationSec = (safeTotalSamples - 1) / cfgData.sampleRate; const timeMult = durationSec > 2.0 ? 1 : 1000; timeUnit = durationSec > 2.0 ? 's' : 'ms';
-
-            for (let i = 0; i < safeTotalSamples; i++) {
-                const offset = i * bytesPerRecord; timeData.push((cfgData.startTimeSec + (i / cfgData.sampleRate)) * timeMult); 
-                for (let ch = 0; ch < baseNumAnalogs; ch++) {
-                    const channel = cfgData.analogs[ch]; const rawVal = dv.getInt16(offset + 8 + (ch * 2), true); let val = (rawVal * channel.a) + channel.b;
-                    if (viewMode === 'P' && channel.ps === 'S') val *= (channel.primary / channel.secondary); else if (viewMode === 'S' && channel.ps === 'P') val *= (channel.secondary / channel.primary);
-                    signalData[ch].push(val);
-                }
-                const digOffset = 8 + (baseNumAnalogs * 2);
-                for (let w = 0; w < numWords; w++) { const word = dv.getUint16(offset + digOffset + (w * 2), true); for (let b = 0; b < 16; b++) { const ch = w * 16 + b; if (ch < numDigitals) digitalData[ch].push((word >> b) & 1); } }
+        {
+            // Raw samples are decoded once per record (see getDecodedDat); here only the scaling is applied.
+            const dec = getDecodedDat(); safeTotalSamples = dec.n;
+            const durationSec = dec.n > 1 ? dec.t[dec.n - 1] - dec.t[0] : 0; const timeMult = durationSec > 2.0 ? 1 : 1000; timeUnit = durationSec > 2.0 ? 's' : 'ms';
+            const factors = cfgData.analogs.slice(0, baseNumAnalogs).map(channel =>
+                (viewMode === 'P' && channel.ps === 'S') ? (channel.primary / channel.secondary) : (viewMode === 'S' && channel.ps === 'P') ? (channel.secondary / channel.primary) : null);
+            for (let i = 0; i < dec.n; i++) timeData.push((cfgData.startTimeSec + dec.t[i]) * timeMult);
+            for (let ch = 0; ch < baseNumAnalogs; ch++) {
+                const channel = cfgData.analogs[ch], src = dec.raw[ch], out = signalData[ch], a = channel.a, b = channel.b, f = factors[ch];
+                for (let i = 0; i < dec.n; i++) { let val = (src[i] * a) + b; if (f !== null) val *= f; out.push(val); }
             }
-        } else {
-            const decoder = new TextDecoder('utf-8'); const datText = decoder.decode(filesLoaded.dat);
-            const datLinesRaw = datText.split('\n').filter(line => line.trim().length > 0); safeTotalSamples = datLinesRaw.length;
-            const durationSec = (safeTotalSamples - 1) / cfgData.sampleRate; const timeMult = durationSec > 2.0 ? 1 : 1000; timeUnit = durationSec > 2.0 ? 's' : 'ms';
-
-            for (let i = 0; i < safeTotalSamples; i++) {
-                const parts = datLinesRaw[i].split(','); if (parts.length < baseNumAnalogs + 2) continue;
-                timeData.push((cfgData.startTimeSec + (i / cfgData.sampleRate)) * timeMult); 
-                for (let ch = 0; ch < baseNumAnalogs; ch++) {
-                    const channel = cfgData.analogs[ch]; let val = (parseFloat(parts[2 + ch]) * channel.a) + channel.b;
-                    if (viewMode === 'P' && channel.ps === 'S') val *= (channel.primary / channel.secondary); else if (viewMode === 'S' && channel.ps === 'P') val *= (channel.secondary / channel.primary);
-                    signalData[ch].push(val); 
-                }
-                for (let ch = 0; ch < numDigitals; ch++) { digitalData[ch].push(parseInt(parts[2 + baseNumAnalogs + ch]) || 0); }
-            }
+            for (let ch = 0; ch < numDigitals; ch++) { const src = dec.dig[ch], out = digitalData[ch]; for (let i = 0; i < dec.n; i++) out.push(src[i]); }
         }
         
         globalIsCentered = document.getElementById('calcMethodSelect').value === 'centered';
@@ -2399,7 +2502,7 @@
     function handleWipeAction(traceName, wipeCallback, depsArray) {
         if (depsArray.length > 0) {
             const list = document.getElementById('deleteWarningList');
-            list.innerHTML = depsArray.map(d => `<li>${d}</li>`).join('');
+            list.innerHTML = depsArray.map(d => `<li>${escapeHtml(d)}</li>`).join('');
             document.getElementById('deleteWarningModal').style.display = 'flex';
             return false;
         }
@@ -2597,7 +2700,7 @@
         group.indices.forEach((cIdx) => {
             if(!cfgData.analogs[cIdx] || cfgData.analogs[cIdx].deleted) return; 
             const ch = cfgData.analogs[cIdx]; const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
-            tablesHTML += `<table class="stats-table analog-stats"><thead><tr><th colspan="3" style="font-size: 0.9em;">${cleanName} [${channelMetadata[cIdx].unit}]</th></tr><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th></tr></thead><tbody>`;
+            tablesHTML += `<table class="stats-table analog-stats"><thead><tr><th colspan="3" style="font-size: 0.9em;">${escapeHtml(cleanName)} [${escapeHtml(channelMetadata[cIdx].unit)}]</th></tr><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th></tr></thead><tbody>`;
             if (ch.isComplex) { tablesHTML += `<tr><td>Mag</td><td id="c1-magC-${cIdx}" class="val-t1">--</td><td id="c2-magC-${cIdx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${cIdx}" class="val-t1">--</td><td id="c2-angC-${cIdx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${cIdx}" class="val-t1">--</td><td id="c2-realC-${cIdx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${cIdx}" class="val-t1">--</td><td id="c2-imagC-${cIdx}" class="val-t2">--</td></tr></tbody></table>`; } 
             else { tablesHTML += `<tr><td>Inst</td><td id="c1-inst-${cIdx}" class="val-t1">--</td><td id="c2-inst-${cIdx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${cIdx}" class="val-t1">--</td><td id="c2-rms-${cIdx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${cIdx}" class="val-t1">--</td><td id="c2-mag-${cIdx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${cIdx}" class="val-t1">--</td><td id="c2-pha-${cIdx}" class="val-t2">--</td></tr></tbody></table>`; }
         });
@@ -2839,7 +2942,7 @@
             const bgCell = isAlt ? 'rgba(128, 128, 128, 0.1)' : 'transparent';
             
             tableHTML += `<tr style="background-color: ${bgCell};">
-                <td style="text-align: left; font-family: monospace, monospace; padding-left: 10px;">${sig.name}</td>`;
+                <td style="text-align: left; font-family: monospace, monospace; padding-left: 10px;">${escapeHtml(sig.name)}</td>`;
             
             for (let i = 0; i < colsToRender; i++) {
                 if (i < sig.events.length) {
@@ -3031,7 +3134,7 @@
                     <td style="font-family: monospace;">${absTimeStr}</td>
                     <td style="font-family: monospace; text-align: right;">${relTimeMs.toFixed(3)}</td>
                     <td style="font-family: monospace; font-weight: bold; color: var(--primary-color); text-align: right;">${newRelTimeMs.toFixed(3)}</td>
-                    <td style="text-align: left; font-family: monospace;" title="${ev.name}"><bdo dir="ltr">${dispName}</bdo></td>
+                    <td style="text-align: left; font-family: monospace;" title="${escapeHtml(ev.name)}"><bdo dir="ltr">${escapeHtml(dispName)}</bdo></td>
                     <td>${stateStr}</td>
                     <td class="print-hide soe-c1" data-ch="${ev.ch}" style="color: #ec4899;">--</td>
                     <td class="print-hide soe-c2" data-ch="${ev.ch}" style="color: #06b6d4;">--</td>
@@ -3226,7 +3329,17 @@
         // Start and trigger come from the record (trigger as adjusted in the app); start = trigger + start offset.
         const trigUs = parseComtradeTime(cfgData.triggerTimeStr);
         const trigStr = trigUs ? fmtUs(trigUs) : fmtUs(0), startStr = trigUs ? fmtUs(trigUs + Math.round(cfgData.startTimeSec * 1e6)) : fmtUs(0);
-        cfgStr += `${startStr}\r\n${trigStr}\r\n${format}\r\n1\r\n`;
+        // COMTRADE 1991 dates are mm/dd/yy
+        const to1991 = (str) => { const m = /^(\d{2})\/(\d{2})\/\d{2}(\d{2}),(.*)$/.exec(str); return m ? `${m[2]}/${m[1]}/${m[3]},${m[4]}` : str; };
+        if (is1991Export) cfgStr += `${to1991(startStr)}\r\n${to1991(trigStr)}\r\n${format}\r\n1\r\n`;
+        else cfgStr += `${startStr}\r\n${trigStr}\r\n${format}\r\n1\r\n`;
+        if (version === '2013' || version === 'CFF') {
+            // 2013 adds the time-zone line (time_code,local_code) and the time-quality line (tmq_code,leapsec).
+            // Keep the record's own values when it had them; otherwise UTC offsets 0 and time quality unknown (F).
+            const okTc = /^[+-]?\d{1,2}(h\d{2})?\s*,\s*[+-]?\d{1,2}(h\d{2})?$/i.test(cfgData.timeCodeLine || '');
+            const okTq = /^[0-9a-f]\s*,\s*[0-3]$/i.test(cfgData.tmqLine || '');
+            cfgStr += `${okTc ? cfgData.timeCodeLine : '0,0'}\r\n${okTq ? cfgData.tmqLine : 'F,0'}\r\n`;
+        }
 
         let datBlob;
         if (format === 'ASCII') {
