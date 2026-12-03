@@ -844,6 +844,16 @@
     let digitalSelectedCh = null; // digital signal picked on the Digital Event Chart (drawn bold)
     let soeSelectSignal = null;   // set by the Sequence of Events table
     // Show the Digital Event Chart's selected signal in the tables below it
+    // A click anywhere outside the Digital Event Chart clears the selection. A click on a Sequence of Events row
+    // keeps that row's own selection (it only clears the chart's).
+    document.addEventListener('mousedown', (e) => {
+        if (digitalSelectedCh === null || e.button !== 0) return;
+        const dc = charts.find(c => c.canvas && c.canvas.closest('#row-D'));
+        if (dc && e.target === dc.canvas) return;
+        digitalSelectedCh = null;
+        if (dc) { styleDigitalSelection(dc); dc.update('none'); }
+        applyDigitalSelectionToTables(!(e.target.closest && e.target.closest('.soe-row')));
+    });
     function applyDigitalSelectionToTables(selectInSoe) {
         document.querySelectorAll('#row-SignalTiming tr[data-ch]').forEach(tr => tr.classList.toggle('dig-sel', digitalSelectedCh !== null && +tr.dataset.ch === digitalSelectedCh));
         if (selectInSoe && soeSelectSignal) soeSelectSignal(digitalSelectedCh);
@@ -2867,9 +2877,7 @@
     }
     const digitalAlignPlugin = { id: 'digitalAlign', beforeUpdate: (chart) => { chart.$digAlign = computeDigitalAlign(chart); } };
 
-    // Selected digital signal: thick line in its colour, its row shaded across the chart
-    // and the name column, and its name bold, larger and in its colour.
-    const fadeColor = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
+    // Selected digital signal: thick line in its colour, and its name bold, larger and in its colour.
     const digitalSelDataset = (chart) => digitalSelectedCh === null ? null : chart.data.datasets.find(ds => ds.$ch === digitalSelectedCh) || null;
     const digitalSelColor = (chart) => { const ds = digitalSelDataset(chart); return ds ? ds.$col : null; };
     const isSelTick = (c) => !!(c.tick && c.chart.$digChAtTick && digitalSelectedCh !== null && c.chart.$digChAtTick(c.tick.value) === digitalSelectedCh);
@@ -2881,13 +2889,6 @@
             ds.borderWidth = sel ? 3.5 : 1.5;
         });
     }
-    const digitalSelectPlugin = { id: 'digitalSelect', beforeDatasetsDraw: (chart) => {
-        const ds = digitalSelDataset(chart); if (!ds) return;
-        const y = chart.scales.y, a = chart.chartArea, top = y.getPixelForValue(ds.$yOff + 1.5), bot = y.getPixelForValue(ds.$yOff - 0.5);
-        const c = chart.ctx; c.save(); c.fillStyle = fadeColor(ds.$col, 0.14);
-        const right = chart.options.scales.y.position === 'right' ? chart.width : a.right, left = chart.options.scales.y.position === 'right' ? a.left : 0;
-        c.fillRect(left, Math.max(a.top, top), right - left, Math.min(a.bottom, bot) - Math.max(a.top, top)); c.restore();
-    } };
 
     function createDigitalChartRow() {
         const row = document.createElement('div'); 
@@ -2979,7 +2980,7 @@
                     } 
                 } 
             }, 
-            plugins: [cursorRendererPlugin, digitalAlignPlugin, digitalSelectPlugin]
+            plugins: [cursorRendererPlugin, digitalAlignPlugin]
         });
 
         const updateFilterButtons = () => {
