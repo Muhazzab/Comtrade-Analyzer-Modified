@@ -349,6 +349,13 @@
         /* Desktop hover read-outs: value of the nearest analog curve, and the time of a cursor being set or moved */
         .hover-readout { position: fixed; z-index: 950; pointer-events: none; display: none; background: var(--surface-color); color: var(--text-main);
             border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 7px; font-size: 12px; font-family: monospace, monospace; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+        /* multi-line value read-out: time on top, then one line per signal; the nearest signal is highlighted */
+        .hover-readout.hover-values { padding: 4px 6px; }
+        .hover-values .hv-time { color: var(--text-muted); padding: 0 4px 3px; margin-bottom: 2px; border-bottom: 1px solid var(--border-color); }
+        .hover-values .hv-row { display: grid; grid-template-columns: 10px auto auto; column-gap: 8px; align-items: center; padding: 1px 4px; border-radius: 3px; opacity: 0.8; }
+        .hover-values .hv-row.hv-near { opacity: 1; font-weight: bold; background: rgba(128, 128, 128, 0.22); }
+        .hover-values .hv-sw { width: 10px; height: 10px; border-radius: 2px; }
+        .hover-values .hv-val { text-align: right; }
         .hover-dot { position: fixed; z-index: 949; pointer-events: none; display: none; width: 8px; height: 8px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid var(--surface-color); }
         @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
@@ -2444,31 +2451,36 @@
     const hideTimeTip = () => { clearTimeout(timeTipTimer); timeTip.style.display = 'none'; };
     window.addEventListener('scroll', () => { hideValueTip(); hideTimeTip(); }, true);
 
-    // Value of the analog curve closest (vertically) to the mouse, at the mouse's time
+    // Values at the mouse's time, shown when the mouse rests near a curve: the time on the first line, then one
+    // line per signal on the chart (one for a single chart, one per signal for a group), with the curve closest
+    // to the mouse highlighted and marked with a dot.
     function showNearestValue(chart, e) {
         const xs = chart.scales.x, ys = chart.scales.y, a = chart.chartArea;
         if (e.offsetX < a.left || e.offsetX > a.right || e.offsetY < a.top || e.offsetY > a.bottom) return;
-        const t = xs.getValueForPixel(e.offsetX); let best = null;
+        const t = xs.getValueForPixel(e.offsetX); let best = null; const rows = [];
         chart.data.datasets.forEach((ds, di) => {
             if (ds.unit === undefined || !chart.isDatasetVisible(di)) return;
             const pts = ds._data || ds.data; if (!pts || !pts.length) return;
             let lo = 0, hi = pts.length - 1;
             while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].x < t) lo = mid; else hi = mid; }
             const pt = Math.abs(pts[lo].x - t) <= Math.abs(pts[hi].x - t) ? pts[lo] : pts[hi];
+            const row = { ds, pt }; rows.push(row);
             if (!isFinite(pt.y)) return;
             const d = Math.abs(ys.getPixelForValue(pt.y) - e.offsetY);
-            if (d <= HOVER_MAX_PX && (!best || d < best.d)) best = { d, pt, ds };
+            if (d <= HOVER_MAX_PX && (!best || d < best.d)) best = { d, pt, ds, row };
         });
         if (!best) return;
         const r = chart.canvas.getBoundingClientRect();
         const px = r.left + xs.getPixelForValue(best.pt.x), py = r.top + ys.getPixelForValue(best.pt.y);
-        const v = Math.abs(best.pt.y) >= 1000 ? best.pt.y.toFixed(1) : best.pt.y.toFixed(3);
-        valueTip.textContent = `${best.ds.label ? best.ds.label + ': ' : ''}${v} ${best.ds.unit || ''}  @ ${best.pt.x.toFixed(3)} ${timeUnit}`;
+        const fmt = (y) => !isFinite(y) ? '--' : Math.abs(y) >= 1000 ? y.toFixed(1) : y.toFixed(3);
+        valueTip.classList.add('hover-values');
+        valueTip.innerHTML = `<div class="hv-time">t = ${best.pt.x.toFixed(3)} ${escapeHtml(timeUnit)}</div>` + rows.map(rw =>
+            `<div class="hv-row${rw === best.row ? ' hv-near' : ''}"><span class="hv-sw" style="background:${escapeHtml(rw.ds.borderColor)}"></span><span>${escapeHtml(rw.ds.label || '')}</span><span class="hv-val">${fmt(rw.pt.y)} ${escapeHtml(rw.ds.unit || '')}</span></div>`).join('');
         valueDot.style.background = best.ds.borderColor; valueDot.style.left = px + 'px'; valueDot.style.top = py + 'px'; valueDot.style.display = 'block';
         valueTip.style.display = 'block';
         const w = valueTip.offsetWidth, h = valueTip.offsetHeight;
-        valueTip.style.left = Math.min(px + 10, window.innerWidth - w - 4) + 'px';
-        valueTip.style.top = (py - h - 10 < 4 ? py + 10 : py - h - 10) + 'px';
+        valueTip.style.left = Math.min(px + 12, window.innerWidth - w - 4) + 'px';
+        valueTip.style.top = Math.max(4, Math.min(py - h - 10 < 4 ? py + 12 : py - h - 10, window.innerHeight - h - 4)) + 'px';
     }
 
     // Time of cursor n, shown at the bottom of its line on this chart
