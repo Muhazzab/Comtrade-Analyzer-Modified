@@ -351,7 +351,8 @@
             border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 7px; font-size: 12px; font-family: monospace, monospace; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
         /* multi-line value read-out: time on top, then one line per signal; the nearest signal is highlighted */
         .hover-readout.hover-values { padding: 4px 6px; }
-        .hover-values .hv-time { color: var(--text-muted); padding: 0 4px 3px; margin-bottom: 2px; border-bottom: 1px solid var(--border-color); }
+        .hover-values .hv-time { color: var(--text-main); font-size: 13px; font-weight: bold; padding: 1px 4px 4px; margin-bottom: 3px; border-bottom: 1px solid var(--border-color); }
+        .hover-values .hv-time-lbl { color: var(--primary-color); margin-right: 6px; }
         .hover-values .hv-row { display: grid; grid-template-columns: 10px auto auto; column-gap: 8px; align-items: center; padding: 1px 4px; border-radius: 3px; opacity: 0.8; }
         .hover-values .hv-row.hv-near { opacity: 1; font-weight: bold; background: rgba(128, 128, 128, 0.22); }
         .hover-values .hv-sw { width: 10px; height: 10px; border-radius: 2px; }
@@ -2474,7 +2475,7 @@
         const px = r.left + xs.getPixelForValue(best.pt.x), py = r.top + ys.getPixelForValue(best.pt.y);
         const fmt = (y) => !isFinite(y) ? '--' : Math.abs(y) >= 1000 ? y.toFixed(1) : y.toFixed(3);
         valueTip.classList.add('hover-values');
-        valueTip.innerHTML = `<div class="hv-time">t = ${best.pt.x.toFixed(3)} ${escapeHtml(timeUnit)}</div>` + rows.map(rw =>
+        valueTip.innerHTML = `<div class="hv-time"><span class="hv-time-lbl">Time</span>${best.pt.x.toFixed(3)} ${escapeHtml(timeUnit)}</div>` + rows.map(rw =>
             `<div class="hv-row${rw === best.row ? ' hv-near' : ''}"><span class="hv-sw" style="background:${escapeHtml(rw.ds.borderColor)}"></span><span>${escapeHtml(rw.ds.label || '')}</span><span class="hv-val">${fmt(rw.pt.y)} ${escapeHtml(rw.ds.unit || '')}</span></div>`).join('');
         valueDot.style.background = best.ds.borderColor; valueDot.style.left = px + 'px'; valueDot.style.top = py + 'px'; valueDot.style.display = 'block';
         valueTip.style.display = 'block';

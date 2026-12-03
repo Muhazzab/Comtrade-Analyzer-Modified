@@ -5,7 +5,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ## [1.10.2] - 2026-12-04
 
 ### Changed
-- Desktop: the value shown when the mouse rests near a curve is now a small box with several lines. The time is on the first line, followed by one line for each signal on the chart, with its colour, name, value and unit. That's two lines for a single-signal chart and four for a three-signal group. The signal closest to the mouse is highlighted and marked with a dot on its curve.
+- Desktop: the value shown when the mouse rests near a curve is now a small box with several lines. The time is on the first line, in larger bold text, followed by one line for each signal on the chart, with its colour, name, value and unit. That's two lines for a single-signal chart and four for a three-signal group. The signal closest to the mouse is highlighted and marked with a dot on its curve.
 
 ## [1.10.1] - 2026-12-03
 
