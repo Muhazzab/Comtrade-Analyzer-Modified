@@ -2855,7 +2855,7 @@
     }
     const digitalAlignPlugin = { id: 'digitalAlign', beforeUpdate: (chart) => { chart.$digAlign = computeDigitalAlign(chart); } };
 
-    // Selected digital signal: thick line in its colour, the other signals faded, its row shaded across the chart
+    // Selected digital signal: thick line in its colour, its row shaded across the chart
     // and the name column, and its name bold, larger and in its colour.
     const fadeColor = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
     const digitalSelDataset = (chart) => digitalSelectedCh === null ? null : chart.data.datasets.find(ds => ds.$ch === digitalSelectedCh) || null;
@@ -2865,8 +2865,8 @@
         const any = !!digitalSelDataset(chart);
         chart.data.datasets.forEach(ds => {
             const sel = any && ds.$ch === digitalSelectedCh;
-            ds.borderColor = !any || sel ? ds.$col : fadeColor(ds.$col, 0.3);
-            ds.borderWidth = sel ? 3.5 : any ? 1.2 : 1.5;
+            ds.borderColor = ds.$col;
+            ds.borderWidth = sel ? 3.5 : 1.5;
         });
     }
     const digitalSelectPlugin = { id: 'digitalSelect', beforeDatasetsDraw: (chart) => {
