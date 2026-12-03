@@ -140,6 +140,10 @@
         body.light-theme { --c1-head: #dc2626; --c2-head: #2563eb; --c1c-head: #db2777; --c2c-head: #0891b2; }
         .stats-table.analog-stats { font-size: 0.75em; }
         .stats-table.analog-stats th, .stats-table.analog-stats td { padding: 2px 8px; line-height: 1.3; }
+        /* rows grow with the chart when it is made taller (see addResizer) */
+        .stats-table.analog-stats tbody td { padding-top: calc(2px + var(--row-pad, 0px)); padding-bottom: calc(2px + var(--row-pad, 0px)); }
+        /* the Parameter heading is shaded like the C1 and C2 headings */
+        .stats-table.analog-stats th:first-child { background: var(--table-th); }
         .stats-table.analog-stats td { color: var(--text-main); }
         .stats-table.analog-stats td:first-child { color: var(--text-main); }
         .stats-table.analog-stats tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.12); }
@@ -814,7 +818,18 @@
     const defaultColors = ['#a855f7', '#06b6d4', '#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#ec4899', '#eab308'];
     const phaseColors = ['#ef4444', '#eab308', '#3b82f6'];
 
+    // Dragging a chart taller also makes its table rows taller, in proportion, up to 1.5 times their normal
+    // height; the chart itself can keep growing.
+    const ROW_GROW_MAX = 1.5;
     function addResizer(container) {
+        let baseHeight = 0; // the chart's height before it was first dragged
+        const growRows = (h) => {
+            const row = container.closest('.chart-row'); if (!row) return;
+            const tr = row.querySelector('.analog-stats tbody tr'); if (!tr) return;
+            if (!row.dataset.rowNaturalH) { row.style.setProperty('--row-pad', '0px'); const h0 = tr.getBoundingClientRect().height; if (!h0) return; row.dataset.rowNaturalH = h0; }
+            const k = Math.min(ROW_GROW_MAX, Math.max(1, h / baseHeight));
+            row.style.setProperty('--row-pad', ((k - 1) * parseFloat(row.dataset.rowNaturalH) / 2).toFixed(2) + 'px');
+        };
         const resizer = document.createElement('div');
         resizer.className = 'resizer';
         container.appendChild(resizer);
@@ -823,11 +838,13 @@
             e.preventDefault();
             startY = e.clientY;
             startHeight = container.getBoundingClientRect().height;
+            if (!baseHeight) baseHeight = startHeight;
             document.body.style.cursor = 'ns-resize';
             
             const doDrag = (e) => {
                 const newHeight = Math.max(80, startHeight + e.clientY - startY);
                 container.style.height = newHeight + 'px';
+                growRows(newHeight);
             };
             
             const stopDrag = () => {

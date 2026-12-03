@@ -2,6 +2,12 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.10.1] - 2026-12-03
+
+### Fixed
+- Value tables: the Parameter heading is now shaded like the C1 and C2 headings.
+- Desktop: dragging a chart taller makes the rows of its value table taller too, in proportion, up to one and a half times their normal height. The chart itself can keep growing.
+
 ## [1.10.0] - 2026-12-03
 
 ### Added
