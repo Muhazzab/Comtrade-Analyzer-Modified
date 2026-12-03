@@ -357,8 +357,9 @@
         .hover-values .hv-row.hv-near { opacity: 1; font-weight: bold; background: rgba(128, 128, 128, 0.22); }
         .hover-values .hv-sw { width: 10px; height: 10px; border-radius: 2px; }
         .hover-values .hv-val { text-align: right; }
-        /* the signal selected on the Digital Event Chart is bold in Signal Timing */
+        /* the signal selected on the Digital Event Chart is highlighted and bold in Signal Timing */
         #row-SignalTiming tr.dig-sel td, #row-SignalTiming tr.dig-sel td span { font-weight: bold; }
+        #row-SignalTiming tr.dig-sel td { background-color: rgba(14, 165, 233, 0.2) !important; } /* same highlight as the selected Sequence of Events row */
         .hover-dot { position: fixed; z-index: 949; pointer-events: none; display: none; width: 8px; height: 8px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid var(--surface-color); }
         @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
