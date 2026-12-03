@@ -2525,6 +2525,19 @@
         clearTimeout(timeTipTimer); if (holdMs) timeTipTimer = setTimeout(hideTimeTip, holdMs);
     }
 
+    // Absolute trigger time, shown at the bottom of the trigger line (relative time 0) on this chart
+    function showTriggerTime(chart) {
+        const xs = chart.scales.x, r = chart.canvas.getBoundingClientRect();
+        const abs = cfgData ? getAbsoluteTimeStr(cfgData.triggerTimeStr, 0) : '--';
+        timeTip.textContent = `Trigger: ${abs === '--' ? (cfgData && cfgData.triggerTimeStr) || '--' : abs}`;
+        timeTip.style.color = '#ef4444'; timeTip.style.borderColor = '#ef4444';
+        timeTip.style.display = 'block';
+        const w = timeTip.offsetWidth;
+        timeTip.style.left = Math.max(4, Math.min(r.left + xs.getPixelForValue(0) - w / 2, window.innerWidth - w - 4)) + 'px';
+        timeTip.style.top = (r.top + chart.chartArea.bottom + 2) + 'px';
+        clearTimeout(timeTipTimer);
+    }
+
     // Cursors stay inside the record, and a cursor placed on a chart stays inside that chart's visible time range
     function clampCursorTime(t, chart) {
         if (t === null || t === undefined || isNaN(t) || !timeData.length) return t;
@@ -2559,6 +2572,7 @@
             if (cursorGrab || press) return;
             const n = cursorNear(e);
             if (n) { showCursorTime(chart, n); return; }
+            if (triggerNear(e)) { showTriggerTime(chart); return; }
             hideTimeTip();
             hoverTimer = setTimeout(() => showNearestValue(chart, e), HOVER_DELAY_MS);
         });
@@ -2567,6 +2581,11 @@
         canvas.addEventListener('wheel', () => hideValueTip());
         // Pressing on a cursor line (within CURSOR_GRAB_PX) drags that cursor instead of zooming/panning.
         const CURSOR_GRAB_PX = 6;
+        const triggerNear = (e) => {
+            const xs = chart.scales.x, ca = chart.chartArea;
+            if (!xs || 0 < xs.min || 0 > xs.max || e.offsetY < ca.top || e.offsetY > ca.bottom) return false;
+            return Math.abs(xs.getPixelForValue(0) - e.offsetX) <= CURSOR_GRAB_PX;
+        };
         const cursorNear = (e) => {
             const xs = chart.scales.x; let best = null, bestD = CURSOR_GRAB_PX + 1;
             [[1, cursor1], [2, cursor2]].forEach(([n, t]) => {
