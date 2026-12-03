@@ -2855,6 +2855,28 @@
     }
     const digitalAlignPlugin = { id: 'digitalAlign', beforeUpdate: (chart) => { chart.$digAlign = computeDigitalAlign(chart); } };
 
+    // Selected digital signal: thick line in its colour, the other signals faded, its row shaded across the chart
+    // and the name column, and its name bold, larger and in its colour.
+    const fadeColor = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
+    const digitalSelDataset = (chart) => digitalSelectedCh === null ? null : chart.data.datasets.find(ds => ds.$ch === digitalSelectedCh) || null;
+    const digitalSelColor = (chart) => { const ds = digitalSelDataset(chart); return ds ? ds.$col : null; };
+    const isSelTick = (c) => !!(c.tick && c.chart.$digChAtTick && digitalSelectedCh !== null && c.chart.$digChAtTick(c.tick.value) === digitalSelectedCh);
+    function styleDigitalSelection(chart) {
+        const any = !!digitalSelDataset(chart);
+        chart.data.datasets.forEach(ds => {
+            const sel = any && ds.$ch === digitalSelectedCh;
+            ds.borderColor = !any || sel ? ds.$col : fadeColor(ds.$col, 0.3);
+            ds.borderWidth = sel ? 3.5 : any ? 1.2 : 1.5;
+        });
+    }
+    const digitalSelectPlugin = { id: 'digitalSelect', beforeDatasetsDraw: (chart) => {
+        const ds = digitalSelDataset(chart); if (!ds) return;
+        const y = chart.scales.y, a = chart.chartArea, top = y.getPixelForValue(ds.$yOff + 1.5), bot = y.getPixelForValue(ds.$yOff - 0.5);
+        const c = chart.ctx; c.save(); c.fillStyle = fadeColor(ds.$col, 0.14);
+        const right = chart.options.scales.y.position === 'right' ? chart.width : a.right, left = chart.options.scales.y.position === 'right' ? a.left : 0;
+        c.fillRect(left, Math.max(a.top, top), right - left, Math.min(a.bottom, bot) - Math.max(a.top, top)); c.restore();
+    } };
+
     function createDigitalChartRow() {
         const row = document.createElement('div'); 
         row.className = 'chart-row print-new-page'; 
@@ -2937,15 +2959,15 @@
                             stepSize: 2, 
                             autoSkip: false, 
                             labelOffset: 25, 
-                            color: getTextColor(),
-                            // the selected signal's name is bold
-                            font: (c) => ({ family: 'monospace', size: 11, weight: (c.tick && c.chart.$digChAtTick && digitalSelectedCh !== null && c.chart.$digChAtTick(c.tick.value) === digitalSelectedCh) ? 'bold' : 'normal' })
+                            // the selected signal's name is bold, larger and in its own colour
+                            font: (c) => ({ family: 'monospace', size: isSelTick(c) ? 12 : 11, weight: isSelTick(c) ? 'bold' : 'normal' }),
+                            color: (c) => isSelTick(c) ? (digitalSelColor(c.chart) || getTextColor()) : getTextColor()
                         },
                         title: { display: false, color: getTextColor() }
                     } 
                 } 
             }, 
-            plugins: [cursorRendererPlugin, digitalAlignPlugin]
+            plugins: [cursorRendererPlugin, digitalAlignPlugin, digitalSelectPlugin]
         });
 
         const updateFilterButtons = () => {
@@ -2986,8 +3008,7 @@
                 for (let i = 0; i < timeData.length; i++) {
                     cData[i] = { x: timeData[i], y: dArr[i] + yOffset };
                 }
-                const sel = item.ch === digitalSelectedCh;
-                datasets.push({ label: item.dCh.name, data: cData, borderColor: col, borderWidth: sel ? 3 : 1.5, stepped: true, $ch: item.ch });
+                datasets.push({ label: item.dCh.name, data: cData, borderColor: col, borderWidth: 1.5, stepped: true, $ch: item.ch, $col: col, $yOff: yOffset });
             });
             
             chart.data.datasets = datasets;
@@ -3008,6 +3029,7 @@
             };
             
             chart.options.scales.y.position = digitalNamesOnRight() ? 'right' : 'left';
+            styleDigitalSelection(chart);
             chart.resize();
             chart.update('none');
         };
@@ -3027,8 +3049,7 @@
             const ch = chart.$digChAt(chart.scales.y.getValueForPixel(e.offsetY)); if (ch === null) return;
             const onName = e.offsetX < a.left || e.offsetX > a.right;
             digitalSelectedCh = (onName && digitalSelectedCh === ch) ? null : ch;
-            chart.data.datasets.forEach(ds => { ds.borderWidth = ds.$ch === digitalSelectedCh ? 3 : 1.5; });
-            chart.update('none');
+            styleDigitalSelection(chart); chart.update('none');
         });
 
         // Resting the mouse on a signal name shows the full name

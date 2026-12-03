@@ -8,7 +8,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 - Desktop: the value shown when the mouse rests near a curve is now a small box with several lines. The time is on the first line, in larger bold text, followed by one line for each signal on the chart, with its colour, name, value and unit. That's two lines for a single-signal chart and four for a three-signal group. The signal closest to the mouse is highlighted and marked with a dot on its curve.
 
 ### Added
-- Digital Event Chart: clicking a signal's name or its trace selects it, and its line and name are drawn bold. Clicking the selected name again clears the selection. Clicking a name no longer moves a cursor.
+- Digital Event Chart: clicking a signal's name or its trace selects it. Its line is drawn thick, its row is shaded, its name is bold and in its own colour, and the other signals fade. Clicking the selected name again clears the selection. Clicking a name no longer moves a cursor.
 
 ### Removed
 - Desktop: the button that moved the digital signal names to the left. Names stay on the right, lined up with the analog charts, and resting the mouse on a name still shows it in full.
