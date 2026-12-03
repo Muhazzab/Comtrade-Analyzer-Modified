@@ -80,6 +80,9 @@
         
         .header-stats { display: flex; gap: 10px; align-items: center; font-family: monospace; font-size: 1em; }
         .t1-display { color: #ec4899; font-weight: bold; }
+        .header-stats .cursor-time-input { font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed currentColor; border-radius: 0; width: 8ch; min-width: 0; max-width: none; padding: 0 2px; text-align: right; outline: none; }
+        .header-stats .cursor-time-input:hover { background: rgba(128, 128, 128, 0.12); }
+        .header-stats .cursor-time-input:focus { background: var(--table-bg); border-bottom-style: solid; }
         .t2-display { color: #06b6d4; font-weight: bold; }
         .delta-display { color: #eab308; font-weight: bold; padding: 4px 8px; background: var(--table-bg); border-radius: 4px; border: 1px solid var(--border-color); }
 
@@ -370,6 +373,7 @@
             .header-right { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; min-width: 0; justify-content: space-between;
                 padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--surface-color); border-top: 1px solid var(--border-color); gap: 8px; }
             .header-stats { gap: 8px; font-size: 0.8em; flex-wrap: wrap; min-width: 0; }
+            .header-stats .cursor-time-input { width: 7.5ch; }
             .delta-display { padding: 2px 6px; }
             .tap-cursor-toggle { gap: 0; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
             .tap-cursor-toggle button { border-radius: 0; box-shadow: none; padding: 8px 12px; background: var(--input-bg); color: var(--text-muted); transform: none; font-size: 0.85em; }
@@ -472,8 +476,8 @@
             <button type="button" data-cursor="1" class="active">C1</button><button type="button" data-cursor="2">C2</button>
         </div>
         <div class="header-stats">
-            <div class="t1-display" id="headerTime1">T1: --</div>
-            <div class="t2-display" id="headerTime2">T2: --</div>
+            <div class="t1-display" id="headerTime1">T1: <input type="text" inputmode="decimal" class="cursor-time-input" id="t1Input" value="--" title="Type a time for cursor C1 and press Enter" autocomplete="off" spellcheck="false"> <span class="cursor-time-unit">--</span></div>
+            <div class="t2-display" id="headerTime2">T2: <input type="text" inputmode="decimal" class="cursor-time-input" id="t2Input" value="--" title="Type a time for cursor C2 and press Enter" autocomplete="off" spellcheck="false"> <span class="cursor-time-unit">--</span></div>
             <div class="delta-display" id="headerDeltaTime">&Delta;T: --</div>
         </div>
         <button id="themeToggleBtn" class="theme-btn" title="Toggle Light/Dark Theme">
@@ -2464,6 +2468,33 @@
         clearTimeout(timeTipTimer); if (holdMs) timeTipTimer = setTimeout(hideTimeTip, holdMs);
     }
 
+    // Cursors stay inside the record, and a cursor placed on a chart stays inside that chart's visible time range
+    function clampCursorTime(t, chart) {
+        if (t === null || t === undefined || isNaN(t) || !timeData.length) return t;
+        let lo = timeData[0], hi = timeData[timeData.length - 1];
+        if (chart && chart.scales && chart.scales.x) { lo = Math.max(lo, chart.scales.x.min); hi = Math.min(hi, chart.scales.x.max); }
+        return Math.min(hi, Math.max(lo, t));
+    }
+    // T1 and T2 in the top bar can be typed in. Times before the start or after the end of the record are set to
+    // the start or end; Escape puts back the current value.
+    ['t1Input', 't2Input'].forEach((id, k) => {
+        const el = document.getElementById(id); const n = k + 1;
+        const apply = () => {
+            if (!cfgData || !timeData.length) { updateCursors(); return; }
+            const v = parseFloat(el.value.replace(',', '.'));
+            if (isNaN(v)) { el.blur(); updateCursors(); return; }
+            const t = clampCursorTime(v);
+            if (n === 1) cursor1 = t; else cursor2 = t; lastActiveCursor = n;
+            el.blur(); updateCursors();
+        };
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); apply(); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const c = n === 1 ? cursor1 : cursor2; el.value = c !== null && c !== undefined ? (+c).toFixed(3) : '--'; el.blur(); }
+        });
+        el.addEventListener('change', apply);
+        el.addEventListener('focus', () => el.select());
+    });
+
     function attachDesktopMouse(canvas, chart, getXVal) {
         let press = null;
         canvas.addEventListener('mousemove', (e) => {
@@ -2493,12 +2524,19 @@
             const n = cursorNear(e); if (!n) return;
             e.stopImmediatePropagation(); cursorGrab = { n, canvas, button: e.button, x: e.clientX, y: e.clientY, t: getXVal(e), moved: false }; lastActiveCursor = n;
         }, true);
+        // While a cursor is held, keep following the mouse even off the chart, so it stops exactly at the edge
+        window.addEventListener('mousemove', (e) => {
+            if (!cursorGrab || cursorGrab.canvas !== canvas || e.target === canvas || !cursorGrab.moved) return;
+            const t = clampCursorTime(chart.scales.x.getValueForPixel(e.clientX - canvas.getBoundingClientRect().left), chart);
+            if (cursorGrab.n === 1) cursor1 = t; else cursor2 = t; showCursorTime(chart, cursorGrab.n);
+            if (!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); }
+        });
         canvas.addEventListener('mousemove', (e) => {
             if (cursorGrab) {
                 if (cursorGrab.canvas !== canvas) return;
                 if (!cursorGrab.moved && Math.hypot(e.clientX - cursorGrab.x, e.clientY - cursorGrab.y) <= CLICK_SLOP_PX) return;
                 cursorGrab.moved = true;
-                const t = getXVal(e); if (cursorGrab.n === 1) cursor1 = t; else cursor2 = t; showCursorTime(chart, cursorGrab.n);
+                const t = clampCursorTime(getXVal(e), chart); if (cursorGrab.n === 1) cursor1 = t; else cursor2 = t; showCursorTime(chart, cursorGrab.n);
                 if (!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); }
                 return;
             }
@@ -2519,7 +2557,7 @@
         canvas.addEventListener('mouseup', (e) => {
             const p = press; press = null;
             if (!p || p.button !== e.button || p.dragging) return;
-            const t = getXVal(e); activeDragCursor = null;
+            const t = clampCursorTime(getXVal(e), chart); activeDragCursor = null;
             lastActiveCursor = p.button === 0 ? 1 : 2;
             if (lastActiveCursor === 1) cursor1 = t; else cursor2 = t;
             updateCursors(); showCursorTime(chart, lastActiveCursor, 1500);
@@ -2529,7 +2567,7 @@
     }
 
     function attachCursorEvents(canvas, chart) {
-        const getXVal = (e) => chart.scales.x.getValueForPixel(e.offsetX || (e.touches && e.touches[0].clientX - canvas.getBoundingClientRect().left));
+        const getXVal = (e) => clampCursorTime(chart.scales.x.getValueForPixel(e.offsetX || (e.touches && e.touches[0].clientX - canvas.getBoundingClientRect().left)), chart);
         if (!isPhoneLayout()) { attachDesktopMouse(canvas, chart, getXVal); return; }
         canvas.addEventListener('mousedown', (e) => { if (e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); activeDragCursor = (e.button === 0) ? (isPhoneLayout() ? tapCursorTarget : 1) : 2; lastActiveCursor = activeDragCursor; if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; updateCursors(); });
         canvas.addEventListener('mousemove', (e) => { if (!activeDragCursor || e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; if(!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); } });
@@ -3349,7 +3387,8 @@
     function updateCursors() {
         charts.forEach(c => c.draw());
         const t1Str = cursor1 !== null ? cursor1.toFixed(3) : '--', t2Str = cursor2 !== null ? cursor2.toFixed(3) : '--';
-        document.getElementById('headerTime1').textContent = `T1: ${t1Str} ${timeUnit}`; document.getElementById('headerTime2').textContent = `T2: ${t2Str} ${timeUnit}`;
+        [['t1Input', t1Str], ['t2Input', t2Str]].forEach(([id, v]) => { const el = document.getElementById(id); if (document.activeElement !== el) el.value = v; });
+        document.querySelectorAll('.cursor-time-unit').forEach(el => { el.textContent = timeUnit; });
         document.getElementById('headerDeltaTime').innerHTML = (cursor1 !== null && cursor2 !== null) ? `&Delta;T: ${(Math.abs(cursor1 - cursor2)).toFixed(3)} ${timeUnit}` : `&Delta;T: --`;
         const rmsCycles = parseInt(document.getElementById('rmsWindowSelect').value); const fftCycles = parseInt(document.getElementById('fftWindowSelect').value);
         const refChIdx = parseInt(document.getElementById('refAngleSelect').value); 

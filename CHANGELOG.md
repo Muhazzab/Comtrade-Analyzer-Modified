@@ -7,6 +7,10 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ### Fixed
 - Value tables: the Parameter heading is now shaded like the C1 and C2 headings.
 - Desktop: dragging a chart taller makes the rows of its value table taller too, in proportion, up to one and a half times their normal height. The chart itself can keep growing.
+- A cursor can no longer be dragged or clicked outside the chart area. It stops at the edge of the visible time range, and never goes before the start or after the end of the record.
+
+### Added
+- T1 and T2 in the top bar can be typed in: click the time, type a new one and press Enter (Escape cancels). A time before the start or after the end of the record is set to the start or end.
 
 ## [1.10.0] - 2026-12-03
 
