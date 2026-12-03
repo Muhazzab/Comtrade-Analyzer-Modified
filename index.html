@@ -2441,10 +2441,10 @@
         id: 'cursorRenderer',
         afterDraw: chart => {
             const ctx = chart.ctx, xAxis = chart.scales.x;
-            // Trigger time (relative time 0): permanent dashed line, drawn under the cursors
+            // Trigger time (relative time 0): permanent dashed line in the text colour (black, light grey on the dark theme), drawn under the cursors
             if (0 >= xAxis.min && 0 <= xAxis.max) {
                 const tx = xAxis.getPixelForValue(0); ctx.save(); ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.moveTo(tx, chart.scales.y.top); ctx.lineTo(tx, chart.scales.y.bottom);
-                ctx.lineWidth = 1.5; ctx.strokeStyle = '#ef4444'; ctx.stroke(); ctx.restore();
+                ctx.lineWidth = 1.5; ctx.strokeStyle = getTextColor(); ctx.stroke(); ctx.restore();
             }
             [ {val: cursor1, color: '#ec4899'}, {val: cursor2, color: '#06b6d4'} ].forEach(c => {
                 if (c.val !== null && c.val >= xAxis.min && c.val <= xAxis.max) {
@@ -2530,7 +2530,7 @@
         const xs = chart.scales.x, r = chart.canvas.getBoundingClientRect();
         const abs = cfgData ? getAbsoluteTimeStr(cfgData.triggerTimeStr, 0) : '--';
         timeTip.textContent = `Trigger: ${abs === '--' ? (cfgData && cfgData.triggerTimeStr) || '--' : abs}`;
-        timeTip.style.color = '#ef4444'; timeTip.style.borderColor = '#ef4444';
+        timeTip.style.color = getTextColor(); timeTip.style.borderColor = getTextColor();
         timeTip.style.display = 'block';
         const w = timeTip.offsetWidth;
         timeTip.style.left = Math.max(4, Math.min(r.left + xs.getPixelForValue(0) - w / 2, window.innerWidth - w - 4)) + 'px';

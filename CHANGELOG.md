@@ -5,7 +5,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ## [1.10.3] - 2026-12-04
 
 ### Added
-- Analog and digital charts: a permanent red dashed vertical line marks the trigger time (relative time 0). It stays in place on every chart, under the C1 and C2 cursors.
+- Analog and digital charts: a permanent black dashed vertical line (light grey on the dark theme, so it stays visible) marks the trigger time (relative time 0). It stays in place on every chart, under the C1 and C2 cursors.
 - Desktop: resting the mouse on the trigger line shows the absolute trigger time (date and time from the record) at the bottom of the line.
 
 ## [1.10.2] - 2026-12-04
