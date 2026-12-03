@@ -380,7 +380,6 @@
         /* Phone layout: narrow screens, and phones held in landscape (touch screen, short height) */
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
             #boxZoomBtn { display: flex; }
-            .dig-names-btn { display: none !important; }
             .phone-only { display: flex; }
             body { padding-bottom: 56px; }   /* room for the cursor bar fixed at the bottom */
 
@@ -840,7 +839,7 @@
 	let clickedDigitalSignalName = '--';
     let isSyncing = false; let syncPending = false; let cursorUpdatePending = false;
     let digitalVisible = true;
-    let digitalNamesLeft = false; // desktop: true shows digital signal names on the left at full length
+    let digitalSelectedCh = null; // digital signal picked on the Digital Event Chart (drawn bold)
     let isBoxZoomActive = false;
     let savedZoom = null;
     
@@ -1846,7 +1845,7 @@
         return {
             recordSavedAt: filesLoaded.savedAt || null,
             virtualSignals: virtualSignals, customGroups: customGroups, colorMap: colorMap, globalIsComplexMap: globalIsComplexMap,
-            hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible, digitalNamesLeft: digitalNamesLeft,
+            hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
             zoom: zoom, cursor1: cursor1, cursor2: cursor2,
@@ -1861,7 +1860,7 @@
 
     function applyWorkspaceState(state) {
         virtualSignals = state.virtualSignals || []; customGroups = state.customGroups || []; colorMap = state.colorMap || {};
-        globalIsComplexMap = state.globalIsComplexMap || {}; digitalVisible = state.digitalVisible ?? true; digitalNamesLeft = !!state.digitalNamesLeft;
+        globalIsComplexMap = state.globalIsComplexMap || {}; digitalVisible = state.digitalVisible ?? true;
         if (state.hiddenAnalogs) state.hiddenAnalogs.forEach((h, i) => { if (cfgData.analogs[i]) cfgData.analogs[i].hidden = h; if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].hidden = h; });
         if (state.deletedAnalogs) state.deletedAnalogs.forEach((d, i) => { if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].deleted = d; });
         if (state.triggerTimeStr) cfgData.triggerTimeStr = state.triggerTimeStr;
@@ -2587,6 +2586,7 @@
         canvas.addEventListener('mouseup', (e) => {
             const p = press; press = null;
             if (!p || p.button !== e.button || p.dragging) return;
+            if (chart.$namesSelectOnly && (e.offsetX < chart.chartArea.left || e.offsetX > chart.chartArea.right)) return;
             const t = clampCursorTime(getXVal(e), chart); activeDragCursor = null;
             lastActiveCursor = p.button === 0 ? 1 : 2;
             if (lastActiveCursor === 1) cursor1 = t; else cursor2 = t;
@@ -2599,7 +2599,7 @@
     function attachCursorEvents(canvas, chart) {
         const getXVal = (e) => clampCursorTime(chart.scales.x.getValueForPixel(e.offsetX || (e.touches && e.touches[0].clientX - canvas.getBoundingClientRect().left)), chart);
         if (!isPhoneLayout()) { attachDesktopMouse(canvas, chart, getXVal); return; }
-        canvas.addEventListener('mousedown', (e) => { if (e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); activeDragCursor = (e.button === 0) ? (isPhoneLayout() ? tapCursorTarget : 1) : 2; lastActiveCursor = activeDragCursor; if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; updateCursors(); });
+        canvas.addEventListener('mousedown', (e) => { if (e.shiftKey || isBoxZoomActive) return; if (chart.$namesSelectOnly && (e.offsetX < chart.chartArea.left || e.offsetX > chart.chartArea.right)) return; const t = getXVal(e); activeDragCursor = (e.button === 0) ? (isPhoneLayout() ? tapCursorTarget : 1) : 2; lastActiveCursor = activeDragCursor; if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; updateCursors(); });
         canvas.addEventListener('mousemove', (e) => { if (!activeDragCursor || e.shiftKey || isBoxZoomActive) return; const t = getXVal(e); if (activeDragCursor === 1) cursor1 = t; else cursor2 = t; if(!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); } });
         canvas.addEventListener('mouseup', () => activeDragCursor = null); canvas.addEventListener('mouseleave', () => activeDragCursor = null); canvas.oncontextmenu = (e) => e.preventDefault(); 
     }
@@ -2840,7 +2840,7 @@
 
     // Line the digital chart's time axis up with the analog charts: same left edge (padding where the analog
     // y-axis is) and same right edge (signal names take the width of the value-table column).
-    const digitalNamesOnRight = () => !digitalNamesLeft && !isPhoneLayout() && !document.body.classList.contains('print-prep');
+    const digitalNamesOnRight = () => !isPhoneLayout() && !document.body.classList.contains('print-prep');
     function computeDigitalAlign(chart) {
         // Phones and printouts keep the names on the left across the full width, as before
         const use = digitalNamesOnRight();
@@ -2887,12 +2887,7 @@
         hideBtn.innerHTML = `<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><line x1="3" y1="3" x2="21" y2="21"></line></svg>`;
         hideBtn.onclick = () => { toggleVisibility('row-D', 0, false, true); };
         
-        // Desktop: switch the signal names between the right-hand column (aligned with the analog charts, long names shortened) and the left (full names)
-        const btnNames = document.createElement('button'); btnNames.className = 'icon-btn dig-names-btn';
-        btnNames.innerHTML = `<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 7 3 11 7 15"></polyline><polyline points="17 9 21 13 17 17"></polyline><line x1="3" y1="11" x2="13" y2="11"></line><line x1="11" y1="13" x2="21" y2="13"></line></svg>`;
-        const updateNamesBtn = () => { btnNames.classList.toggle('active-filter', digitalNamesLeft); btnNames.title = digitalNamesLeft ? 'Signal names: on the left, full length (click to put them on the right, aligned with the analog charts)' : 'Signal names: on the right, aligned with the analog charts (click to show them on the left at full length)'; };
-
-        actionBox.appendChild(btnNames); actionBox.appendChild(btnC); actionBox.appendChild(btnA); actionBox.appendChild(btnI); actionBox.appendChild(hideBtn); 
+        actionBox.appendChild(btnC); actionBox.appendChild(btnA); actionBox.appendChild(btnI); actionBox.appendChild(hideBtn); 
         header.appendChild(actionBox);
         row.appendChild(header);
 
@@ -2943,7 +2938,8 @@
                             autoSkip: false, 
                             labelOffset: 25, 
                             color: getTextColor(),
-                            font: { family: 'monospace', size: 11 }
+                            // the selected signal's name is bold
+                            font: (c) => ({ family: 'monospace', size: 11, weight: (c.tick && c.chart.$digChAtTick && digitalSelectedCh !== null && c.chart.$digChAtTick(c.tick.value) === digitalSelectedCh) ? 'bold' : 'normal' })
                         },
                         title: { display: false, color: getTextColor() }
                     } 
@@ -2990,18 +2986,22 @@
                 for (let i = 0; i < timeData.length; i++) {
                     cData[i] = { x: timeData[i], y: dArr[i] + yOffset };
                 }
-                datasets.push({ label: item.dCh.name, data: cData, borderColor: col, borderWidth: 1.5, stepped: true });
+                const sel = item.ch === digitalSelectedCh;
+                datasets.push({ label: item.dCh.name, data: cData, borderColor: col, borderWidth: sel ? 3 : 1.5, stepped: true, $ch: item.ch });
             });
             
             chart.data.datasets = datasets;
             chart.options.scales.y.max = numVis > 0 ? (numVis - 1) * 2 + 1.5 : 1.5;
+            // channel whose row contains a y value, and channel whose name a y tick carries
+            chart.$digChAt = (value) => { const i = numVis - 1 - Math.floor((value + 0.5) / 2); return (i >= 0 && i < numVis) ? visibleChannels[i].ch : null; };
+            chart.$digChAtTick = (value) => { const i = numVis - 1 - Math.floor(value / 2); return (i >= 0 && i < numVis) ? visibleChannels[i].ch : null; };
             chart.$digNames = (value) => { const i = numVis - 1 - Math.floor(value / 2); return (i >= 0 && i < numVis) ? (visibleChannels[i].dCh.name || `D${visibleChannels[i].ch + 1}`) : ''; };
             chart.options.scales.y.ticks.callback = function(value) { 
                 const reversedIdx = numVis - 1 - Math.floor(value / 2); 
                 if (reversedIdx >= 0 && reversedIdx < numVis) {
                     let name = visibleChannels[reversedIdx].dCh.name || `D${visibleChannels[reversedIdx].ch + 1}`;
                     // in the right-hand column, keep the name within the column width (about 7 px per character)
-                    const maxChars = chart.$digAlign ? Math.max(8, Math.floor((chart.$digAlign.right - 16) / 7)) : (digitalNamesLeft && !isPhoneLayout() ? Infinity : 64);
+                    const maxChars = chart.$digAlign ? Math.max(8, Math.floor((chart.$digAlign.right - 16) / 7)) : 64;
                     return name.length > maxChars ? '…' + name.slice(-(maxChars - 1)) : name;
                 }
                 return ''; 
@@ -3015,8 +3015,21 @@
         btnC.onclick = () => { currentDigitalFilter = currentDigitalFilter === 'CHANGING' ? 'ALL' : 'CHANGING'; updateFilterButtons(); renderDigitalChart(); };
         btnA.onclick = () => { currentDigitalFilter = currentDigitalFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE'; updateFilterButtons(); renderDigitalChart(); };
         btnI.onclick = () => { currentDigitalFilter = currentDigitalFilter === 'INACTIVE' ? 'ALL' : 'INACTIVE'; updateFilterButtons(); renderDigitalChart(); };
-        btnNames.onclick = () => { digitalNamesLeft = !digitalNamesLeft; updateNamesBtn(); renderDigitalChart(); if (typeof saveViewState === 'function') saveViewState(); };
-        updateNamesBtn();
+
+        // Clicking a signal's name or its trace selects it (bold line and name). Clicking the selected name again clears it.
+        chart.$namesSelectOnly = true;
+        let selDown = null;
+        canvas.addEventListener('mousedown', (e) => { selDown = { x: e.clientX, y: e.clientY, button: e.button }; }, true);
+        canvas.addEventListener('mouseup', (e) => {
+            const d = selDown; selDown = null;
+            if (!d || e.button !== 0 || d.button !== 0 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_SLOP_PX || !chart.$digChAt) return;
+            const a = chart.chartArea; if (e.offsetY < a.top || e.offsetY > a.bottom) return;
+            const ch = chart.$digChAt(chart.scales.y.getValueForPixel(e.offsetY)); if (ch === null) return;
+            const onName = e.offsetX < a.left || e.offsetX > a.right;
+            digitalSelectedCh = (onName && digitalSelectedCh === ch) ? null : ch;
+            chart.data.datasets.forEach(ds => { ds.borderWidth = ds.$ch === digitalSelectedCh ? 3 : 1.5; });
+            chart.update('none');
+        });
 
         // Resting the mouse on a signal name shows the full name
         let tip = document.getElementById('digNameTip');
