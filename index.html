@@ -353,6 +353,22 @@
         @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
         #boxZoomBtn { display: none; }
+        /* Desktop top bar: every control is the same height (32px), sits on the same line as the setting boxes,
+           and uses the same font and text size. (Phones keep their own larger layout below.) */
+        @media screen and (min-width: 769px) and (hover: hover), screen and (min-width: 769px) and (pointer: fine), screen and (min-width: 769px) and (min-height: 501px) {
+            .control-panel { align-items: flex-end; padding-bottom: 11px; }
+            .header-left, .header-center, .header-right { align-items: flex-end; }
+            .control-panel .control-group { gap: 5px; }
+            .control-panel select { font-family: inherit; font-size: 13px; height: 32px; box-sizing: border-box; padding: 0 6px; }
+            .control-panel .toggle-container { height: 32px; box-sizing: border-box; align-items: stretch; }
+            .control-panel .toggle-container label { display: flex; align-items: center; padding: 0 11px; font-size: 13px; }
+            .control-panel .tool-btn { width: 32px; height: 32px; }
+            .control-panel .header-stats { font-family: inherit; font-size: 13px; font-variant-numeric: tabular-nums; align-items: center; height: 32px; }
+            .control-panel .t1-display, .control-panel .t2-display { font-weight: 600; display: flex; align-items: center; gap: 4px; }
+            .control-panel .header-stats .cursor-time-input { font-weight: 600; height: 32px; box-sizing: border-box; padding: 0 8px; width: calc(8ch + 16px); }
+            .control-panel .delta-display { font-weight: 600; height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; }
+            .control-panel .theme-btn { width: 32px; height: 32px; box-sizing: border-box; }
+        }
         /* Phone layout: narrow screens, and phones held in landscape (touch screen, short height) */
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
             #boxZoomBtn { display: flex; }
