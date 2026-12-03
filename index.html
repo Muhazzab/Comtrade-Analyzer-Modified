@@ -2441,6 +2441,11 @@
         id: 'cursorRenderer',
         afterDraw: chart => {
             const ctx = chart.ctx, xAxis = chart.scales.x;
+            // Trigger time (relative time 0): permanent dashed line, drawn under the cursors
+            if (0 >= xAxis.min && 0 <= xAxis.max) {
+                const tx = xAxis.getPixelForValue(0); ctx.save(); ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.moveTo(tx, chart.scales.y.top); ctx.lineTo(tx, chart.scales.y.bottom);
+                ctx.lineWidth = 1.5; ctx.strokeStyle = '#ef4444'; ctx.stroke(); ctx.restore();
+            }
             [ {val: cursor1, color: '#ec4899'}, {val: cursor2, color: '#06b6d4'} ].forEach(c => {
                 if (c.val !== null && c.val >= xAxis.min && c.val <= xAxis.max) {
                     const xPixel = xAxis.getPixelForValue(c.val); ctx.save(); ctx.beginPath(); ctx.moveTo(xPixel, chart.scales.y.top); ctx.lineTo(xPixel, chart.scales.y.bottom);

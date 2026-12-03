@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.10.3] - 2026-12-04
+
+### Added
+- Analog and digital charts: a permanent red dashed vertical line marks the trigger time (relative time 0). It stays in place on every chart, under the C1 and C2 cursors.
+
 ## [1.10.2] - 2026-12-04
 
 ### Changed
