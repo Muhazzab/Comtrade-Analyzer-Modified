@@ -357,6 +357,8 @@
         .hover-values .hv-row.hv-near { opacity: 1; font-weight: bold; background: rgba(128, 128, 128, 0.22); }
         .hover-values .hv-sw { width: 10px; height: 10px; border-radius: 2px; }
         .hover-values .hv-val { text-align: right; }
+        /* the signal selected on the Digital Event Chart is bold in Signal Timing */
+        #row-SignalTiming tr.dig-sel td, #row-SignalTiming tr.dig-sel td span { font-weight: bold; }
         .hover-dot { position: fixed; z-index: 949; pointer-events: none; display: none; width: 8px; height: 8px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid var(--surface-color); }
         @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
@@ -840,6 +842,13 @@
     let isSyncing = false; let syncPending = false; let cursorUpdatePending = false;
     let digitalVisible = true;
     let digitalSelectedCh = null; // digital signal picked on the Digital Event Chart (drawn bold)
+    let soeSelectSignal = null;   // set by the Sequence of Events table
+    // Show the Digital Event Chart's selected signal in the tables below it
+    function applyDigitalSelectionToTables(selectInSoe) {
+        document.querySelectorAll('#row-SignalTiming tr[data-ch]').forEach(tr => tr.classList.toggle('dig-sel', digitalSelectedCh !== null && +tr.dataset.ch === digitalSelectedCh));
+        if (selectInSoe && soeSelectSignal) soeSelectSignal(digitalSelectedCh);
+        if (!cursorUpdatePending) { cursorUpdatePending = true; requestAnimationFrame(() => { updateCursors(); cursorUpdatePending = false; }); }
+    }
     let isBoxZoomActive = false;
     let savedZoom = null;
     
@@ -1733,6 +1742,7 @@
     }
 
     function parseFiles(restoreState = null) {
+        digitalSelectedCh = null;
         const cfgLines = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, ''));
         const firstLineParts = cfgLines[0].split(','); 
         const is1991 = firstLineParts.length < 3 || (firstLineParts[2].trim() !== '1999' && firstLineParts[2].trim() !== '2013');
@@ -2390,10 +2400,12 @@
         });
         cfgData.analogs.forEach((ch, idx) => { if (!ch.deleted && !groupedChannels.has(idx)) { const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(); createChartRow(ch, idx, cleanName); } });
         
+        soeSelectSignal = null;
         if (cfgData.numD > 0) {
             createDigitalChartRow();
             createSignalTimingRow();
             createChronologicalSOERow();
+            if (digitalSelectedCh !== null) applyDigitalSelectionToTables(true);
         }
         
         if (!preserveZoom) {
@@ -3049,7 +3061,7 @@
             const ch = chart.$digChAt(chart.scales.y.getValueForPixel(e.offsetY)); if (ch === null) return;
             const onName = e.offsetX < a.left || e.offsetX > a.right;
             digitalSelectedCh = (onName && digitalSelectedCh === ch) ? null : ch;
-            styleDigitalSelection(chart); chart.update('none');
+            styleDigitalSelection(chart); chart.update('none'); applyDigitalSelectionToTables(true);
         });
 
         // Resting the mouse on a signal name shows the full name
@@ -3143,7 +3155,7 @@
             const isAlt = sIdx % 2 !== 0;
             const bgCell = isAlt ? 'rgba(128, 128, 128, 0.1)' : 'transparent';
             
-            tableHTML += `<tr style="background-color: ${bgCell};">
+            tableHTML += `<tr style="background-color: ${bgCell};" data-ch="${sig.ch}">
                 <td style="text-align: left; font-family: monospace, monospace; padding-left: 10px;">${escapeHtml(sig.name)}</td>`;
             
             for (let i = 0; i < colsToRender; i++) {
@@ -3385,6 +3397,16 @@
             XLSX.writeFile(wb, `${filesLoaded.baseName}_SequenceOfEvents.xlsx`);
         };
 
+        // Selecting a signal on the Digital Event Chart selects that signal's first event here, as if its row had
+        // been clicked; clearing the selection there clears the highlighted row here.
+        soeSelectSignal = (ch) => {
+            if (ch === null) { selectedSoeIdx = -1; window.clickedDigitalSignalIndex = null; renderSOETable(); return; }
+            const shown = (ev) => !(currentSoeFilter === 'HIGH' && ev.state !== 1) && !(currentSoeFilter === 'LOW' && ev.state !== 0);
+            let idx = allEvents.findIndex(ev => ev.ch === ch && shown(ev)); if (idx < 0) idx = allEvents.findIndex(ev => ev.ch === ch);
+            if (idx < 0) return;
+            selectedSoeIdx = idx; currentSoeRefMs = allEvents[idx].t * (timeUnit === 's' ? 1000 : 1); window.clickedDigitalSignalIndex = ch;
+            renderSOETable();
+        };
         renderSOETable();
         tableWrapper.appendChild(table);
         

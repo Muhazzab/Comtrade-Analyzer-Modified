@@ -9,6 +9,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 
 ### Added
 - Digital Event Chart: clicking a signal's name or its trace selects it. Its line is drawn thick, its row is shaded, and its name is bold and in its own colour. The other signals are unchanged. Clicking the selected name again clears the selection. Clicking a name no longer moves a cursor.
+- The selected digital signal is also shown in bold in Signal Timing, and its first event is selected in Sequence of Events, as if that row had been clicked, so the relative times count from it. Clearing the selection clears both.
 
 ### Removed
 - Desktop: the button that moved the digital signal names to the left. Names stay on the right, lined up with the analog charts, and resting the mouse on a name still shows it in full.
