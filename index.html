@@ -80,9 +80,10 @@
         
         .header-stats { display: flex; gap: 10px; align-items: center; font-family: monospace; font-size: 1em; }
         .t1-display { color: #ec4899; font-weight: bold; }
-        .header-stats .cursor-time-input { font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed currentColor; border-radius: 0; width: 8ch; min-width: 0; max-width: none; padding: 0 2px; text-align: right; outline: none; }
-        .header-stats .cursor-time-input:hover { background: rgba(128, 128, 128, 0.12); }
-        .header-stats .cursor-time-input:focus { background: var(--table-bg); border-bottom-style: solid; }
+        /* T1 / T2 time fields: a box like the ΔT box, in the cursor's colour */
+        .header-stats .cursor-time-input { font: inherit; color: inherit; background: var(--table-bg); border: 1px solid currentColor; border-radius: 4px; width: 8ch; min-width: 0; max-width: none; padding: 3px 6px; text-align: right; outline: none; box-sizing: content-box; cursor: text; }
+        .header-stats .cursor-time-input:hover { border-color: var(--text-main); }
+        .header-stats .cursor-time-input:focus { box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.35); }
         .t2-display { color: #06b6d4; font-weight: bold; }
         .delta-display { color: #eab308; font-weight: bold; padding: 4px 8px; background: var(--table-bg); border-radius: 4px; border: 1px solid var(--border-color); }
 
@@ -373,7 +374,7 @@
             .header-right { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; min-width: 0; justify-content: space-between;
                 padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--surface-color); border-top: 1px solid var(--border-color); gap: 8px; }
             .header-stats { gap: 8px; font-size: 0.8em; flex-wrap: wrap; min-width: 0; }
-            .header-stats .cursor-time-input { width: 7.5ch; }
+            .header-stats .cursor-time-input { width: 7.5ch; padding: 2px 4px; }
             .delta-display { padding: 2px 6px; }
             .tap-cursor-toggle { gap: 0; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
             .tap-cursor-toggle button { border-radius: 0; box-shadow: none; padding: 8px 12px; background: var(--input-bg); color: var(--text-muted); transform: none; font-size: 0.85em; }
