@@ -206,6 +206,7 @@
         body.print-prep .chart-row:not(#row-D) .canvas-container { flex-grow: 0; }
         body.print-prep .table-section > div:not(.action-box) { max-height: none !important; overflow: visible !important; }
         
+        .print-dig-pages { display: none; }
         @media print {
             @page { size: landscape; margin: 10mm; }
             :root {
@@ -340,6 +341,18 @@
             /*    A very tall digital chart is shrunk to fit one page instead of leaving a blank page before it. */
             #row-D .canvas-container { height: auto !important; }
             #row-D .canvas-container canvas { width: 100% !important; height: auto !important; max-height: 175mm !important; object-fit: contain; object-position: left top; }
+            /*    With many signals the digital chart is printed as several page-sized pictures instead (see printDigitalPages). */
+            body.print-dig-split #row-D .canvas-container { display: none !important; }
+            .print-dig-pages { display: block !important; }
+            .print-dig-page { display: block; width: 100%; height: auto; max-height: 165mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
+            .print-dig-page + .print-dig-page { break-before: page; page-break-before: always; }
+            /* Signal Timing and Sequence of Events: smaller text and tighter rows and columns on paper */
+            #row-SignalTiming .stats-table, #row-Chronological-SOE .stats-table { font-size: 7.5pt !important; }
+            #row-SignalTiming .stats-table th, #row-SignalTiming .stats-table td,
+            #row-Chronological-SOE .stats-table th, #row-Chronological-SOE .stats-table td { padding: 1px 5px !important; line-height: 1.2 !important; min-width: 0 !important; }
+            #row-SignalTiming .stats-table td span, #row-Chronological-SOE .stats-table td span { font-size: inherit !important; }
+            #row-SignalTiming .chart-header, #row-Chronological-SOE .chart-header { min-height: 0 !important; height: auto !important; margin-bottom: 3px !important; }
+            #row-SignalTiming > div:not(.chart-header) { margin-top: 0 !important; }
             /* 3. A row with more value tables than fit on one page may continue on the next page. */
             .chart-row.print-tall { break-inside: auto !important; page-break-inside: auto !important; }
             /* 4. Traces hidden in Views & Visibility are not printed (they used to print as empty frames). */
@@ -965,6 +978,39 @@
         document.querySelectorAll('.chart-row.print-tall').forEach(row => row.classList.remove('print-tall'));
     }
 
+    // For printing, the digital chart is drawn as pictures of at most PRINT_DIG_ROWS signals each, every one with
+    // its own time axis, one per page and sized to fit it (a long chart used to be shrunk to one unreadable page,
+    // and a chart taller than the page left a blank page behind it).
+    const PRINT_DIG_ROWS = 24, PRINT_DIG_ROW_PX = 26, PRINT_DIG_W = 1100;
+    function printDigitalPages() {
+        clearDigitalPages();
+        const row = document.getElementById('row-D'); if (!row || row.style.display === 'none' || document.body.classList.contains('print-hide-digital')) return;
+        const d = charts.find(c => c.canvas && c.canvas.closest('#row-D')); if (!d) return;
+        const numVis = d.data.datasets.length; if (!numVis) return;
+        const cont = d.canvas.parentElement; // d.options is rebuilt on every update, so it is read afresh each time
+        const orig = { w: cont.style.width, h: cont.style.height, min: d.options.scales.y.min, max: d.options.scales.y.max, off: d.options.scales.y.ticks.labelOffset };
+        const pages = document.createElement('div'); pages.className = 'print-dig-pages';
+        const nPages = Math.ceil(numVis / PRINT_DIG_ROWS), per = Math.ceil(numVis / nPages); // signals spread evenly over the pages
+        cont.style.width = PRINT_DIG_W + 'px'; cont.style.height = (per * PRINT_DIG_ROW_PX + 60) + 'px';
+        for (let a = 0; a < numVis; a += per) {
+            // signals a .. a+per-1, counted from the top; the last page keeps the same row height
+            d.options.scales.y.min = (numVis - a - per) * 2 - 0.5; d.options.scales.y.max = (numVis - 1 - a) * 2 + 1.5;
+            d.resize(); d.update('none');
+            // each name sits beside the middle of its trace (one y unit below its tick) at this row height
+            d.options.scales.y.ticks.labelOffset = Math.abs(d.scales.y.getPixelForValue(0) - d.scales.y.getPixelForValue(1)); d.update('none');
+            const img = document.createElement('img'); img.className = 'print-dig-page'; img.src = d.toBase64Image('image/png', 1);
+            pages.appendChild(img);
+        }
+        cont.style.width = orig.w; cont.style.height = orig.h; d.options.scales.y.min = orig.min; d.options.scales.y.max = orig.max; d.options.scales.y.ticks.labelOffset = orig.off;
+        d.resize(); d.update('none');
+        cont.parentNode.insertBefore(pages, cont.nextSibling);
+        document.body.classList.add('print-dig-split');
+    }
+    function clearDigitalPages() {
+        document.querySelectorAll('.print-dig-pages').forEach(el => el.remove());
+        document.body.classList.remove('print-dig-split');
+    }
+
     window.addEventListener('beforeprint', () => {
         preparePrintLayout();
         const wasDark = !document.body.classList.contains('light-theme');
@@ -1028,9 +1074,11 @@
             chart.resize();
             chart.update('none');
         });
+        printDigitalPages();
     });
 
     window.addEventListener('afterprint', () => {
+        clearDigitalPages();
         restorePrintLayout();
         if (document.body.dataset.revertDark === 'true') {
             document.body.classList.remove('light-theme');
@@ -3070,6 +3118,7 @@
             chart.$digChAtTick = (value) => { const i = numVis - 1 - Math.floor(value / 2); return (i >= 0 && i < numVis) ? visibleChannels[i].ch : null; };
             chart.$digNames = (value) => { const i = numVis - 1 - Math.floor(value / 2); return (i >= 0 && i < numVis) ? (visibleChannels[i].dCh.name || `D${visibleChannels[i].ch + 1}`) : ''; };
             chart.options.scales.y.ticks.callback = function(value) { 
+                if (this.min !== undefined && value <= this.min + 1e-9 && this.min > 0) return ''; // a printed page part: the bottom edge tick belongs to the next page's signal
                 const reversedIdx = numVis - 1 - Math.floor(value / 2); 
                 if (reversedIdx >= 0 && reversedIdx < numVis) {
                     let name = visibleChannels[reversedIdx].dCh.name || `D${visibleChannels[reversedIdx].ch + 1}`;
