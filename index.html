@@ -137,15 +137,17 @@
         .stats-table th { background: var(--table-th); font-weight: bold; position: sticky; top: 0; }
         .stats-table th:first-child, .stats-table td:first-child { width: 30%; background: var(--table-td); font-weight: bold; text-align: left; color: var(--text-muted); }
         .stats-table th:nth-child(2), .stats-table td:nth-child(2), .stats-table th:nth-child(3), .stats-table td:nth-child(3) { width: 35%; }
-        .val-t1, .val-t2 { font-family: monospace, monospace; } /* doubled name stops browsers shrinking monospace text */
+        .val-t1, .val-t2, .val-d { font-family: monospace, monospace; } /* doubled name stops browsers shrinking monospace text */
 
         /* Value tables beside analog/complex charts: compact rows, striped like the other tables, theme-aware colours */
-        :root { --c1-head: #f87171; --c2-head: #60a5fa; --c1c-head: #f472b6; --c2c-head: #22d3ee; }
-        body.light-theme { --c1-head: #dc2626; --c2-head: #2563eb; --c1c-head: #db2777; --c2c-head: #0891b2; }
+        :root { --c1-head: #f87171; --c2-head: #60a5fa; --c1c-head: #f472b6; --c2c-head: #22d3ee; --c12-head: #eab308; }
+        body.light-theme { --c1-head: #dc2626; --c2-head: #2563eb; --c1c-head: #db2777; --c2c-head: #0891b2; --c12-head: #a16207; }
         .stats-table.analog-stats { font-size: 0.75em; }
-        .stats-table.analog-stats th, .stats-table.analog-stats td { padding: 2px 8px; line-height: 1.3; }
+        .stats-table.analog-stats th, .stats-table.analog-stats td { padding: 2px 6px; line-height: 1.3; }
+        .stats-table.analog-stats th:first-child, .stats-table.analog-stats td:first-child { width: 24%; }
+        .stats-table.analog-stats th:nth-child(n+2), .stats-table.analog-stats td:nth-child(n+2) { width: 25.33%; }
         /* rows grow with the chart when it is made taller (see addResizer) */
-        .stats-table.analog-stats tbody td { padding-top: calc(2px + var(--row-pad, 0px)); padding-bottom: calc(2px + var(--row-pad, 0px)); }
+        .stats-table.analog-stats th, .stats-table.analog-stats tbody td { padding-top: calc(2px + var(--row-pad, 0px)); padding-bottom: calc(2px + var(--row-pad, 0px)); }
         /* the Parameter heading is shaded like the C1 and C2 headings */
         .stats-table.analog-stats th:first-child { background: var(--table-th); }
         .stats-table.analog-stats td { color: var(--text-main); }
@@ -155,6 +157,7 @@
         .stats-table.analog-stats th.c2-head { color: var(--c2-head); }
         .stats-table.analog-stats th.c1c-head { color: var(--c1c-head); }
         .stats-table.analog-stats th.c2c-head { color: var(--c2c-head); }
+        .stats-table.analog-stats th.c12-head { color: var(--c12-head); }
         
         /* Signal Timing Table overrides */
         .stats-table.soe-table { width: max-content; table-layout: auto; border-collapse: collapse; margin: 0; }
@@ -866,17 +869,27 @@
     const defaultColors = ['#a855f7', '#06b6d4', '#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#ec4899', '#eab308'];
     const phaseColors = ['#ef4444', '#eab308', '#3b82f6'];
 
-    // Dragging a chart taller also makes its table rows taller, in proportion, up to 1.5 times their normal
-    // height; the chart itself can keep growing.
+    // Dragging a chart taller also makes its table rows taller by the same proportion as the chart's plot area
+    // (the part inside the axes), up to 1.5 times their normal height; the chart itself can keep growing.
+    // Rows only grow into room the chart has made: tables taller than the chart would stretch it, making the
+    // chart grow faster than the drag.
     const ROW_GROW_MAX = 1.5;
     function addResizer(container) {
-        let baseHeight = 0; // the chart's height before it was first dragged
+        let baseHeight = 0, basePlot = 0; // the chart's height and plot-area height before it was first dragged
         const growRows = (h) => {
             const row = container.closest('.chart-row'); if (!row) return;
             const tr = row.querySelector('.analog-stats tbody tr'); if (!tr) return;
-            if (!row.dataset.rowNaturalH) { row.style.setProperty('--row-pad', '0px'); const h0 = tr.getBoundingClientRect().height; if (!h0) return; row.dataset.rowNaturalH = h0; }
-            const k = Math.min(ROW_GROW_MAX, Math.max(1, h / baseHeight));
-            row.style.setProperty('--row-pad', ((k - 1) * parseFloat(row.dataset.rowNaturalH) / 2).toFixed(2) + 'px');
+            const wrap = tr.closest('.table-section > div'); if (!wrap) return;
+            if (!row.dataset.rowNaturalH) {
+                row.style.setProperty('--row-pad', '0px'); const h0 = tr.getBoundingClientRect().height; if (!h0) return;
+                row.dataset.rowNaturalH = h0; row.dataset.tablesNaturalH = wrap.scrollHeight; row.dataset.tableRows = wrap.querySelectorAll('tr').length;
+            }
+            const nat = parseFloat(row.dataset.rowNaturalH), tables0 = parseFloat(row.dataset.tablesNaturalH), nRows = parseInt(row.dataset.tableRows) || 1;
+            // the axes, labels and margins keep their size, so the plot area grows by as many pixels as the chart
+            const kPlot = basePlot > 0 ? 1 + (h - baseHeight) / basePlot : h / baseHeight;
+            const kFit = 1 + (h - tables0) / (nRows * nat);
+            const k = Math.min(ROW_GROW_MAX, Math.max(1, Math.min(kPlot, kFit)));
+            row.style.setProperty('--row-pad', ((k - 1) * nat / 2).toFixed(2) + 'px');
         };
         const resizer = document.createElement('div');
         resizer.className = 'resizer';
@@ -885,14 +898,15 @@
         resizer.addEventListener('mousedown', (e) => {
             e.preventDefault();
             startY = e.clientY;
-            startHeight = container.getBoundingClientRect().height;
-            if (!baseHeight) baseHeight = startHeight;
+            const cs0 = getComputedStyle(container), padV = parseFloat(cs0.paddingTop) + parseFloat(cs0.paddingBottom);
+            startHeight = container.getBoundingClientRect().height - padV; // style.height sets the height inside the padding
+            if (!baseHeight) { baseHeight = startHeight + padV; const ch = Chart.getChart(container.querySelector('canvas')); basePlot = ch && ch.chartArea ? ch.chartArea.bottom - ch.chartArea.top : 0; }
             document.body.style.cursor = 'ns-resize';
             
             const doDrag = (e) => {
                 const newHeight = Math.max(80, startHeight + e.clientY - startY);
                 container.style.height = newHeight + 'px';
-                growRows(newHeight);
+                growRows(newHeight + padV);
             };
             
             const stopDrag = () => {
@@ -2756,8 +2770,8 @@
         actionBox.appendChild(btnAC); actionBox.appendChild(hideBtn); actionBox.appendChild(deleteBtn); tableSec.appendChild(actionBox);
         
         const tableWrapper = document.createElement('div'); tableWrapper.style.width = '100%';
-        if (channel.isComplex) { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1c-head">C1</th><th class="c2c-head">C2</th></tr></thead><tbody><tr><td>Mag</td><td id="c1-magC-${idx}" class="val-t1">--</td><td id="c2-magC-${idx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${idx}" class="val-t1">--</td><td id="c2-angC-${idx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${idx}" class="val-t1">--</td><td id="c2-realC-${idx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${idx}" class="val-t1">--</td><td id="c2-imagC-${idx}" class="val-t2">--</td></tr></tbody></table>`; } 
-        else { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th></tr></thead><tbody><tr><td>Inst</td><td id="c1-inst-${idx}" class="val-t1">--</td><td id="c2-inst-${idx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${idx}" class="val-t1">--</td><td id="c2-rms-${idx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${idx}" class="val-t1">--</td><td id="c2-mag-${idx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${idx}" class="val-t1">--</td><td id="c2-pha-${idx}" class="val-t2">--</td></tr></tbody></table>`; }
+        if (channel.isComplex) { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1c-head">C1</th><th class="c2c-head">C2</th><th class="c12-head" title="C1 − C2: instantaneous and RMS subtracted as numbers, phasors subtracted as vectors">C1−C2</th></tr></thead><tbody><tr><td>Mag</td><td id="c1-magC-${idx}" class="val-t1">--</td><td id="c2-magC-${idx}" class="val-t2">--</td><td id="d-magC-${idx}" class="val-d">--</td></tr><tr><td>Angle</td><td id="c1-angC-${idx}" class="val-t1">--</td><td id="c2-angC-${idx}" class="val-t2">--</td><td id="d-angC-${idx}" class="val-d">--</td></tr><tr><td>Real</td><td id="c1-realC-${idx}" class="val-t1">--</td><td id="c2-realC-${idx}" class="val-t2">--</td><td id="d-realC-${idx}" class="val-d">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${idx}" class="val-t1">--</td><td id="c2-imagC-${idx}" class="val-t2">--</td><td id="d-imagC-${idx}" class="val-d">--</td></tr></tbody></table>`; } 
+        else { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th><th class="c12-head" title="C1 − C2: instantaneous and RMS subtracted as numbers, phasors subtracted as vectors">C1−C2</th></tr></thead><tbody><tr><td>Inst</td><td id="c1-inst-${idx}" class="val-t1">--</td><td id="c2-inst-${idx}" class="val-t2">--</td><td id="d-inst-${idx}" class="val-d">--</td></tr><tr><td>RMS</td><td id="c1-rms-${idx}" class="val-t1">--</td><td id="c2-rms-${idx}" class="val-t2">--</td><td id="d-rms-${idx}" class="val-d">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${idx}" class="val-t1">--</td><td id="c2-mag-${idx}" class="val-t2">--</td><td id="d-mag-${idx}" class="val-d">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${idx}" class="val-t1">--</td><td id="c2-pha-${idx}" class="val-t2">--</td><td id="d-pha-${idx}" class="val-d">--</td></tr></tbody></table>`; }
         tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
 
         const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
@@ -2867,9 +2881,9 @@
         group.indices.forEach((cIdx) => {
             if(!cfgData.analogs[cIdx] || cfgData.analogs[cIdx].deleted) return; 
             const ch = cfgData.analogs[cIdx]; const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
-            tablesHTML += `<table class="stats-table analog-stats"><thead><tr><th colspan="3" style="font-size: 0.9em;">${escapeHtml(cleanName)} [${escapeHtml(channelMetadata[cIdx].unit)}]</th></tr><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th></tr></thead><tbody>`;
-            if (ch.isComplex) { tablesHTML += `<tr><td>Mag</td><td id="c1-magC-${cIdx}" class="val-t1">--</td><td id="c2-magC-${cIdx}" class="val-t2">--</td></tr><tr><td>Angle</td><td id="c1-angC-${cIdx}" class="val-t1">--</td><td id="c2-angC-${cIdx}" class="val-t2">--</td></tr><tr><td>Real</td><td id="c1-realC-${cIdx}" class="val-t1">--</td><td id="c2-realC-${cIdx}" class="val-t2">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${cIdx}" class="val-t1">--</td><td id="c2-imagC-${cIdx}" class="val-t2">--</td></tr></tbody></table>`; } 
-            else { tablesHTML += `<tr><td>Inst</td><td id="c1-inst-${cIdx}" class="val-t1">--</td><td id="c2-inst-${cIdx}" class="val-t2">--</td></tr><tr><td>RMS</td><td id="c1-rms-${cIdx}" class="val-t1">--</td><td id="c2-rms-${cIdx}" class="val-t2">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${cIdx}" class="val-t1">--</td><td id="c2-mag-${cIdx}" class="val-t2">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${cIdx}" class="val-t1">--</td><td id="c2-pha-${cIdx}" class="val-t2">--</td></tr></tbody></table>`; }
+            tablesHTML += `<table class="stats-table analog-stats"><thead><tr><th colspan="4" style="font-size: 0.9em;">${escapeHtml(cleanName)} [${escapeHtml(channelMetadata[cIdx].unit)}]</th></tr><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th><th class="c12-head" title="C1 − C2: instantaneous and RMS subtracted as numbers, phasors subtracted as vectors">C1−C2</th></tr></thead><tbody>`;
+            if (ch.isComplex) { tablesHTML += `<tr><td>Mag</td><td id="c1-magC-${cIdx}" class="val-t1">--</td><td id="c2-magC-${cIdx}" class="val-t2">--</td><td id="d-magC-${cIdx}" class="val-d">--</td></tr><tr><td>Angle</td><td id="c1-angC-${cIdx}" class="val-t1">--</td><td id="c2-angC-${cIdx}" class="val-t2">--</td><td id="d-angC-${cIdx}" class="val-d">--</td></tr><tr><td>Real</td><td id="c1-realC-${cIdx}" class="val-t1">--</td><td id="c2-realC-${cIdx}" class="val-t2">--</td><td id="d-realC-${cIdx}" class="val-d">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${cIdx}" class="val-t1">--</td><td id="c2-imagC-${cIdx}" class="val-t2">--</td><td id="d-imagC-${cIdx}" class="val-d">--</td></tr></tbody></table>`; } 
+            else { tablesHTML += `<tr><td>Inst</td><td id="c1-inst-${cIdx}" class="val-t1">--</td><td id="c2-inst-${cIdx}" class="val-t2">--</td><td id="d-inst-${cIdx}" class="val-d">--</td></tr><tr><td>RMS</td><td id="c1-rms-${cIdx}" class="val-t1">--</td><td id="c2-rms-${cIdx}" class="val-t2">--</td><td id="d-rms-${cIdx}" class="val-d">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${cIdx}" class="val-t1">--</td><td id="c2-mag-${cIdx}" class="val-t2">--</td><td id="d-mag-${cIdx}" class="val-d">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${cIdx}" class="val-t1">--</td><td id="c2-pha-${cIdx}" class="val-t2">--</td><td id="d-pha-${cIdx}" class="val-d">--</td></tr></tbody></table>`; }
         });
         tableWrapper.innerHTML = tablesHTML; tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
 
@@ -3513,6 +3527,13 @@
 
         if (refChIdx >= 0 && refChIdx < cfgData.numA) { const refCh = cfgData.analogs[refChIdx]; if (idx1 >= 0) { refPhase1 = Math.atan2(refCh.complexData.i[idx1], refCh.complexData.r[idx1]) * 180 / Math.PI; refPhase2 = Math.atan2(refCh.complexData.i[idx2], refCh.complexData.r[idx2]) * 180 / Math.PI; } }
         
+        // C1 − C2 of two phasors given as magnitude and angle (degrees): vector difference, angle in (-180, 180]
+        const phasorDiff = (m1, a1, m2, a2) => {
+            const r = m1 * Math.cos(a1 * Math.PI / 180) - m2 * Math.cos(a2 * Math.PI / 180), i = m1 * Math.sin(a1 * Math.PI / 180) - m2 * Math.sin(a2 * Math.PI / 180);
+            const mag = Math.hypot(r, i); let ang = Math.atan2(i, r) * 180 / Math.PI; if (ang <= -180) ang += 360;
+            return { mag: mag < 5e-7 ? 0 : mag, ang };
+        };
+        const setDiff = (cIdx, key, text) => { const el = document.getElementById(`d-${key}-${cIdx}`); if (el) el.textContent = text; };
         const getShiftedUnit = (unit) => {
             if (unit.startsWith('M')) return 'k' + unit.substring(1); if (unit.startsWith('k')) return unit.substring(1);
             if (unit === 'V' || unit === 'A' || unit === 'VA') return 'm' + unit; if (unit.startsWith('m')) return 'µ' + unit.substring(1); return unit;
@@ -3530,6 +3551,10 @@
                     if (!channel.isRatio) { ang1 -= refPhase1; ang2 -= refPhase2; }
                     while (ang1 > 180) ang1 -= 360; while (ang1 <= -180) ang1 += 360; while (ang2 > 180) ang2 -= 360; while (ang2 <= -180) ang2 += 360;
                     document.getElementById(`c1-magC-${cIdx}`).textContent = mag1.toFixed(3) + suffix; document.getElementById(`c2-magC-${cIdx}`).textContent = mag2.toFixed(3) + suffix; document.getElementById(`c1-angC-${cIdx}`).textContent = ang1.toFixed(2) + '°'; document.getElementById(`c2-angC-${cIdx}`).textContent = ang2.toFixed(2) + '°'; document.getElementById(`c1-realC-${cIdx}`).textContent = r1.toFixed(3) + suffix; document.getElementById(`c2-realC-${cIdx}`).textContent = r2.toFixed(3) + suffix; document.getElementById(`c1-imagC-${cIdx}`).textContent = i1.toFixed(3) + suffix; document.getElementById(`c2-imagC-${cIdx}`).textContent = i2.toFixed(3) + suffix;
+                    // C1 − C2: the phasors are subtracted as vectors (each in its own cursor's reference frame, as shown in the
+                    // Angle row), the Real and Imag rows as the numbers shown
+                    const dv = phasorDiff(mag1, ang1, mag2, ang2); setDiff(cIdx, 'magC', dv.mag.toFixed(3) + suffix); setDiff(cIdx, 'angC', dv.mag > 0 ? dv.ang.toFixed(2) + '°' : '--');
+                    setDiff(cIdx, 'realC', (r1 - r2).toFixed(3) + suffix); setDiff(cIdx, 'imagC', (i1 - i2).toFixed(3) + suffix);
                 }
             } else {
                 if (cursor1 !== null && cursor2 !== null && document.getElementById(`c1-inst-${cIdx}`) && document.getElementById(`c2-inst-${cIdx}`)) {
@@ -3540,6 +3565,10 @@
                     if (!channel.isRatio) { p1 -= refPhase1; p2 -= refPhase2; }
                     while (p1 > 180) p1 -= 360; while (p1 <= -180) p1 += 360; while (p2 > 180) p2 -= 360; while (p2 <= -180) p2 += 360;
                     document.getElementById(`c1-inst-${cIdx}`).textContent = inst1.toFixed(3) + suffix; document.getElementById(`c2-inst-${cIdx}`).textContent = inst2.toFixed(3) + suffix; document.getElementById(`c1-rms-${cIdx}`).textContent = rms1.toFixed(3) + suffix; document.getElementById(`c2-rms-${cIdx}`).textContent = rms2.toFixed(3) + suffix; document.getElementById(`c1-mag-${cIdx}`).textContent = fMag1.toFixed(3) + suffix; document.getElementById(`c2-mag-${cIdx}`).textContent = fMag2.toFixed(3) + suffix; document.getElementById(`c1-pha-${cIdx}`).textContent = p1.toFixed(2) + '°'; document.getElementById(`c2-pha-${cIdx}`).textContent = p2.toFixed(2) + '°';
+                    // C1 − C2: instantaneous and RMS values are subtracted as numbers; the fundamental phasors
+                    // (Fund Mag at Phase Ang) are subtracted as vectors, giving the magnitude and angle of the difference
+                    setDiff(cIdx, 'inst', (inst1 - inst2).toFixed(3) + suffix); setDiff(cIdx, 'rms', (rms1 - rms2).toFixed(3) + suffix);
+                    const dv = phasorDiff(fMag1, p1, fMag2, p2); setDiff(cIdx, 'mag', dv.mag.toFixed(3) + suffix); setDiff(cIdx, 'pha', dv.mag > 0 ? dv.ang.toFixed(2) + '°' : '--');
                 }
             }
         }

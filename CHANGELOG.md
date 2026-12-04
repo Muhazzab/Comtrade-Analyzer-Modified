@@ -5,8 +5,15 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ## [1.10.3] - 2026-12-04
 
 ### Added
+- Value tables beside analog charts: a C1−C2 column. Instantaneous and RMS values are subtracted as numbers. The fundamental phasors are subtracted as vectors, so Fund Mag and Phase Ang show the size and angle of the difference phasor (for example 1.2 kA∠−118.65° − 12 kA∠−118.65° = 10.8 kA∠61.35°). For calculated (complex) channels, Mag and Angle are the vector difference and Real and Imag the differences of the parts. The angle shows -- when the difference is zero.
 - Analog and digital charts: a permanent black dashed vertical line (light grey on the dark theme, so it stays visible) marks the trigger time (relative time 0). It stays in place on every chart, under the C1 and C2 cursors.
 - Desktop: resting the mouse on the trigger line shows the absolute trigger time (date and time from the record) at the bottom of the line.
+
+### Changed
+- Value tables: column widths rebalanced for four columns (Parameter a little narrower, the value columns equal).
+
+### Fixed
+- Dragging a chart taller: table rows (headings included) now grow with the chart's plot area and fill the extra room, instead of falling behind it. In a group, rows no longer push the chart taller than the drag. Each new drag no longer makes the chart jump 5 px.
 
 ## [1.10.2] - 2026-12-04
 
