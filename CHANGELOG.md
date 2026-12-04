@@ -11,7 +11,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 
 ### Changed
 - Value tables: column widths rebalanced for four columns (Parameter a little narrower, the value columns equal).
-- Print: the Digital Event Chart is no longer squeezed onto one page. It prints at most 24 signals per page (spread evenly), each page with its own time axis, cursors and trigger line, with names beside the middle of their traces.
+- Print: the Digital Event Chart is no longer squeezed onto one page. It prints at most 24 signals per page (spread evenly), each page with its own time axis, cursors and trigger line, with names beside the middle of their traces. The pages are drawn as canvases, ready at once, so they are in place when the browser prints.
 - Print: Signal Timing and Sequence of Events use smaller text (7.5 pt) with tighter rows and columns, so more rows fit on each page.
 
 ### Fixed

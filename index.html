@@ -998,8 +998,11 @@
             d.resize(); d.update('none');
             // each name sits beside the middle of its trace (one y unit below its tick) at this row height
             d.options.scales.y.ticks.labelOffset = Math.abs(d.scales.y.getPixelForValue(0) - d.scales.y.getPixelForValue(1)); d.update('none');
-            const img = document.createElement('img'); img.className = 'print-dig-page'; img.src = d.toBase64Image('image/png', 1);
-            pages.appendChild(img);
+            // copied onto a canvas (not an <img>): it is ready at once, so it is already there when the browser
+            // takes the page for printing (a picture still loading printed as a blank page)
+            const cv = document.createElement('canvas'); cv.className = 'print-dig-page'; cv.width = d.canvas.width; cv.height = d.canvas.height;
+            const cx = cv.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(d.canvas, 0, 0);
+            pages.appendChild(cv);
         }
         cont.style.width = orig.w; cont.style.height = orig.h; d.options.scales.y.min = orig.min; d.options.scales.y.max = orig.max; d.options.scales.y.ticks.labelOffset = orig.off;
         d.resize(); d.update('none');
