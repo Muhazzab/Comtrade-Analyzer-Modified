@@ -10,8 +10,9 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 - Desktop: resting the mouse on the trigger line shows the absolute trigger time (date and time from the record) at the bottom of the line.
 
 ### Changed
+- Export COMTRADE: the exported files take the name of the loaded record (for example FAULT01.cfg and FAULT01.dat, or FAULT01.cff) instead of export.cfg / export.dat.
 - Value tables: column widths rebalanced for four columns (Parameter a little narrower, the value columns equal).
-- Print: the Digital Event Chart is no longer squeezed onto one page. It prints at most 24 signals per page (spread evenly), each page with its own time axis, cursors and trigger line, with names beside the middle of their traces. The pages are drawn as canvases, ready at once, so they are in place when the browser prints.
+- Print: the Digital Event Chart is no longer squeezed onto one page. Each page is filled with as many signals as fit (about 31), and only the rest go on to the next page, so a chart of up to about 31 signals prints on one page. Every page has its own time axis, cursors and trigger line, with names beside the middle of their traces. The pages are drawn as canvases, ready at once, so they are in place when the browser prints.
 - Print: Signal Timing and Sequence of Events use smaller text (7.5 pt) with tighter rows and columns, so more rows fit on each page.
 
 ### Fixed

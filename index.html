@@ -344,7 +344,7 @@
             /*    With many signals the digital chart is printed as several page-sized pictures instead (see printDigitalPages). */
             body.print-dig-split #row-D .canvas-container { display: none !important; }
             .print-dig-pages { display: block !important; }
-            .print-dig-page { display: block; width: 100%; height: auto; max-height: 165mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
+            .print-dig-page { display: block; width: 100%; height: auto; max-height: 172mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
             .print-dig-page + .print-dig-page { break-before: page; page-break-before: always; }
             /* Signal Timing and Sequence of Events: smaller text and tighter rows and columns on paper */
             #row-SignalTiming .stats-table, #row-Chronological-SOE .stats-table { font-size: 7.5pt !important; }
@@ -978,10 +978,11 @@
         document.querySelectorAll('.chart-row.print-tall').forEach(row => row.classList.remove('print-tall'));
     }
 
-    // For printing, the digital chart is drawn as pictures of at most PRINT_DIG_ROWS signals each, every one with
-    // its own time axis, one per page and sized to fit it (a long chart used to be shrunk to one unreadable page,
-    // and a chart taller than the page left a blank page behind it).
-    const PRINT_DIG_ROWS = 24, PRINT_DIG_ROW_PX = 26, PRINT_DIG_W = 1100;
+    // For printing, the digital chart is drawn as one picture per page, every one with its own time axis. Each page
+    // is filled with as many signals as fit (PRINT_DIG_PAGE_PX tall at PRINT_DIG_W wide is about a landscape page)
+    // and the rest go on the next page; the last picture is only as tall as its signals. (A long chart used to be
+    // shrunk to one unreadable page, and a chart taller than the page left a blank page behind it.)
+    const PRINT_DIG_ROW_PX = 20, PRINT_DIG_W = 1100, PRINT_DIG_PAGE_PX = 690, PRINT_DIG_AXIS_PX = 66;
     function printDigitalPages() {
         clearDigitalPages();
         const row = document.getElementById('row-D'); if (!row || row.style.display === 'none' || document.body.classList.contains('print-hide-digital')) return;
@@ -990,17 +991,19 @@
         const cont = d.canvas.parentElement; // d.options is rebuilt on every update, so it is read afresh each time
         const orig = { w: cont.style.width, h: cont.style.height, min: d.options.scales.y.min, max: d.options.scales.y.max, off: d.options.scales.y.ticks.labelOffset };
         const pages = document.createElement('div'); pages.className = 'print-dig-pages';
-        const nPages = Math.ceil(numVis / PRINT_DIG_ROWS), per = Math.ceil(numVis / nPages); // signals spread evenly over the pages
-        cont.style.width = PRINT_DIG_W + 'px'; cont.style.height = (per * PRINT_DIG_ROW_PX + 60) + 'px';
-        for (let a = 0; a < numVis; a += per) {
-            // signals a .. a+per-1, counted from the top; the last page keeps the same row height
-            d.options.scales.y.min = (numVis - a - per) * 2 - 0.5; d.options.scales.y.max = (numVis - 1 - a) * 2 + 1.5;
+        const perPage = Math.max(1, Math.floor((PRINT_DIG_PAGE_PX - PRINT_DIG_AXIS_PX) / PRINT_DIG_ROW_PX));
+        cont.style.width = PRINT_DIG_W + 'px';
+        for (let a = 0; a < numVis; a += perPage) {
+            const n = Math.min(perPage, numVis - a); // signals a .. a+n-1, counted from the top
+            cont.style.height = (n * PRINT_DIG_ROW_PX + PRINT_DIG_AXIS_PX) + 'px';
+            d.options.scales.y.min = (numVis - a - n) * 2 - 0.5; d.options.scales.y.max = (numVis - 1 - a) * 2 + 1.5;
             d.resize(); d.update('none');
             // each name sits beside the middle of its trace (one y unit below its tick) at this row height
             d.options.scales.y.ticks.labelOffset = Math.abs(d.scales.y.getPixelForValue(0) - d.scales.y.getPixelForValue(1)); d.update('none');
             // copied onto a canvas (not an <img>): it is ready at once, so it is already there when the browser
             // takes the page for printing (a picture still loading printed as a blank page)
             const cv = document.createElement('canvas'); cv.className = 'print-dig-page'; cv.width = d.canvas.width; cv.height = d.canvas.height;
+            cv.style.aspectRatio = cv.width + ' / ' + cv.height; // keeps the printed picture's shape (height: auto alone did not for a short one)
             const cx = cv.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(d.canvas, 0, 0);
             pages.appendChild(cv);
         }
@@ -3697,14 +3700,16 @@
             datBlob = new Blob([buffer], { type: "application/octet-stream" });
         }
 
+        // exported files take the name of the loaded record's files (e.g. FAULT01.cfg / FAULT01.dat)
+        const exportBase = (filesLoaded.baseName && filesLoaded.baseName !== 'analyzer_export') ? filesLoaded.baseName : 'export';
         if (version === 'CFF') {
             const cffParts = []; cffParts.push("--- file type: CFG ---\r\n"); cffParts.push(cfgStr); cffParts.push("--- file type: INF ---\r\n"); cffParts.push("--- file type: HDR ---\r\n");
             if (format === 'ASCII') { cffParts.push("--- file type: DAT ASCII ---\r\n"); } else { cffParts.push(`--- file type: DAT BINARY:${datBlob.size} ---\r\n`); }
             cffParts.push(datBlob); const cffBlob = new Blob(cffParts, { type: "application/octet-stream" });
-            const link = document.createElement("a"); link.href = URL.createObjectURL(cffBlob); link.download = "export.cff"; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            const link = document.createElement("a"); link.href = URL.createObjectURL(cffBlob); link.download = `${exportBase}.cff`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
         } else {
-            const cfgBlob = new Blob([cfgStr], { type: "text/plain" }); const link = document.createElement("a"); link.href = URL.createObjectURL(cfgBlob); link.download = "export.cfg"; document.body.appendChild(link); link.click();
-            setTimeout(() => { link.href = URL.createObjectURL(datBlob); link.download = "export.dat"; link.click(); document.body.removeChild(link); }, 500);
+            const cfgBlob = new Blob([cfgStr], { type: "text/plain" }); const link = document.createElement("a"); link.href = URL.createObjectURL(cfgBlob); link.download = `${exportBase}.cfg`; document.body.appendChild(link); link.click();
+            setTimeout(() => { link.href = URL.createObjectURL(datBlob); link.download = `${exportBase}.dat`; link.click(); document.body.removeChild(link); }, 500);
         }
     }
 
