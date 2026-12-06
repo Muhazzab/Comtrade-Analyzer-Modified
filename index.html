@@ -1191,7 +1191,7 @@
             cfgData.analogs[index].hidden = !state;
             if(cfgData.originalAnalogs[index]) cfgData.originalAnalogs[index].hidden = !state;
         }
-        if (idPrefix === 'row-G-' || idPrefix === 'row-A-') { setPhasorTimeline(); drawPhasorView(); }
+        if (idPrefix === 'row-G-' || idPrefix === 'row-A-') drawPhasorView();
     };
 
     window.toggleAllVis = function(type, state) {
@@ -3676,12 +3676,12 @@
     // ---- Phasor View: the fundamental phasors at C1 and C2, as in the value tables (Fund Mag at Phase Ang, after the
     // reference angle). One card per analog chart, one card per row: a three-phase group shows its phasors together in
     // one circle, a single signal has its own. Each card has a C1 circle and a C2 circle side by side, drawn to the
-    // same scale. A "Show" list picks one chart (or all), and a time line above shows the chosen signals with the C1
-    // and C2 cursors, which can be set and dragged exactly as on the analog charts.
-    let phasorVals = {}, phasorCards = [], phasorViewSel = 'all', phasorTimeline = null;
+    // same scale. A "Show" list picks one chart (or all). Above each diagram is a time line of its signals with the C1
+    // and C2 cursors, which can be set, dragged and zoomed exactly as on the analog charts.
+    let phasorVals = {}, phasorCards = [], phasorViewSel = 'all';
     const PV_SIZE = 300;
     function createPhasorViewRow(groupedChannels) {
-        phasorCards = []; phasorTimeline = null;
+        phasorCards = [];
         const cards = [];
         customGroups.forEach((g, gIdx) => {
             const idx = g.indices.filter(i => cfgData.analogs[i] && !cfgData.analogs[i].deleted);
@@ -3701,13 +3701,13 @@
         sel.innerHTML = `<option value="all">All signals</option>` + cards.map(c => `<option value="${escapeHtml(c.title)}">${escapeHtml(c.title)}</option>`).join('');
         sel.value = phasorViewSel; pick.appendChild(sel); header.appendChild(pick);
         row.appendChild(header);
-        // time line with the C1 and C2 cursors
-        const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = '150px';
-        const tlc = document.createElement('canvas'); tl.appendChild(tlc); row.appendChild(tl); addResizer(tl);
         const body = document.createElement('div'); body.className = 'pv-body';
         cards.forEach(card => {
             const el = document.createElement('div'); el.className = 'pv-card';
             const title = document.createElement('div'); title.className = 'pv-title'; title.textContent = card.title; el.appendChild(title);
+            // this diagram's own time line with the C1 and C2 cursors
+            const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = '140px';
+            const tlc = document.createElement('canvas'); tl.appendChild(tlc); el.appendChild(tl); addResizer(tl); card.tlc = tlc;
             const pair = document.createElement('div'); pair.className = 'pv-pair';
             card.cv = []; card.legend = [];
             [1, 2].forEach(n => {
@@ -3723,37 +3723,22 @@
         document.getElementById('workspaceContainer').appendChild(row);
 
         const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1], gridCol = getGridColor();
-        const chart = new Chart(tlc.getContext('2d'), {
-            type: 'line', data: { datasets: [] },
-            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: false, text: '', color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
-        });
-        attachCursorEvents(tlc, chart); charts.push(chart); phasorTimeline = chart;
-        sel.addEventListener('change', () => { phasorViewSel = sel.value; setPhasorTimeline(); drawPhasorView(); });
-        setPhasorTimeline();
-    }
-    // The time line shows the chosen chart's signals in their own units; with "All signals" every signal is drawn
-    // scaled to its own largest value (±1), so all fit one axis.
-    function setPhasorTimeline() {
-        const chart = phasorTimeline; if (!chart) return;
-        const chosen = phasorCards.filter(c => phasorViewSel === 'all' ? !phasorCardHidden(c) : c.title === phasorViewSel);
-        const perUnit = phasorViewSel === 'all';
-        const ds = [];
-        chosen.forEach(card => {
-            const cols = phasorColors(card);
+        phasorCards.forEach(card => {
+            const cols = phasorColors(card), ds = [];
             card.indices.forEach((cIdx, i) => {
                 const ch = cfgData.analogs[cIdx], scale = channelScales[cIdx] || 1;
                 const src = ch.isComplex && ch.complexData ? ch.complexData.mag : signalData[cIdx]; if (!src) return;
-                let k = 1 / scale; if (perUnit) { let mx = 0; for (let n = 0; n < src.length; n++) { const v = Math.abs(src[n]); if (v > mx) mx = v; } k = mx > 0 ? 1 / mx : 1; }
-                const data = new Array(timeData.length); for (let n = 0; n < timeData.length; n++) data[n] = { x: timeData[n], y: src[n] * k };
-                const d = { label: ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(), data, borderColor: cols[i], borderWidth: 1.2 };
-                if (!perUnit) d.unit = channelMetadata[cIdx].unit; // values on hover only when they are in real units
-                ds.push(d);
+                const data = new Array(timeData.length); for (let n = 0; n < timeData.length; n++) data[n] = { x: timeData[n], y: src[n] / scale };
+                ds.push({ label: ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(), unit: channelMetadata[cIdx].unit, data, borderColor: cols[i], borderWidth: 1.2 });
             });
+            const yLabel = getAxisLabel(card.indices[0]);
+            const chart = new Chart(card.tlc.getContext('2d'), {
+                type: 'line', data: { datasets: ds },
+                options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yLabel, text: yLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+            });
+            attachCursorEvents(card.tlc, chart); charts.push(chart); card.chart = chart;
         });
-        chart.data.datasets = ds;
-        const unit = !perUnit && chosen[0] ? channelMetadata[chosen[0].indices[0]].unit : '';
-        chart.options.scales.y.title.display = true; chart.options.scales.y.title.text = perUnit ? 'per unit of peak' : unit;
-        chart.update('none');
+        sel.addEventListener('change', () => { phasorViewSel = sel.value; drawPhasorView(); });
     }
     function phasorCardHidden(card) { const r = document.getElementById(card.rowId); return !r || r.style.display === 'none'; }
     function phasorColors(card) {
@@ -3773,7 +3758,7 @@
             let maxM = 0; vals.forEach(v => { if (v) maxM = Math.max(maxM, v.m1, v.m2); });
             [1, 2].forEach((n, k) => {
                 const { cv, lbl } = card.cv[k]; const t = n === 1 ? cursor1 : cursor2;
-                lbl.textContent = `C${n}` + (t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : '');
+                lbl.textContent = `C${n}`; // its time is on the time line above
                 cv.width = PV_SIZE * dpr; cv.height = PV_SIZE * dpr; cv.style.width = PV_SIZE + 'px'; cv.style.height = PV_SIZE + 'px';
                 const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, PV_SIZE, PV_SIZE);
                 const cx = PV_SIZE / 2, cy = PV_SIZE / 2, R = PV_SIZE / 2 - 22;
