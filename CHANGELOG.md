@@ -2,6 +2,16 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.13.0] - 2026-12-06
+
+### Added
+- Impedance Analysis: a new section after Harmonic View with two cards, Phase-Phase (loops AB, BC, CA: Z = (Va − Vb) / (Ia − Ib)) and Phase-Ground (loops AG, BG, CG: Z = Va / (Ia + k0·IN), IN = IA + IB + IC). Each card has an R-X plot with the impedance locus of its three loops over the time range shown on its time line, C1 (circle) and C2 (diamond) points, and a table of Z, θ, R and X for each loop at C1 and C2. Impedances use the fundamental phasors from the FFT window, methodology and frequency source in the top bar, and are in primary or secondary ohms following the P/S switch.
+- Impedance Analysis header: V and I selects pick the three-phase voltage and current groups (the first ones found by default); k0 magnitude and angle set the residual compensation for the phase-ground loops (default 0, which gives Z = V / I).
+- The R-X plot zooms with the mouse wheel or pinch and pans by dragging; Fit returns it to the C1 and C2 points. Like the other analysis sections it has Show buttons, Hide/Show and its own time lines with C1/C2, and it prints. Its settings are kept after a refresh and in a saved configuration.
+
+### Fixed
+- Phasor View and Harmonic View: the Show selection is now also kept after a refresh.
+
 ## [1.12.0] - 2026-12-06
 
 ### Added
