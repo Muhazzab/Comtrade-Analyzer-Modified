@@ -215,11 +215,11 @@
         .pv-card { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--table-bg); break-inside: avoid; page-break-inside: avoid; }
         .pv-title { font-weight: bold; font-size: 0.85em; margin-bottom: 4px; color: var(--text-main); }
         .pv-pair { display: flex; gap: 40px; justify-content: center; }
-        .pv-col { display: flex; flex-direction: column; align-items: center; width: 260px; }
+        .pv-col { display: flex; flex-direction: column; align-items: center; width: 340px; }
         .pv-lbl { font-size: 0.75em; font-weight: bold; }
         .pv-lbl.c1 { color: #ec4899; } .pv-lbl.c2 { color: #06b6d4; }
         .pv-canvas { display: block; }
-        .pv-legend { font-family: monospace, monospace; font-size: 0.7em; line-height: 1.5; color: var(--text-main); align-self: stretch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pv-legend { font-family: monospace, monospace; font-size: 0.78em; line-height: 1.5; color: var(--text-main); align-self: stretch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pv-sw { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
         @media screen and (max-width: 768px) { .pv-card { max-width: 100%; box-sizing: border-box; } .pv-pair { gap: 6px; } .pv-col { width: 150px; } .pv-canvas { width: 150px !important; height: 150px !important; } .pv-legend { font-size: 0.62em; white-space: normal; } }
         @media print {
@@ -3679,7 +3679,7 @@
     // same scale. A "Show" list picks one chart (or all), and a time line above shows the chosen signals with the C1
     // and C2 cursors, which can be set and dragged exactly as on the analog charts.
     let phasorVals = {}, phasorCards = [], phasorViewSel = 'all', phasorTimeline = null;
-    const PV_SIZE = 210;
+    const PV_SIZE = 300;
     function createPhasorViewRow(groupedChannels) {
         phasorCards = []; phasorTimeline = null;
         const cards = [];
@@ -3781,7 +3781,7 @@
                 c.strokeStyle = grid; c.lineWidth = 1;
                 [0.5, 1].forEach(f => { c.beginPath(); c.arc(cx, cy, R * f, 0, 2 * Math.PI); c.stroke(); });
                 for (let a = 0; a < 180; a += 30) { const r = a * Math.PI / 180; c.beginPath(); c.moveTo(cx - R * Math.cos(r), cy + R * Math.sin(r)); c.lineTo(cx + R * Math.cos(r), cy - R * Math.sin(r)); c.stroke(); }
-                c.fillStyle = txt; c.font = '9px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillStyle = txt; c.font = (PV_SIZE >= 260 ? 11 : 9) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
                 c.fillText('0°', cx + R + 9, cy); c.fillText('90°', cx, cy - R - 8); c.fillText('180°', cx - R - 11, cy); c.fillText('-90°', cx, cy + R + 8);
                 const lines = [];
                 vals.forEach((v, i) => {
