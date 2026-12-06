@@ -3580,7 +3580,7 @@
             if(!channel.complexData) channel.complexData = getStationaryPhasors(signalData[cIdx], fftCycles);
         }
 
-        if (refChIdx >= 0 && refChIdx < cfgData.numA) { const refCh = cfgData.analogs[refChIdx]; if (idx1 >= 0) { refPhase1 = Math.atan2(refCh.complexData.i[idx1], refCh.complexData.r[idx1]) * 180 / Math.PI; refPhase2 = Math.atan2(refCh.complexData.i[idx2], refCh.complexData.r[idx2]) * 180 / Math.PI; } }
+        if (refChIdx >= 0 && refChIdx < cfgData.numA) { const refCh = cfgData.analogs[refChIdx]; if (idx1 >= 0) { refPhase1 = Math.atan2(refCh.complexData.i[idx1], refCh.complexData.r[idx1]) * 180 / Math.PI; refPhase2 = refPhase1; } } // one reference for both cursors: the reference channel's angle at C1, so C2 angles (the reference channel's own included) are measured from it too
         
         // C1 − C2 of two phasors given as magnitude and angle (degrees): vector difference, angle in (-180, 180]
         const phasorDiff = (m1, a1, m2, a2) => {
