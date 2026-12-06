@@ -16,6 +16,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 - Print: Signal Timing and Sequence of Events use smaller text (7.5 pt) with tighter rows and columns, so more rows fit on each page.
 
 ### Fixed
+- Sequence of Events: the table's frame now ends after the C2 column instead of stretching across the whole width with an empty area.
 - Print: a blank page no longer appears after the Digital Event Chart. Each digital page is now sized to fit the page.
 - Dragging a chart taller: table rows (headings included) now grow with the chart's plot area and fill the extra room, instead of falling behind it. In a group, rows no longer push the chart taller than the drag. Each new drag no longer makes the chart jump 5 px.
 

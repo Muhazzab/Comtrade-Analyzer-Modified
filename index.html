@@ -3386,7 +3386,7 @@
 
         const tableWrapper = document.createElement('div');
         //tableWrapper.style.width = '100%';
-		tableWrapper.style.flex = '1';
+		tableWrapper.style.flex = '0 1 auto'; tableWrapper.style.maxWidth = '100%'; // only as wide as the table (scrolls when wider than the screen)
         tableWrapper.style.overflowX = 'auto';
         tableWrapper.style.border = '1px solid var(--border-color)';
         tableWrapper.style.borderRadius = '6px';
