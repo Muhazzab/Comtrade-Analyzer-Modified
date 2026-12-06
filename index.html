@@ -207,6 +207,12 @@
         body.print-prep .table-section > div:not(.action-box) { max-height: none !important; overflow: visible !important; }
         
         .print-dig-pages { display: none; }
+        /* chart order grip */
+        .order-grip { cursor: grab; color: var(--text-muted); font-size: 18px; line-height: 1; padding: 4px 6px 4px 0; margin-right: 4px; user-select: none; touch-action: none; flex-shrink: 0; }
+        .order-grip:hover { color: var(--primary-color); }
+        .order-dragging { opacity: 0.6; outline: 2px dashed var(--primary-color); }
+        body.order-drag-active, body.order-drag-active * { cursor: grabbing !important; user-select: none; }
+        @media print { .order-grip { display: none !important; } }
         /* Phasor View */
         .pv-body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
         .pv-pick { font-size: 0.85em; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
@@ -1891,7 +1897,7 @@
         cfgData.timeCodeLine = (cfgLines[startLineIdx + 4] || '').trim();
         cfgData.tmqLine = (cfgLines[startLineIdx + 5] || '').trim();
 
-        virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; autoDetectGroups();
+        virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; chartOrder = []; autoDetectGroups();
         if (restoreState) {
             applyWorkspaceState(restoreState);
             processDataAndRender(restoreState.cursor1 !== null && restoreState.cursor1 !== undefined);
@@ -1957,7 +1963,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2,
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder,
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -1984,6 +1990,7 @@
         if (c.scalingMode) { const r = document.querySelector(`input[name="scalingMode"][value="${c.scalingMode}"]`); if (r) r.checked = true; }
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
+        chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
     }
@@ -2498,6 +2505,7 @@
             if (!allDeleted) createGroupedChartRow(g, idx); 
         });
         cfgData.analogs.forEach((ch, idx) => { if (!ch.deleted && !groupedChannels.has(idx)) { const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(); createChartRow(ch, idx, cleanName); } });
+        applyChartOrder();
         createPhasorViewRow(groupedChannels);
         
         soeSelectSignal = null;
@@ -2875,7 +2883,7 @@
             if (isNameTaken(newName, gIdx)) { alert("Name already in use. Reverting to previous name."); e.target.value = group.name; return; }
             const oldName = customGroups[gIdx].name;
             virtualSignals.forEach(v => { if (v.s1Group === oldName) v.s1Group = newName; if (v.s2Group === oldName) v.s2Group = newName; });
-            customGroups[gIdx].name = newName; 
+            customGroups[gIdx].name = newName; chartOrder = chartOrder.map(k => k === 'G:' + oldName ? 'G:' + newName : k); row.dataset.orderKey = 'G:' + newName;
         });
         const colon = document.createElement('span'); colon.textContent = ': '; colon.style.marginRight = '5px';
         titleBox.appendChild(gTitleInput); titleBox.appendChild(colon);
@@ -3673,6 +3681,61 @@
         }
     }
 
+    // ---- Chart order: the analog and group charts can be put in any order by dragging the grip (⠿) in their
+    // header. The order is kept by chart name (group name, or signal name), saved with the view and the configuration,
+    // and followed by the Phasor View and by print. New charts go after the ones already ordered.
+    let chartOrder = [];
+    const analogRows = () => [...document.querySelectorAll('#workspaceContainer > .chart-row')].filter(r => /^row-[AG]-/.test(r.id));
+    function rowOrderKey(row) {
+        const m = row.id.match(/^row-([AG])-(\d+)$/); if (!m) return '';
+        if (m[1] === 'G') return 'G:' + (customGroups[+m[2]] ? customGroups[+m[2]].name : m[2]);
+        return 'A:' + (cfgData.analogs[+m[2]] ? cfgData.analogs[+m[2]].name : m[2]);
+    }
+    function sortByChartOrder(list, keyOf) {
+        const pos = new Map(chartOrder.map((k, i) => [k, i]));
+        const withIdx = list.map((x, i) => ({ x, i, p: pos.has(keyOf(x)) ? pos.get(keyOf(x)) : Infinity }));
+        withIdx.sort((a, b) => a.p - b.p || a.i - b.i); list.splice(0, list.length, ...withIdx.map(o => o.x));
+    }
+    function applyChartOrder() {
+        const rows = analogRows(); if (!rows.length) return;
+        const box = document.getElementById('workspaceContainer'), after = rows[rows.length - 1].nextSibling;
+        rows.forEach(r => { r.dataset.orderKey = rowOrderKey(r); addOrderGrip(r); });
+        sortByChartOrder(rows, r => r.dataset.orderKey);
+        rows.forEach(r => box.insertBefore(r, after));
+    }
+    function addOrderGrip(row) {
+        const header = row.querySelector('.chart-header'); if (!header || header.querySelector('.order-grip')) return;
+        const grip = document.createElement('span'); grip.className = 'order-grip'; grip.textContent = '⠿'; grip.title = 'Drag to move this chart up or down';
+        const holder = header.querySelector('.chart-title-box') || header; holder.insertBefore(grip, holder.firstChild);
+        grip.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return; e.preventDefault(); // moves are followed on window: moving the row in the page would drop a pointer capture
+            const box = document.getElementById('workspaceContainer'); row.classList.add('order-dragging'); document.body.classList.add('order-drag-active');
+            let lastY = e.clientY, scrollTimer = null;
+            const place = () => {
+                const others = analogRows().filter(r => r !== row && r.style.display !== 'none');
+                const target = others.find(r => { const b = r.getBoundingClientRect(); return lastY < b.top + b.height / 2; });
+                const rows = analogRows(), end = rows[rows.length - 1].nextSibling;
+                if (target) { if (row.nextElementSibling !== target) box.insertBefore(row, target); }
+                else if (rows[rows.length - 1] !== row) box.insertBefore(row, end);
+            };
+            const move = (ev) => { lastY = ev.clientY; place(); };
+            // scroll the page while the pointer is held near the top or bottom of the window
+            scrollTimer = setInterval(() => { const edge = 60; if (lastY < edge) { window.scrollBy(0, -18); place(); } else if (lastY > window.innerHeight - edge) { window.scrollBy(0, 18); place(); } }, 30);
+            const up = () => {
+                clearInterval(scrollTimer); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+                row.classList.remove('order-dragging'); document.body.classList.remove('order-drag-active');
+                chartOrder = analogRows().map(r => r.dataset.orderKey);
+                reorderPhasorCards(); saveViewState();
+            };
+            window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+        });
+    }
+    function reorderPhasorCards() {
+        if (!phasorCards.length) return;
+        sortByChartOrder(phasorCards, c => c.key);
+        const body = phasorCards[0].el.parentElement; phasorCards.forEach(c => body.appendChild(c.el));
+    }
+
     // ---- Phasor View: the fundamental phasors at C1 and C2, as in the value tables (Fund Mag at Phase Ang, after the
     // reference angle). One card per analog chart, one card per row: a three-phase group shows its phasors together in
     // one circle, a single signal has its own. Each card has a C1 circle and a C2 circle side by side, drawn to the
@@ -3692,6 +3755,8 @@
             cards.push({ rowId: `row-A-${idx}`, title: ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(), indices: [idx] });
         });
         if (!cards.length) return;
+        cards.forEach(c => { const r = document.getElementById(c.rowId); c.key = r ? r.dataset.orderKey : ''; });
+        sortByChartOrder(cards, c => c.key);
         if (phasorViewSel !== 'all' && !cards.some(c => c.title === phasorViewSel)) phasorViewSel = 'all';
         const row = document.createElement('div'); row.className = 'chart-row print-new-page'; row.id = 'row-PhasorView'; row.style.flexDirection = 'column';
         const header = document.createElement('div'); header.className = 'chart-header';
