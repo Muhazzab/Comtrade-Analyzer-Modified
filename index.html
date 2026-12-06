@@ -3758,7 +3758,7 @@
             let maxM = 0; vals.forEach(v => { if (v) maxM = Math.max(maxM, v.m1, v.m2); });
             [1, 2].forEach((n, k) => {
                 const { cv, lbl } = card.cv[k]; const t = n === 1 ? cursor1 : cursor2;
-                lbl.textContent = `C${n}`; // its time is on the time line above
+                lbl.textContent = `C${n}` + (t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : '');
                 cv.width = PV_SIZE * dpr; cv.height = PV_SIZE * dpr; cv.style.width = PV_SIZE + 'px'; cv.style.height = PV_SIZE + 'px';
                 const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, PV_SIZE, PV_SIZE);
                 const cx = PV_SIZE / 2, cy = PV_SIZE / 2, R = PV_SIZE / 2 - 22;
