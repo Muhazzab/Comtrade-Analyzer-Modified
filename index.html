@@ -219,6 +219,21 @@
         .pv-chip { background: transparent; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; padding: 3px 12px; font-size: 0.95em; font-weight: 600; box-shadow: none; }
         .pv-chip.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         @media print { .pv-pick { display: none !important; } }
+        .section-tools { display: flex; align-items: center; gap: 10px; }
+        .section-toggle { background: transparent; color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; padding: 4px 14px; font-size: 0.85em; }
+        .section-toggle:hover { border-color: var(--primary-color); color: var(--primary-color); }
+        .analysis-section.section-collapsed > :not(.chart-header) { display: none !important; }
+        .hv-cyc { margin: 0; } .hv-cyc select { font-size: 0.95em; }
+        .hv-wrap { display: flex; gap: 16px; align-items: flex-start; margin-top: 8px; }
+        .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
+        .hv-table-wrap { flex: 0 0 auto; max-width: 55%; max-height: 300px; overflow: auto; }
+        .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.75em; margin: 0; }
+        .stats-table.hv-table th, .stats-table.hv-table td { padding: 2px 8px; font-family: monospace, monospace; text-align: right; width: auto; }
+        .stats-table.hv-table th { text-align: center; font-family: inherit; }
+        .stats-table.hv-table td:first-child { text-align: left; font-family: inherit; }
+        .stats-table.hv-table tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.12); }
+        .stats-table.hv-table th.c1-head { color: var(--c1-head); } .stats-table.hv-table th.c2-head { color: var(--c2-head); }
+        @media screen and (max-width: 768px) { .hv-wrap { flex-direction: column; } .hv-bars { width: 100%; flex: none; height: 230px; } .hv-table-wrap { max-width: 100%; } .chart-header:has(.section-tools) { height: auto; flex-wrap: wrap; gap: 6px; } }
         .pv-timeline { flex-grow: 0 !important; }
         .pv-card { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--table-bg); break-inside: avoid; page-break-inside: avoid; }
         .pv-title { font-weight: bold; font-size: 0.85em; margin-bottom: 4px; color: var(--text-main); }
@@ -366,8 +381,12 @@
             #row-D .canvas-container canvas { width: 100% !important; height: auto !important; max-height: 175mm !important; object-fit: contain; object-position: left top; }
             /*    With many signals the digital chart is printed as several page-sized pictures instead (see printDigitalPages). */
             body.print-dig-split #row-D .canvas-container { display: none !important; }
-            #row-PhasorView { display: block !important; break-inside: auto !important; page-break-inside: auto !important; }
-            #row-PhasorView[style*="display: none"], body.print-hide-analog #row-PhasorView { display: none !important; }
+            .analysis-section { display: block !important; break-inside: auto !important; page-break-inside: auto !important; }
+            .analysis-section[style*="display: none"], body.print-hide-analog .analysis-section, .analysis-section.section-collapsed { display: none !important; }
+            .section-tools { display: none !important; }
+            .hv-table-wrap { max-height: none !important; overflow: visible !important; }
+            .stats-table.hv-table { font-size: 6.5pt !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
+            .analysis-section > .chart-header, .analysis-section > .pv-pick { break-after: avoid; page-break-after: avoid; }
             .print-dig-pages { display: block !important; }
             .print-dig-page { display: block; width: 100%; height: auto; max-height: 172mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
             .print-dig-page + .print-dig-page { break-before: page; page-break-before: always; }
@@ -1106,7 +1125,7 @@
             chart.update('none');
         });
         printDigitalPages();
-        drawPhasorView();
+        drawAnalysisViews();
     });
 
     window.addEventListener('afterprint', () => {
@@ -1135,7 +1154,7 @@
             chart.resize();
             chart.update('none');
         });
-        drawPhasorView();
+        drawAnalysisViews();
     });
 
     // Print Modal Execution Logic
@@ -1199,7 +1218,7 @@
             cfgData.analogs[index].hidden = !state;
             if(cfgData.originalAnalogs[index]) cfgData.originalAnalogs[index].hidden = !state;
         }
-        if (idPrefix === 'row-G-' || idPrefix === 'row-A-') drawPhasorView();
+        if (idPrefix === 'row-G-' || idPrefix === 'row-A-') drawAnalysisViews();
     };
 
     window.toggleAllVis = function(type, state) {
@@ -1208,7 +1227,7 @@
     };
 
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
-        document.body.classList.toggle('light-theme'); setTimeout(drawPhasorView, 0);
+        document.body.classList.toggle('light-theme'); setTimeout(drawAnalysisViews, 0);
         const isLight = document.body.classList.contains('light-theme');
         document.getElementById('themeIconSun').style.display = isLight ? 'none' : 'block';
         document.getElementById('themeIconMoon').style.display = isLight ? 'block' : 'none';
@@ -1965,7 +1984,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder,
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -1993,6 +2012,7 @@
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
+        const sec = state.sections || {}; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2;
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
     }
@@ -2508,7 +2528,7 @@
         });
         cfgData.analogs.forEach((ch, idx) => { if (!ch.deleted && !groupedChannels.has(idx)) { const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(); createChartRow(ch, idx, cleanName); } });
         applyChartOrder();
-        createPhasorViewRow(groupedChannels);
+        createAnalysisSections(groupedChannels);
         
         soeSelectSignal = null;
         if (cfgData.numD > 0) {
@@ -3664,7 +3684,7 @@
             }
         }
 
-        drawPhasorView();
+        drawAnalysisViews();
 
         // Update SOE Table Cursor Values
         if (cfgData.numD > 0 && digitalVisible && cursor1 !== null && cursor2 !== null && idx1 >= 0 && idx2 >= 0) {
@@ -3727,63 +3747,125 @@
                 clearInterval(scrollTimer); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
                 row.classList.remove('order-dragging'); document.body.classList.remove('order-drag-active');
                 chartOrder = analogRows().map(r => r.dataset.orderKey);
-                reorderPhasorCards(); saveViewState();
+                reorderAnalysisCards(); saveViewState();
             };
             window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
         });
     }
-    function reorderPhasorCards() {
-        if (!phasorCards.length) return;
-        sortByChartOrder(phasorCards, c => c.key);
-        const body = phasorCards[0].el.parentElement; phasorCards.forEach(c => body.appendChild(c.el));
-    }
 
-    // ---- Phasor View: the fundamental phasors at C1 and C2, as in the value tables (Fund Mag at Phase Ang, after the
-    // reference angle). One card per analog chart, one card per row: a three-phase group shows its phasors together in
-    // one circle, a single signal has its own. Each card has a C1 circle and a C2 circle side by side, drawn to the
-    // same scale. A "Show" list picks one chart (or all). Above each diagram is a time line of its signals with the C1
-    // and C2 cursors, which can be set, dragged and zoomed exactly as on the analog charts.
-    let phasorVals = {}, phasorCards = [], phasorViewSel = null; // null = all signals, else a Set of chosen chart names
-    const PV_SIZE = 300;
-    function createPhasorViewRow(groupedChannels) {
-        phasorCards = [];
+    // ---- Analysis sections (Phasor View, Harmonic View) share one layout: a header with a Hide/Show button, a row
+    // of Show buttons (any number of charts, or All), and one card per analog chart, one card per row, in the chart
+    // order. Each card starts with a time line of its signals with the C1 and C2 cursors, which can be set, dragged
+    // and zoomed exactly as on the analog charts.
+    const pvState = { id: 'row-PhasorView', sel: null, collapsed: false, cards: [] };
+    const hvState = { id: 'row-HarmonicView', sel: null, collapsed: false, cards: [], cycles: 2 };
+    const cleanChName = (i) => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
+    function analysisCardList(groupedChannels, keep) {
         const cards = [];
         customGroups.forEach((g, gIdx) => {
-            const idx = g.indices.filter(i => cfgData.analogs[i] && !cfgData.analogs[i].deleted);
+            const idx = g.indices.filter(i => cfgData.analogs[i] && !cfgData.analogs[i].deleted && keep(i));
             if (idx.length) cards.push({ rowId: `row-G-${gIdx}`, title: g.name, indices: idx });
         });
         cfgData.analogs.forEach((ch, idx) => {
-            if (ch.deleted || groupedChannels.has(idx)) return;
-            cards.push({ rowId: `row-A-${idx}`, title: ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(), indices: [idx] });
+            if (ch.deleted || groupedChannels.has(idx) || !keep(idx)) return;
+            cards.push({ rowId: `row-A-${idx}`, title: cleanChName(idx), indices: [idx] });
         });
-        if (!cards.length) return;
         cards.forEach(c => { const r = document.getElementById(c.rowId); c.key = r ? r.dataset.orderKey : ''; });
         sortByChartOrder(cards, c => c.key);
-        if (phasorViewSel) { phasorViewSel = new Set([...phasorViewSel].filter(t => cards.some(c => c.title === t))); if (!phasorViewSel.size) phasorViewSel = null; }
-        const row = document.createElement('div'); row.className = 'chart-row print-new-page'; row.id = 'row-PhasorView'; row.style.flexDirection = 'column';
+        return cards;
+    }
+    function createAnalysisSection(state, title, cards, buildBody, redraw, headerExtra) {
+        state.cards = []; if (!cards.length) return null;
+        if (state.sel) { state.sel = new Set([...state.sel].filter(t => cards.some(c => c.title === t))); if (!state.sel.size) state.sel = null; }
+        const row = document.createElement('div'); row.className = 'chart-row print-new-page analysis-section'; row.id = state.id; row.style.flexDirection = 'column';
         const header = document.createElement('div'); header.className = 'chart-header';
-        header.innerHTML = `<h3 style="margin:0; color:var(--primary-color);">Phasor View</h3>`;
-        row.appendChild(header);
-        // Show: one button per chart, any number can be on; "All" shows every visible chart
+        header.innerHTML = `<h3 style="margin:0; color:var(--primary-color);">${title}</h3>`;
+        const right = document.createElement('div'); right.className = 'section-tools';
+        if (headerExtra) headerExtra(right);
+        const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'section-toggle';
+        tog.addEventListener('click', () => { state.collapsed = !state.collapsed; applyCollapsed(); if (!state.collapsed) redraw(); saveViewState(); });
+        right.appendChild(tog); header.appendChild(right); row.appendChild(header);
         const pick = document.createElement('div'); pick.className = 'pv-pick'; pick.innerHTML = '<span>Show</span>';
-        const chip = (label, value) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip'; b.textContent = label; b.dataset.value = value; pick.appendChild(b); return b; };
-        chip('All', '');
-        cards.forEach(c => chip(c.title, c.title));
+        const chip = (label, value) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip'; b.textContent = label; b.dataset.value = value; pick.appendChild(b); };
+        chip('All', ''); cards.forEach(c => chip(c.title, c.title));
         pick.addEventListener('click', (e) => {
-            const b = e.target.closest('.pv-chip'); if (!b) return;
-            const v = b.dataset.value;
-            if (!v) phasorViewSel = null;
-            else { const set = phasorViewSel ? new Set(phasorViewSel) : new Set(); if (set.has(v)) set.delete(v); else set.add(v); phasorViewSel = set.size ? set : null; }
-            drawPhasorView();
+            const b = e.target.closest('.pv-chip'); if (!b) return; const v = b.dataset.value;
+            if (!v) state.sel = null;
+            else { const set = state.sel ? new Set(state.sel) : new Set(); if (set.has(v)) set.delete(v); else set.add(v); state.sel = set.size ? set : null; }
+            redraw();
         });
         row.appendChild(pick);
         const body = document.createElement('div'); body.className = 'pv-body';
         cards.forEach(card => {
             const el = document.createElement('div'); el.className = 'pv-card';
-            const title = document.createElement('div'); title.className = 'pv-title'; title.textContent = card.title; el.appendChild(title);
-            // this diagram's own time line with the C1 and C2 cursors
+            const t = document.createElement('div'); t.className = 'pv-title'; t.textContent = card.title; el.appendChild(t);
             const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = '140px';
             const tlc = document.createElement('canvas'); tl.appendChild(tlc); el.appendChild(tl); addResizer(tl); card.tlc = tlc;
+            buildBody(card, el); body.appendChild(el); card.el = el; state.cards.push(card);
+        });
+        row.appendChild(body);
+        document.getElementById('workspaceContainer').appendChild(row);
+        const applyCollapsed = () => {
+            row.classList.toggle('section-collapsed', state.collapsed);
+            tog.textContent = state.collapsed ? 'Show' : 'Hide'; tog.title = state.collapsed ? `Show the ${title}` : `Hide the ${title} (it is then not printed either)`;
+        };
+        applyCollapsed();
+        state.cards.forEach(card => makeCardTimeline(card));
+        return row;
+    }
+    function makeCardTimeline(card) {
+        const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1], gridCol = getGridColor();
+        const cols = phasorColors(card), ds = [];
+        card.indices.forEach((cIdx, i) => {
+            const ch = cfgData.analogs[cIdx], scale = channelScales[cIdx] || 1;
+            const src = ch.isComplex && ch.complexData ? ch.complexData.mag : signalData[cIdx]; if (!src) return;
+            const data = new Array(timeData.length); for (let n = 0; n < timeData.length; n++) data[n] = { x: timeData[n], y: src[n] / scale };
+            ds.push({ label: cleanChName(cIdx), unit: channelMetadata[cIdx].unit, data, borderColor: cols[i], borderWidth: 1.2 });
+        });
+        const yLabel = getAxisLabel(card.indices[0]);
+        const chart = new Chart(card.tlc.getContext('2d'), {
+            type: 'line', data: { datasets: ds },
+            options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yLabel, text: yLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
+        });
+        attachCursorEvents(card.tlc, chart); charts.push(chart); card.chart = chart;
+    }
+    // shows the cards picked with the Show buttons (All: every chart that is not hidden) and lights the buttons;
+    // returns the cards to draw (none while the section is hidden)
+    function sectionVisibleCards(state) {
+        const row = document.getElementById(state.id); if (!row || !state.cards.length) return [];
+        const vis = [];
+        state.cards.forEach(card => {
+            const visible = !state.sel ? !phasorCardHidden(card) : state.sel.has(card.title);
+            card.el.style.display = visible ? '' : 'none'; if (visible) vis.push(card);
+        });
+        row.style.display = vis.length || state.sel ? 'flex' : 'none';
+        row.querySelectorAll('.pv-chip').forEach(b => b.classList.toggle('on', b.dataset.value ? !!state.sel && state.sel.has(b.dataset.value) : !state.sel));
+        return state.collapsed ? [] : vis;
+    }
+    function reorderAnalysisCards() {
+        [pvState, hvState].forEach(st => {
+            if (!st.cards.length) return;
+            sortByChartOrder(st.cards, c => c.key);
+            const body = st.cards[0].el.parentElement; st.cards.forEach(c => body.appendChild(c.el));
+        });
+    }
+    function phasorCardHidden(card) { const r = document.getElementById(card.rowId); return !r || r.style.display === 'none'; }
+    function phasorColors(card) {
+        const rowEl = document.getElementById(card.rowId); const ch = rowEl && Chart.getChart(rowEl.querySelector('canvas'));
+        return card.indices.map((cIdx, i) => (ch && ch.data.datasets[i] && ch.data.datasets[i].borderColor) || defaultColors[i % defaultColors.length]);
+    }
+    function createAnalysisSections(groupedChannels) {
+        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels);
+    }
+    function drawAnalysisViews() { drawPhasorView(); drawHarmonicView(); }
+
+    // ---- Phasor View: the fundamental phasors at C1 and C2, as in the value tables (Fund Mag at Phase Ang, after the
+    // reference angle). A three-phase group shows its phasors together in one circle, a single signal has its own.
+    // Each card has a C1 circle and a C2 circle side by side, drawn to the same scale.
+    let phasorVals = {};
+    const PV_SIZE = 300;
+    function createPhasorViewRow(groupedChannels) {
+        createAnalysisSection(pvState, 'Phasor View', analysisCardList(groupedChannels, () => true), (card, el) => {
             const pair = document.createElement('div'); pair.className = 'pv-pair';
             card.cv = []; card.legend = [];
             [1, 2].forEach(n => {
@@ -3793,42 +3875,15 @@
                 const lg = document.createElement('div'); lg.className = 'pv-legend'; col.appendChild(lg);
                 pair.appendChild(col); card.cv.push({ cv, lbl }); card.legend.push(lg);
             });
-            el.appendChild(pair); body.appendChild(el); card.el = el; phasorCards.push(card);
-        });
-        row.appendChild(body);
-        document.getElementById('workspaceContainer').appendChild(row);
-
-        const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1], gridCol = getGridColor();
-        phasorCards.forEach(card => {
-            const cols = phasorColors(card), ds = [];
-            card.indices.forEach((cIdx, i) => {
-                const ch = cfgData.analogs[cIdx], scale = channelScales[cIdx] || 1;
-                const src = ch.isComplex && ch.complexData ? ch.complexData.mag : signalData[cIdx]; if (!src) return;
-                const data = new Array(timeData.length); for (let n = 0; n < timeData.length; n++) data[n] = { x: timeData[n], y: src[n] / scale };
-                ds.push({ label: ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(), unit: channelMetadata[cIdx].unit, data, borderColor: cols[i], borderWidth: 1.2 });
-            });
-            const yLabel = getAxisLabel(card.indices[0]);
-            const chart = new Chart(card.tlc.getContext('2d'), {
-                type: 'line', data: { datasets: ds },
-                options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor() } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yLabel, text: yLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
-            });
-            attachCursorEvents(card.tlc, chart); charts.push(chart); card.chart = chart;
-        });
-    }
-    function phasorCardHidden(card) { const r = document.getElementById(card.rowId); return !r || r.style.display === 'none'; }
-    function phasorColors(card) {
-        const rowEl = document.getElementById(card.rowId); const ch = rowEl && Chart.getChart(rowEl.querySelector('canvas'));
-        return card.indices.map((cIdx, i) => (ch && ch.data.datasets[i] && ch.data.datasets[i].borderColor) || defaultColors[i % defaultColors.length]);
+            el.appendChild(pair);
+        }, drawPhasorView);
     }
     function drawPhasorView() {
-        const row = document.getElementById('row-PhasorView'); if (!row || !phasorCards.length) return;
-        let anyVisible = false;
+        const vis = sectionVisibleCards(pvState);
         const txt = getTextColor(), grid = getGridColor(), dpr = window.devicePixelRatio || 1;
-        phasorCards.forEach(card => {
-            const visible = !phasorViewSel ? !phasorCardHidden(card) : phasorViewSel.has(card.title);
-            card.el.style.display = visible ? '' : 'none'; if (!visible) return; anyVisible = true;
+        vis.forEach(card => {
             const cols = phasorColors(card);
-            const names = card.indices.map(i => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim());
+            const names = card.indices.map(cleanChName);
             const vals = card.indices.map(i => phasorVals[i]);
             let maxM = 0; vals.forEach(v => { if (v) maxM = Math.max(maxM, v.m1, v.m2); });
             [1, 2].forEach((n, k) => {
@@ -3859,8 +3914,83 @@
                 card.legend[k].innerHTML = lines.join('<br>') || '--';
             });
         });
-        row.style.display = anyVisible || phasorViewSel ? 'flex' : 'none';
-        row.querySelectorAll('.pv-chip').forEach(b => b.classList.toggle('on', b.dataset.value ? !!phasorViewSel && phasorViewSel.has(b.dataset.value) : !phasorViewSel));
+    }
+
+    // ---- Harmonic View: the harmonic content of each signal in a window ending at C1 and at C2 (or centred on them,
+    // as set by Methodology). The window is 1, 2, 4 or 10 cycles of the tracked frequency; 10 cycles is the
+    // IEC 61000-4-7 window for steady-state measurements. Harmonics are measured with the same frequency tracking as
+    // the phasors, so the fundamental equals Fund Mag in the value tables. Only orders below half the sampling rate
+    // are shown. Bars give each order in % of the fundamental (C1 solid, C2 pale); the table adds the fundamental's
+    // value, DC, THD and the 2nd-harmonic ratio (the usual inrush indicator).
+    const HV_MAX_ORDER = 31;
+    function harmonicSpectrum(cIdx, idx, cycles) {
+        const arr = signalData[cIdx]; if (!arr || idx < 0 || !globalThetaRef) return null;
+        const freq = globalFTrackArr ? globalFTrackArr[idx] : cfgData.nominalFreq, spc = cfgData.sampleRate / freq;
+        const N = Math.max(2, Math.round(spc * cycles));
+        let s, e; if (globalIsCentered) { s = idx - Math.floor(N / 2); e = s + N - 1; } else { s = idx - N + 1; e = idx; }
+        s = Math.max(0, s); e = Math.min(arr.length - 1, e); const cnt = e - s + 1; if (cnt < 2) return null;
+        const hmax = Math.max(1, Math.min(HV_MAX_ORDER, Math.ceil(spc / 2) - 1));
+        let dc = 0; for (let k = s; k <= e; k++) dc += arr[k]; dc /= cnt;
+        const mag = [0], ang = [0];
+        for (let h = 1; h <= hmax; h++) {
+            let re = 0, im = 0;
+            for (let k = s; k <= e; k++) { const a = -h * globalThetaRef[k]; re += arr[k] * Math.cos(a); im += arr[k] * Math.sin(a); }
+            mag.push(Math.SQRT2 / cnt * Math.hypot(re, im)); ang.push(Math.atan2(im, re));
+        }
+        let sq = 0; for (let h = 2; h <= hmax; h++) sq += mag[h] * mag[h];
+        return { dc, mag, hmax, thd: mag[1] > 0 ? 100 * Math.sqrt(sq) / mag[1] : NaN };
+    }
+    function createHarmonicViewRow(groupedChannels) {
+        createAnalysisSection(hvState, 'Harmonic View', analysisCardList(groupedChannels, i => !cfgData.analogs[i].isComplex), (card, el) => {
+            const wrap = document.createElement('div'); wrap.className = 'hv-wrap';
+            const bc = document.createElement('div'); bc.className = 'hv-bars'; const cv = document.createElement('canvas'); bc.appendChild(cv);
+            const tw = document.createElement('div'); tw.className = 'hv-table-wrap';
+            wrap.appendChild(bc); wrap.appendChild(tw); el.appendChild(wrap); card.barCanvas = cv; card.tableWrap = tw;
+        }, drawHarmonicView, (tools) => {
+            const lab = document.createElement('label'); lab.className = 'pv-pick hv-cyc'; lab.innerHTML = '<span>Window</span>';
+            const sel = document.createElement('select'); sel.innerHTML = [1, 2, 4, 10].map(c => `<option value="${c}">${c} cycle${c > 1 ? 's' : ''}</option>`).join('');
+            sel.value = String(hvState.cycles); sel.addEventListener('change', () => { hvState.cycles = parseInt(sel.value) || 2; drawHarmonicView(); saveViewState(); });
+            lab.appendChild(sel); tools.appendChild(lab);
+        });
+    }
+    function drawHarmonicView() {
+        const vis = sectionVisibleCards(hvState); if (!vis.length) return;
+        const idx1 = cursor1 !== null ? getIndexForTime(cursor1) : -1, idx2 = cursor2 !== null ? getIndexForTime(cursor2) : -1;
+        const txt = getTextColor(), grid = getGridColor();
+        const pct = (v, f) => f > 0 && isFinite(v) ? 100 * v / f : NaN, fmtP = (v) => isFinite(v) ? v.toFixed(2) : '--';
+        vis.forEach(card => {
+            const cols = phasorColors(card), names = card.indices.map(cleanChName);
+            const sp = card.indices.map(cIdx => [harmonicSpectrum(cIdx, idx1, hvState.cycles), harmonicSpectrum(cIdx, idx2, hvState.cycles)]);
+            const hmax = Math.max(1, ...sp.flat().filter(Boolean).map(s => s.hmax));
+            const labels = ['DC']; for (let h = 2; h <= hmax; h++) labels.push(String(h));
+            const datasets = [];
+            sp.forEach((pair, i) => pair.forEach((s, k) => {
+                const data = labels.map((l, j) => !s ? null : j === 0 ? pct(Math.abs(s.dc), s.mag[1]) : (j + 1 <= s.hmax ? pct(s.mag[j + 1], s.mag[1]) : null));
+                datasets.push({ label: `${names[i]} C${k + 1}`, data, backgroundColor: k === 0 ? cols[i] : cols[i] + '66', borderColor: cols[i], borderWidth: k === 0 ? 0 : 1 });
+            }));
+            if (!card.bar) {
+                card.bar = new Chart(card.barCanvas.getContext('2d'), {
+                    type: 'bar', data: { labels, datasets },
+                    options: { responsive: true, maintainAspectRatio: false, animation: false,
+                        plugins: { legend: { display: true, labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true, callbacks: { label: (c) => `${c.dataset.label}: ${fmtP(c.parsed.y)} %` } }, decimation: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: false }, pinch: { enabled: false } }, pan: { enabled: false } } },
+                        scales: { x: { title: { display: true, text: 'Harmonic order' } }, y: { beginAtZero: true, suggestedMax: 5, title: { display: true, text: '% of fundamental' } } } }
+                });
+            } else { card.bar.data.labels = labels; card.bar.data.datasets = datasets; }
+            const o = card.bar.options; o.scales.x.ticks = { color: txt }; o.scales.y.ticks = { color: txt }; o.scales.x.grid = { color: grid }; o.scales.y.grid = { color: grid };
+            o.scales.x.title.color = txt; o.scales.y.title.color = txt; o.plugins.legend.labels.color = txt;
+            card.bar.update('none');
+            // table: fundamental value, DC, each order and THD in % of the fundamental, at C1 and C2 for each signal
+            const unitOf = (cIdx) => channelMetadata[cIdx].unit, scl = (cIdx) => channelScales[cIdx] || 1;
+            let h1 = '<tr><th rowspan="2">Order</th>', h2 = '<tr>';
+            card.indices.forEach((cIdx, i) => { h1 += `<th colspan="2" style="color:${cols[i]}">${escapeHtml(names[i])}</th>`; h2 += '<th class="c1-head">C1</th><th class="c2-head">C2</th>'; });
+            const row = (lbl, f) => '<tr><td>' + lbl + '</td>' + sp.map((pair, i) => pair.map(s => `<td>${s ? f(s, card.indices[i]) : '--'}</td>`).join('')).join('') + '</tr>';
+            let rows = row('Fund', (s, c) => `${(s.mag[1] / scl(c)).toFixed(3)} ${escapeHtml(unitOf(c))}`)
+                + row('DC %', s => fmtP(pct(Math.abs(s.dc), s.mag[1])))
+                + row('THD %', s => fmtP(s.thd))
+                + row('I2/I1 %', s => fmtP(pct(s.mag[2], s.mag[1])));
+            for (let h = 2; h <= hmax; h++) rows += row(`H${h} %`, s => h <= s.hmax ? fmtP(pct(s.mag[h], s.mag[1])) : '--');
+            card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${h1}</tr>${h2}</tr></thead><tbody>${rows}</tbody></table>`;
+        });
     }
 
     function exportComtrade() {
