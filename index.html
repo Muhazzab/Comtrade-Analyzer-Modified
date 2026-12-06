@@ -215,8 +215,10 @@
         @media print { .order-grip { display: none !important; } }
         /* Phasor View */
         .pv-body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
-        .pv-pick { font-size: 0.85em; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
-        .pv-pick select { max-width: 260px; }
+        .pv-pick { font-size: 0.85em; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+        .pv-chip { background: transparent; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; padding: 3px 12px; font-size: 0.95em; font-weight: 600; box-shadow: none; }
+        .pv-chip.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        @media print { .pv-pick { display: none !important; } }
         .pv-timeline { flex-grow: 0 !important; }
         .pv-card { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--table-bg); break-inside: avoid; page-break-inside: avoid; }
         .pv-title { font-weight: bold; font-size: 0.85em; margin-bottom: 4px; color: var(--text-main); }
@@ -3741,7 +3743,7 @@
     // one circle, a single signal has its own. Each card has a C1 circle and a C2 circle side by side, drawn to the
     // same scale. A "Show" list picks one chart (or all). Above each diagram is a time line of its signals with the C1
     // and C2 cursors, which can be set, dragged and zoomed exactly as on the analog charts.
-    let phasorVals = {}, phasorCards = [], phasorViewSel = 'all';
+    let phasorVals = {}, phasorCards = [], phasorViewSel = null; // null = all signals, else a Set of chosen chart names
     const PV_SIZE = 300;
     function createPhasorViewRow(groupedChannels) {
         phasorCards = [];
@@ -3757,15 +3759,24 @@
         if (!cards.length) return;
         cards.forEach(c => { const r = document.getElementById(c.rowId); c.key = r ? r.dataset.orderKey : ''; });
         sortByChartOrder(cards, c => c.key);
-        if (phasorViewSel !== 'all' && !cards.some(c => c.title === phasorViewSel)) phasorViewSel = 'all';
+        if (phasorViewSel) { phasorViewSel = new Set([...phasorViewSel].filter(t => cards.some(c => c.title === t))); if (!phasorViewSel.size) phasorViewSel = null; }
         const row = document.createElement('div'); row.className = 'chart-row print-new-page'; row.id = 'row-PhasorView'; row.style.flexDirection = 'column';
         const header = document.createElement('div'); header.className = 'chart-header';
         header.innerHTML = `<h3 style="margin:0; color:var(--primary-color);">Phasor View</h3>`;
-        const pick = document.createElement('label'); pick.className = 'pv-pick'; pick.textContent = 'Show ';
-        const sel = document.createElement('select'); sel.id = 'phasorViewSelect';
-        sel.innerHTML = `<option value="all">All signals</option>` + cards.map(c => `<option value="${escapeHtml(c.title)}">${escapeHtml(c.title)}</option>`).join('');
-        sel.value = phasorViewSel; pick.appendChild(sel); header.appendChild(pick);
         row.appendChild(header);
+        // Show: one button per chart, any number can be on; "All" shows every visible chart
+        const pick = document.createElement('div'); pick.className = 'pv-pick'; pick.innerHTML = '<span>Show</span>';
+        const chip = (label, value) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip'; b.textContent = label; b.dataset.value = value; pick.appendChild(b); return b; };
+        chip('All', '');
+        cards.forEach(c => chip(c.title, c.title));
+        pick.addEventListener('click', (e) => {
+            const b = e.target.closest('.pv-chip'); if (!b) return;
+            const v = b.dataset.value;
+            if (!v) phasorViewSel = null;
+            else { const set = phasorViewSel ? new Set(phasorViewSel) : new Set(); if (set.has(v)) set.delete(v); else set.add(v); phasorViewSel = set.size ? set : null; }
+            drawPhasorView();
+        });
+        row.appendChild(pick);
         const body = document.createElement('div'); body.className = 'pv-body';
         cards.forEach(card => {
             const el = document.createElement('div'); el.className = 'pv-card';
@@ -3803,7 +3814,6 @@
             });
             attachCursorEvents(card.tlc, chart); charts.push(chart); card.chart = chart;
         });
-        sel.addEventListener('change', () => { phasorViewSel = sel.value; drawPhasorView(); });
     }
     function phasorCardHidden(card) { const r = document.getElementById(card.rowId); return !r || r.style.display === 'none'; }
     function phasorColors(card) {
@@ -3815,7 +3825,7 @@
         let anyVisible = false;
         const txt = getTextColor(), grid = getGridColor(), dpr = window.devicePixelRatio || 1;
         phasorCards.forEach(card => {
-            const visible = phasorViewSel === 'all' ? !phasorCardHidden(card) : card.title === phasorViewSel;
+            const visible = !phasorViewSel ? !phasorCardHidden(card) : phasorViewSel.has(card.title);
             card.el.style.display = visible ? '' : 'none'; if (!visible) return; anyVisible = true;
             const cols = phasorColors(card);
             const names = card.indices.map(i => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim());
@@ -3849,7 +3859,8 @@
                 card.legend[k].innerHTML = lines.join('<br>') || '--';
             });
         });
-        row.style.display = anyVisible || phasorViewSel !== 'all' ? 'flex' : 'none';
+        row.style.display = anyVisible || phasorViewSel ? 'flex' : 'none';
+        row.querySelectorAll('.pv-chip').forEach(b => b.classList.toggle('on', b.dataset.value ? !!phasorViewSel && phasorViewSel.has(b.dataset.value) : !phasorViewSel));
     }
 
     function exportComtrade() {

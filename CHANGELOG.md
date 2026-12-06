@@ -6,7 +6,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 
 ### Added
 - Phasor View: a new section after the analog charts showing the fundamental phasors at C1 and C2, one diagram per row. Each diagram has a C1 circle and a C2 circle side by side, drawn to the same scale with rings at 50% and 100% of its largest phasor, and lists each phasor's magnitude and angle underneath. A three-phase group shows all three phasors in one circle; each single signal has its own. It follows the reference angle, matches the theme and prints.
-- Phasor View: a Show list picks which signal or signal group to display (or all of them).
+- Phasor View: a row of Show buttons picks which signals or signal groups to display. Any number can be switched on at once; All shows every chart.
 - Phasor View: each diagram has its own time line above it, like the analog charts, showing its signals with the C1 and C2 cursors. Cursors are set, dragged and zoomed there exactly as on the analog charts and stay in step with every other chart. Each circle is labelled with its cursor and time (for example C1 · 20.000 ms).
 - Chart order: each analog and group chart has a grip (⠿) at the left of its header. Drag it up or down to put the charts in any order; the page scrolls when the grip is held near the top or bottom. The order is kept after a refresh, a settings change and in a saved configuration, and the Phasor View and print follow it. Phasor View, the digital chart, Signal Timing and Sequence of Events stay in their place below.
 
