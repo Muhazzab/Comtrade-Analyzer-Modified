@@ -207,6 +207,18 @@
         body.print-prep .table-section > div:not(.action-box) { max-height: none !important; overflow: visible !important; }
         
         .print-dig-pages { display: none; }
+        /* Phasor View */
+        .pv-body { display: flex; flex-wrap: wrap; gap: 14px; }
+        .pv-card { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--table-bg); break-inside: avoid; page-break-inside: avoid; }
+        .pv-title { font-weight: bold; font-size: 0.85em; margin-bottom: 4px; color: var(--text-main); }
+        .pv-pair { display: flex; gap: 12px; }
+        .pv-col { display: flex; flex-direction: column; align-items: center; width: 170px; }
+        .pv-lbl { font-size: 0.75em; font-weight: bold; }
+        .pv-lbl.c1 { color: #ec4899; } .pv-lbl.c2 { color: #06b6d4; }
+        .pv-canvas { display: block; }
+        .pv-legend { font-family: monospace, monospace; font-size: 0.7em; line-height: 1.5; color: var(--text-main); align-self: stretch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pv-sw { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
+        @media screen and (max-width: 768px) { .pv-body { justify-content: center; } .pv-card { max-width: 100%; box-sizing: border-box; } .pv-pair { gap: 6px; } .pv-col { width: 150px; } .pv-canvas { width: 150px !important; height: 150px !important; } .pv-legend { font-size: 0.62em; white-space: normal; } }
         @media print {
             @page { size: landscape; margin: 10mm; }
             :root {
@@ -343,6 +355,8 @@
             #row-D .canvas-container canvas { width: 100% !important; height: auto !important; max-height: 175mm !important; object-fit: contain; object-position: left top; }
             /*    With many signals the digital chart is printed as several page-sized pictures instead (see printDigitalPages). */
             body.print-dig-split #row-D .canvas-container { display: none !important; }
+            #row-PhasorView { display: block !important; break-inside: auto !important; page-break-inside: auto !important; }
+            #row-PhasorView[style*="display: none"], body.print-hide-analog #row-PhasorView { display: none !important; }
             .print-dig-pages { display: block !important; }
             .print-dig-page { display: block; width: 100%; height: auto; max-height: 172mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
             .print-dig-page + .print-dig-page { break-before: page; page-break-before: always; }
@@ -1081,6 +1095,7 @@
             chart.update('none');
         });
         printDigitalPages();
+        drawPhasorView();
     });
 
     window.addEventListener('afterprint', () => {
@@ -1109,6 +1124,7 @@
             chart.resize();
             chart.update('none');
         });
+        drawPhasorView();
     });
 
     // Print Modal Execution Logic
@@ -1172,6 +1188,7 @@
             cfgData.analogs[index].hidden = !state;
             if(cfgData.originalAnalogs[index]) cfgData.originalAnalogs[index].hidden = !state;
         }
+        if (idPrefix === 'row-G-' || idPrefix === 'row-A-') drawPhasorView();
     };
 
     window.toggleAllVis = function(type, state) {
@@ -1180,7 +1197,7 @@
     };
 
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
-        document.body.classList.toggle('light-theme');
+        document.body.classList.toggle('light-theme'); setTimeout(drawPhasorView, 0);
         const isLight = document.body.classList.contains('light-theme');
         document.getElementById('themeIconSun').style.display = isLight ? 'none' : 'block';
         document.getElementById('themeIconMoon').style.display = isLight ? 'block' : 'none';
@@ -2478,6 +2495,7 @@
             if (!allDeleted) createGroupedChartRow(g, idx); 
         });
         cfgData.analogs.forEach((ch, idx) => { if (!ch.deleted && !groupedChannels.has(idx)) { const cleanName = ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(); createChartRow(ch, idx, cleanName); } });
+        createPhasorViewRow(groupedChannels);
         
         soeSelectSignal = null;
         if (cfgData.numD > 0) {
@@ -3594,6 +3612,7 @@
             if (unit === 'V' || unit === 'A' || unit === 'VA') return 'm' + unit; if (unit.startsWith('m')) return 'µ' + unit.substring(1); return unit;
         };
 
+        phasorVals = {};
         for (let cIdx = 0; cIdx < cfgData.numA; cIdx++) {
             if (!cfgData.analogs[cIdx] || cfgData.analogs[cIdx].deleted) continue;
             const channel = cfgData.analogs[cIdx]; const scale = channelScales[cIdx] || 1; const baseUnit = channelMetadata[cIdx].unit;
@@ -3605,9 +3624,11 @@
                     let ang1 = (Math.atan2(channel.complexData.i[idx1] / scale, channel.complexData.r[idx1] / scale) * 180 / Math.PI); let ang2 = (Math.atan2(channel.complexData.i[idx2] / scale, channel.complexData.r[idx2] / scale) * 180 / Math.PI);
                     if (!channel.isRatio) { ang1 -= refPhase1; ang2 -= refPhase2; }
                     while (ang1 > 180) ang1 -= 360; while (ang1 <= -180) ang1 += 360; while (ang2 > 180) ang2 -= 360; while (ang2 <= -180) ang2 += 360;
+                    if (Math.abs(ang1) < 0.005) ang1 = 0; if (Math.abs(ang2) < 0.005) ang2 = 0;
                     document.getElementById(`c1-magC-${cIdx}`).textContent = mag1.toFixed(3) + suffix; document.getElementById(`c2-magC-${cIdx}`).textContent = mag2.toFixed(3) + suffix; document.getElementById(`c1-angC-${cIdx}`).textContent = ang1.toFixed(2) + '°'; document.getElementById(`c2-angC-${cIdx}`).textContent = ang2.toFixed(2) + '°'; document.getElementById(`c1-realC-${cIdx}`).textContent = r1.toFixed(3) + suffix; document.getElementById(`c2-realC-${cIdx}`).textContent = r2.toFixed(3) + suffix; document.getElementById(`c1-imagC-${cIdx}`).textContent = i1.toFixed(3) + suffix; document.getElementById(`c2-imagC-${cIdx}`).textContent = i2.toFixed(3) + suffix;
                     // C1 − C2: the phasors are subtracted as vectors (each in its own cursor's reference frame, as shown in the
                     // Angle row), the Real and Imag rows as the numbers shown
+                    phasorVals[cIdx] = { m1: mag1, a1: ang1, m2: mag2, a2: ang2, unit: suffix ? suffix.trim() : baseUnit };
                     const dv = phasorDiff(mag1, ang1, mag2, ang2); setDiff(cIdx, 'magC', dv.mag.toFixed(3) + suffix); setDiff(cIdx, 'angC', dv.mag > 0 ? dv.ang.toFixed(2) + '°' : '--');
                     setDiff(cIdx, 'realC', (r1 - r2).toFixed(3) + suffix); setDiff(cIdx, 'imagC', (i1 - i2).toFixed(3) + suffix);
                 }
@@ -3619,14 +3640,18 @@
                     let p1 = m1.phaRaw; let p2 = m2.phaRaw;
                     if (!channel.isRatio) { p1 -= refPhase1; p2 -= refPhase2; }
                     while (p1 > 180) p1 -= 360; while (p1 <= -180) p1 += 360; while (p2 > 180) p2 -= 360; while (p2 <= -180) p2 += 360;
+                    if (Math.abs(p1) < 0.005) p1 = 0; if (Math.abs(p2) < 0.005) p2 = 0; // no "-0.00°"
                     document.getElementById(`c1-inst-${cIdx}`).textContent = inst1.toFixed(3) + suffix; document.getElementById(`c2-inst-${cIdx}`).textContent = inst2.toFixed(3) + suffix; document.getElementById(`c1-rms-${cIdx}`).textContent = rms1.toFixed(3) + suffix; document.getElementById(`c2-rms-${cIdx}`).textContent = rms2.toFixed(3) + suffix; document.getElementById(`c1-mag-${cIdx}`).textContent = fMag1.toFixed(3) + suffix; document.getElementById(`c2-mag-${cIdx}`).textContent = fMag2.toFixed(3) + suffix; document.getElementById(`c1-pha-${cIdx}`).textContent = p1.toFixed(2) + '°'; document.getElementById(`c2-pha-${cIdx}`).textContent = p2.toFixed(2) + '°';
                     // C1 − C2: instantaneous and RMS values are subtracted as numbers; the fundamental phasors
                     // (Fund Mag at Phase Ang) are subtracted as vectors, giving the magnitude and angle of the difference
                     setDiff(cIdx, 'inst', (inst1 - inst2).toFixed(3) + suffix); setDiff(cIdx, 'rms', (rms1 - rms2).toFixed(3) + suffix);
+                    phasorVals[cIdx] = { m1: fMag1, a1: p1, m2: fMag2, a2: p2, unit: suffix ? suffix.trim() : baseUnit };
                     const dv = phasorDiff(fMag1, p1, fMag2, p2); setDiff(cIdx, 'mag', dv.mag.toFixed(3) + suffix); setDiff(cIdx, 'pha', dv.mag > 0 ? dv.ang.toFixed(2) + '°' : '--');
                 }
             }
         }
+
+        drawPhasorView();
 
         // Update SOE Table Cursor Values
         if (cfgData.numD > 0 && digitalVisible && cursor1 !== null && cursor2 !== null && idx1 >= 0 && idx2 >= 0) {
@@ -3643,6 +3668,92 @@
                 el.style.fontWeight = (ch === window.clickedDigitalSignalIndex) ? 'bold' : 'normal';
             });
         }
+    }
+
+    // ---- Phasor View: the fundamental phasors at C1 and C2, as in the value tables (Fund Mag at Phase Ang, after the
+    // reference angle). One card per analog chart: a three-phase group shows its phasors together in one circle, a
+    // single signal has its own. Each card has a C1 circle and a C2 circle side by side, drawn to the same scale.
+    let phasorVals = {}, phasorCards = [];
+    const PV_SIZE = 170;
+    function createPhasorViewRow(groupedChannels) {
+        phasorCards = [];
+        const cards = [];
+        customGroups.forEach((g, gIdx) => {
+            const idx = g.indices.filter(i => cfgData.analogs[i] && !cfgData.analogs[i].deleted);
+            if (idx.length) cards.push({ rowId: `row-G-${gIdx}`, title: g.name, indices: idx });
+        });
+        cfgData.analogs.forEach((ch, idx) => {
+            if (ch.deleted || groupedChannels.has(idx)) return;
+            cards.push({ rowId: `row-A-${idx}`, title: ch.name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim(), indices: [idx] });
+        });
+        if (!cards.length) return;
+        const row = document.createElement('div'); row.className = 'chart-row print-new-page'; row.id = 'row-PhasorView'; row.style.flexDirection = 'column';
+        const header = document.createElement('div'); header.className = 'chart-header';
+        header.innerHTML = `<h3 style="margin:0; color:var(--primary-color);">Phasor View</h3>`;
+        row.appendChild(header);
+        const body = document.createElement('div'); body.className = 'pv-body';
+        cards.forEach(card => {
+            const el = document.createElement('div'); el.className = 'pv-card';
+            const title = document.createElement('div'); title.className = 'pv-title'; title.textContent = card.title; el.appendChild(title);
+            const pair = document.createElement('div'); pair.className = 'pv-pair';
+            card.cv = []; card.legend = [];
+            [1, 2].forEach(n => {
+                const col = document.createElement('div'); col.className = 'pv-col';
+                const lbl = document.createElement('div'); lbl.className = n === 1 ? 'pv-lbl c1' : 'pv-lbl c2'; col.appendChild(lbl);
+                const cv = document.createElement('canvas'); cv.className = 'pv-canvas'; col.appendChild(cv);
+                const lg = document.createElement('div'); lg.className = 'pv-legend'; col.appendChild(lg);
+                pair.appendChild(col); card.cv.push({ cv, lbl }); card.legend.push(lg);
+            });
+            el.appendChild(pair); body.appendChild(el); card.el = el; phasorCards.push(card);
+        });
+        row.appendChild(body);
+        document.getElementById('workspaceContainer').appendChild(row);
+    }
+    function phasorColors(card) {
+        const rowEl = document.getElementById(card.rowId); const ch = rowEl && Chart.getChart(rowEl.querySelector('canvas'));
+        return card.indices.map((cIdx, i) => (ch && ch.data.datasets[i] && ch.data.datasets[i].borderColor) || defaultColors[i % defaultColors.length]);
+    }
+    function drawPhasorView() {
+        const row = document.getElementById('row-PhasorView'); if (!row || !phasorCards.length) return;
+        let anyVisible = false;
+        const txt = getTextColor(), grid = getGridColor(), dpr = window.devicePixelRatio || 1;
+        phasorCards.forEach(card => {
+            const rowEl = document.getElementById(card.rowId);
+            const visible = !!rowEl && rowEl.style.display !== 'none';
+            card.el.style.display = visible ? '' : 'none'; if (!visible) return; anyVisible = true;
+            const cols = phasorColors(card);
+            const names = card.indices.map(i => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim());
+            const vals = card.indices.map(i => phasorVals[i]);
+            let maxM = 0; vals.forEach(v => { if (v) maxM = Math.max(maxM, v.m1, v.m2); });
+            [1, 2].forEach((n, k) => {
+                const { cv, lbl } = card.cv[k]; const t = n === 1 ? cursor1 : cursor2;
+                lbl.textContent = `C${n}` + (t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : '');
+                cv.width = PV_SIZE * dpr; cv.height = PV_SIZE * dpr; cv.style.width = PV_SIZE + 'px'; cv.style.height = PV_SIZE + 'px';
+                const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, PV_SIZE, PV_SIZE);
+                const cx = PV_SIZE / 2, cy = PV_SIZE / 2, R = PV_SIZE / 2 - 22;
+                // rings at 50% and 100% of the largest magnitude in this card, axes every 30°
+                c.strokeStyle = grid; c.lineWidth = 1;
+                [0.5, 1].forEach(f => { c.beginPath(); c.arc(cx, cy, R * f, 0, 2 * Math.PI); c.stroke(); });
+                for (let a = 0; a < 180; a += 30) { const r = a * Math.PI / 180; c.beginPath(); c.moveTo(cx - R * Math.cos(r), cy + R * Math.sin(r)); c.lineTo(cx + R * Math.cos(r), cy - R * Math.sin(r)); c.stroke(); }
+                c.fillStyle = txt; c.font = '9px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText('0°', cx + R + 9, cy); c.fillText('90°', cx, cy - R - 8); c.fillText('180°', cx - R - 11, cy); c.fillText('-90°', cx, cy + R + 8);
+                const lines = [];
+                vals.forEach((v, i) => {
+                    if (!v) return;
+                    const m = n === 1 ? v.m1 : v.m2, a = (n === 1 ? v.a1 : v.a2) * Math.PI / 180;
+                    const deg = n === 1 ? v.a1 : v.a2, angTxt = m > 5e-7 ? (Math.abs(deg) < 0.05 ? 0 : deg).toFixed(1) + '°' : '--'; // no angle for a zero phasor
+                    lines.push(`<span class="pv-sw" style="background:${cols[i]}"></span>${escapeHtml(names[i])} ${m.toFixed(3)} ${escapeHtml(v.unit)} ∠${angTxt}`);
+                    if (!(maxM > 0) || !(m > 0)) return;
+                    const L = R * m / maxM, x = cx + L * Math.cos(a), y = cy - L * Math.sin(a);
+                    c.strokeStyle = cols[i]; c.fillStyle = cols[i]; c.lineWidth = 2.2;
+                    c.beginPath(); c.moveTo(cx, cy); c.lineTo(x, y); c.stroke();
+                    const h = Math.min(9, L * 0.35); // arrow head
+                    c.beginPath(); c.moveTo(x, y); c.lineTo(x - h * Math.cos(a - 0.4), y + h * Math.sin(a - 0.4)); c.lineTo(x - h * Math.cos(a + 0.4), y + h * Math.sin(a + 0.4)); c.closePath(); c.fill();
+                });
+                card.legend[k].innerHTML = lines.join('<br>') || '--';
+            });
+        });
+        row.style.display = anyVisible ? 'flex' : 'none';
     }
 
     function exportComtrade() {

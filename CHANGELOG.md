@@ -5,11 +5,13 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ## [1.10.3] - 2026-12-04
 
 ### Added
+- Phasor View: a new section after the analog charts showing the fundamental phasors at C1 and C2 in two circles side by side, one card per chart. A three-phase group shows all three phasors in one circle; each single signal has its own. Both circles of a card use the same scale, with rings at 50% and 100% of its largest phasor, and list each phasor's magnitude and angle underneath. It follows the reference angle, hides with its chart, matches the theme and prints.
 - Value tables beside analog charts: a C1−C2 column. Instantaneous and RMS values are subtracted as numbers. The fundamental phasors are subtracted as vectors, so Fund Mag and Phase Ang show the size and angle of the difference phasor (for example 1.2 kA∠−118.65° − 12 kA∠−118.65° = 10.8 kA∠61.35°). For calculated (complex) channels, Mag and Angle are the vector difference and Real and Imag the differences of the parts. The angle shows -- when the difference is zero.
 - Analog and digital charts: a permanent black dashed vertical line (light grey on the dark theme, so it stays visible) marks the trigger time (relative time 0). It stays in place on every chart, under the C1 and C2 cursors.
 - Desktop: resting the mouse on the trigger line shows the absolute trigger time (date and time from the record) at the bottom of the line.
 
 ### Changed
+- Reference angle: when an analog channel is chosen, every angle at both cursors is now measured from that channel's angle at C1. The reference channel shows 0° at C1, and at C2 it shows how far it has turned since C1. (Before, C2 angles were measured from the reference channel at C2.) Angles no longer show as -0.00°.
 - Export COMTRADE: the exported files take the name of the loaded record (for example FAULT01.cfg and FAULT01.dat, or FAULT01.cff) instead of export.cfg / export.dat.
 - Value tables: column widths rebalanced for four columns (Parameter a little narrower, the value columns equal).
 - Print: the Digital Event Chart is no longer squeezed onto one page. Each page is filled with as many signals as fit (about 31), and only the rest go on to the next page, so a chart of up to about 31 signals prints on one page. Every page has its own time axis, cursors and trigger line, with names beside the middle of their traces. The pages are drawn as canvases, ready at once, so they are in place when the browser prints.
