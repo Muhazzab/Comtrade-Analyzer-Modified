@@ -2,6 +2,18 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.15.0] - 2026-12-06
+
+### Added
+- Impedance Analysis: C1 and C2 buttons in the header choose which cursor points are marked on the R-X plots and listed in the tables. C1 is on by default; C2 alone or both can be chosen, and the last one on cannot be switched off.
+- Impedance Analysis: an Import RIO button reads an OMICRON RIO file and draws its active distance zones on the R-X plots, phase-ground zones (FAULTLOOP LN) on the Phase-Ground plot, phase-phase zones (LL) on the Phase-Phase plot and the rest on both. Zone shapes from LINE, LINEP, ARC, ARCP, CIRCLE, MHO and LENS elements are drawn; trip zones solid, other zones dashed. The file name button removes the zones. The zones are kept after a refresh.
+- Impedance Analysis: each diagram has a drag handle at its bottom to make it taller or shorter, and a Table button to show or hide its table (shown by default). Both are kept after a refresh.
+
+### Changed
+- Impedance Analysis: the time lines inside the cards are removed; the locus follows the time range shown on the analog charts.
+- Impedance Analysis: the R-X plot uses the full width of the card, with the same ohms per pixel on both axes, and fits to the cursor points, the zones and the origin. Load in the resistive region is no longer squeezed.
+- Impedance Analysis: the table lists C1 and C2 one under the other (a block of three loops per cursor) instead of side by side, and units are shown as Ω without pri/sec.
+
 ## [1.14.0] - 2026-12-06
 
 ### Added

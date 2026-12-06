@@ -223,14 +223,21 @@
         .section-toggle { background: transparent; color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; padding: 4px 14px; font-size: 0.85em; }
         .section-toggle:hover { border-color: var(--primary-color); color: var(--primary-color); }
         .analysis-section.section-collapsed > :not(.chart-header) { display: none !important; }
-        .zv-wrap { align-items: flex-start; }
         .section-tools label.pv-pick { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 4px; white-space: nowrap; margin: 0; }
-        .zv-plot { position: relative; flex: 0 0 auto; width: 420px; height: 400px; }
+        .zv-plot { position: relative; width: 100%; height: 420px; margin-top: 4px; }
+        .zv-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .zv-tbtn { font-size: 0.85em; } .pv-chip.zv-tbtn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .zv-plot .zv-resizer { bottom: -6px; } .pv-card:hover .zv-resizer { background-color: rgba(14, 165, 233, 0.1); } .zv-resizer { touch-action: none; }
+        .zv-table-wrap { margin-top: 12px; overflow-x: auto; }
+        .stats-table.zv-table { width: auto; table-layout: auto; font-size: 0.8em; margin: 0; }
+        .stats-table.zv-table th, .stats-table.zv-table td { padding: 3px 12px; font-family: monospace, monospace; text-align: right; width: auto; }
+        .stats-table.zv-table th { text-align: center; font-family: inherit; background: var(--table-th); color: var(--text-main); }
+        .stats-table.zv-table td:first-child { text-align: left; font-family: inherit; font-weight: bold; }
+        .stats-table.zv-table tr.zv-cur-row td { text-align: left; font-family: inherit; background: var(--table-th); }
+        .zv-rio-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .zv-fit { position: absolute; right: 4px; bottom: 44px; font-size: 0.75em; padding: 2px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--table-bg); color: var(--text-main); cursor: pointer; opacity: 0.85; }
-        .zv-table-wrap { max-width: none; flex: 1 1 auto; overflow-x: auto; }
         .zv-note { font-size: 0.72em; color: var(--text-muted); margin-top: 4px; }
         .zv-k0 input { width: 56px !important; min-width: 0 !important; font-size: 0.95em; background: var(--table-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 4px; }
-        @media screen and (max-width: 768px) { .zv-plot { width: 100%; height: 330px; } }
         .hv-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
         .hv-thd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 0.8em; color: var(--text-main); font-family: monospace, monospace; }
         .hv-thd-lbl { font-family: inherit; font-weight: bold; color: var(--text-muted); }
@@ -405,7 +412,8 @@
             body.print-dig-split #row-D .canvas-container { display: none !important; }
             .analysis-section { display: block !important; break-inside: auto !important; page-break-inside: auto !important; }
             .analysis-section[style*="display: none"], body.print-hide-analog .analysis-section, .analysis-section.section-collapsed { display: none !important; }
-            .section-tools, .zv-fit { display: none !important; }
+            .section-tools, .zv-fit, .zv-tbtn { display: none !important; }
+            .zv-table-wrap[style*="display: none"] { display: none !important; }
             .hv-table-wrap { max-height: none !important; overflow: visible !important; }
             .hv-wrap:not(.zv-wrap) > .hv-table-wrap { display: block !important; position: static !important; box-shadow: none !important; max-height: none !important; flex: 0 0 auto !important; max-width: 55% !important; } .hv-wrap:not(.zv-wrap) > .hv-bars { flex: 1 1 0 !important; min-width: 0 !important; } .hv-tbtn { display: none !important; }
             .stats-table.hv-table { font-size: 6.5pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
@@ -2007,7 +2015,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2038,6 +2046,8 @@
         const sec = state.sections || {}; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
         const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
+        zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
+        zvState.heights = sec.zvHeights && typeof sec.zvHeights === 'object' ? sec.zvHeights : {}; zvState.tables = sec.zvTables && typeof sec.zvTables === 'object' ? sec.zvTables : {}; zvState.rio = sec.zvRio && Array.isArray(sec.zvRio.zones) ? sec.zvRio : null;
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
     }
@@ -3825,8 +3835,10 @@
         cards.forEach(card => {
             const el = document.createElement('div'); el.className = 'pv-card';
             const t = document.createElement('div'); t.className = 'pv-title'; t.textContent = card.title; el.appendChild(t);
-            const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = '140px';
-            const tlc = document.createElement('canvas'); tl.appendChild(tlc); el.appendChild(tl); addResizer(tl); card.tlc = tlc;
+            if (!state.noTimeline) {
+                const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = '140px';
+                const tlc = document.createElement('canvas'); tl.appendChild(tlc); el.appendChild(tl); addResizer(tl); card.tlc = tlc;
+            }
             buildBody(card, el); body.appendChild(el); card.el = el; state.cards.push(card);
         });
         row.appendChild(body);
@@ -3836,7 +3848,7 @@
             tog.textContent = state.collapsed ? 'Show' : 'Hide'; tog.title = state.collapsed ? `Show the ${title}` : `Hide the ${title} (it is then not printed either)`;
         };
         applyCollapsed();
-        state.cards.forEach(card => makeCardTimeline(card));
+        state.cards.forEach(card => { if (card.tlc) makeCardTimeline(card); });
         return row;
     }
     function makeCardTimeline(card) {
@@ -4062,10 +4074,13 @@
     // ---- Impedance Analysis: loop impedances on the R-X plane from the fundamental phasors (same FFT window,
     // methodology and frequency source as the value tables). Phase-phase loops: Z = (Va - Vb) / (Ia - Ib).
     // Phase-ground loops: Z = Va / (Ia + k0 * IN), IN = Ia + Ib + Ic (residual), k0 = (Z0 - Z1) / (3 Z1), default 0.
-    // Each card draws the locus of its three loops over the time range shown on its time line, marks C1 and C2,
-    // and lists Z, angle, R and X at both cursors. Ohms are primary or secondary, following the P/S switch.
-    const zvState = { id: 'row-ImpedanceView', sel: null, collapsed: false, cards: [], v: null, i: null, k0m: 0, k0a: 0, cache: null };
+    // Each card draws the locus of its three loops over the time range shown on the analog charts, marks C1 and/or C2
+    // (header buttons), can show relay zones imported from a RIO file, and lists Z, angle, R and X per cursor.
+    // Ohms follow the P/S switch (primary or secondary).
+    const zvState = { id: 'row-ImpedanceView', sel: null, collapsed: false, cards: [], v: null, i: null, k0m: 0, k0a: 0, cache: null,
+        noTimeline: true, show: [true, false], heights: {}, tables: {}, rio: null };
     const ZV_LOOPS = { PP: [['AB', 0, 1], ['BC', 1, 2], ['CA', 2, 0]], PG: [['AG', 0], ['BG', 1], ['CG', 2]] };
+    const ZV_ZONE_COLORS = ['#10b981', '#a855f7', '#f97316', '#14b8a6', '#e11d48', '#84cc16', '#6366f1', '#d946ef'];
     function zvBaseUnit(cIdx) { return ((cfgData.analogs[cIdx] && cfgData.analogs[cIdx].units) || '').trim(); }
     function zvKind(g) {
         const u = zvBaseUnit(g.indices[0]);
@@ -4081,6 +4096,7 @@
         });
         return out;
     }
+    const zvDefaultHeight = () => isPhoneLayout() ? 320 : 420;
     function createImpedanceViewRow() {
         zvState.cards = []; zvState.cache = null;
         const gs = zvGroups(); if (!gs.V.length || !gs.A.length) return;
@@ -4089,12 +4105,26 @@
         const base = { rowId: `row-G-${cur.gi}`, indices: cur.g.indices.slice(), vIdx: v.g.indices.slice(), vRowId: `row-G-${v.gi}`, key: '' };
         const cards = [Object.assign({ title: 'Phase-Phase', loop: 'PP' }, base), Object.assign({ title: 'Phase-Ground', loop: 'PG' }, base)];
         createAnalysisSection(zvState, 'Impedance Analysis', cards, (card, el) => {
-            const wrap = document.createElement('div'); wrap.className = 'hv-wrap zv-wrap';
-            const pc = document.createElement('div'); pc.className = 'zv-plot'; const cv = document.createElement('canvas'); pc.appendChild(cv);
-            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.textContent = 'Fit'; fit.title = 'Fit the R-X plot to the C1 and C2 points (wheel or pinch to zoom, drag to pan)';
+            // Table button at the right of the card title
+            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip zv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show or hide the impedance table';
+            const t = el.querySelector('.pv-title'); t.classList.add('zv-title'); t.appendChild(tb);
+            const pc = document.createElement('div'); pc.className = 'zv-plot'; pc.style.height = (zvState.heights[card.title] || zvDefaultHeight()) + 'px';
+            const cv = document.createElement('canvas'); pc.appendChild(cv);
+            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.textContent = 'Fit'; fit.title = 'Fit the R-X plot to the points and zones (wheel or pinch to zoom, drag to pan)';
             fit.addEventListener('click', () => { card.rxUser = false; drawImpedanceView(); }); pc.appendChild(fit);
-            const tw = document.createElement('div'); tw.className = 'hv-table-wrap zv-table-wrap';
-            wrap.appendChild(pc); wrap.appendChild(tw); el.appendChild(wrap); card.rxCanvas = cv; card.tableWrap = tw;
+            // drag handle at the bottom: this diagram's height
+            const rz = document.createElement('div'); rz.className = 'resizer zv-resizer'; rz.title = 'Drag to make this diagram taller or shorter'; pc.appendChild(rz);
+            rz.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); const y0 = e.clientY, h0 = pc.getBoundingClientRect().height; document.body.style.cursor = 'ns-resize';
+                const move = (ev) => { pc.style.height = Math.round(Math.min(1200, Math.max(200, h0 + ev.clientY - y0))) + 'px'; if (card.rx) card.rx.resize(); drawImpedanceView(); };
+                const up = () => { document.body.style.cursor = ''; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); zvState.heights[card.title] = Math.round(pc.getBoundingClientRect().height); saveViewState(); };
+                window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+            });
+            const tw = document.createElement('div'); tw.className = 'zv-table-wrap';
+            el.appendChild(pc); el.appendChild(tw); card.rxCanvas = cv; card.tableWrap = tw; card.plotEl = pc;
+            const applyTable = () => { const on = zvState.tables[card.title] !== false; tw.style.display = on ? '' : 'none'; tb.classList.toggle('on', on); };
+            tb.addEventListener('click', () => { zvState.tables[card.title] = zvState.tables[card.title] === false; applyTable(); saveViewState(); });
+            applyTable();
         }, drawImpedanceView, (tools) => {
             const mk = (label, opts, val, on) => {
                 const lab = document.createElement('label'); lab.className = 'pv-pick hv-cyc'; lab.innerHTML = `<span>${label}</span>`;
@@ -4111,6 +4141,35 @@
             lab.appendChild(num(zvState.k0a, '1', x => { zvState.k0a = x; }));
             const deg = document.createElement('span'); deg.textContent = '°'; lab.appendChild(deg);
             tools.appendChild(lab);
+            // RIO import: relay zones drawn on the R-X plots
+            const rio = document.createElement('div'); rio.className = 'pv-pick hv-cur zv-rio';
+            const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.rio,.RIO,.txt'; fi.style.display = 'none';
+            const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'pv-chip'; rb.textContent = 'Import RIO'; rb.title = 'Import an OMICRON RIO file to show the relay zones on the R-X plots';
+            rb.addEventListener('click', () => fi.click());
+            fi.addEventListener('change', () => {
+                const f = fi.files && fi.files[0]; if (!f) return; const rd = new FileReader();
+                rd.onload = () => {
+                    const zones = parseRioZones(String(rd.result));
+                    if (!zones.length) { alert('No distance zones with a shape were found in this RIO file.'); return; }
+                    zvState.rio = { name: f.name, zones }; rebuildImpedanceView(); saveViewState();
+                };
+                rd.readAsText(f); fi.value = '';
+            });
+            rio.appendChild(fi); rio.appendChild(rb);
+            if (zvState.rio) {
+                const x = document.createElement('button'); x.type = 'button'; x.className = 'pv-chip on zv-rio-name'; x.textContent = `${zvState.rio.name} ✕`; x.title = 'Remove the RIO zones';
+                x.addEventListener('click', () => { zvState.rio = null; rebuildImpedanceView(); saveViewState(); }); rio.appendChild(x);
+            }
+            tools.appendChild(rio);
+            // C1 / C2 buttons: which cursors are marked and listed; the last one on cannot be switched off
+            const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur';
+            const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', zvState.show[k]));
+            ['C1', 'C2'].forEach((t, k) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t;
+                b.addEventListener('click', () => { const nx = zvState.show.slice(); nx[k] = !nx[k]; if (!nx[0] && !nx[1]) return; zvState.show = nx; paint(); drawImpedanceView(); saveViewState(); });
+                cb.appendChild(b);
+            });
+            paint(); tools.appendChild(cb);
         });
     }
     function rebuildImpedanceView() {
@@ -4120,6 +4179,68 @@
         createImpedanceViewRow();
         const row = document.getElementById(zvState.id); if (row && next && next.parentNode) next.parentNode.insertBefore(row, next);
         drawImpedanceView();
+    }
+    // ---- RIO (OMICRON relay interface) zones: BEGIN ZONE ... LABEL, FAULTLOOP (LN / LL / ALL), TYPE, ACTIVE and a
+    // BEGIN SHAPE block of elements. Supported elements: LINE R,X,angle  LINEP Z,phi,angle (a polygon side through a
+    // point at an angle; corners are where neighbouring sides meet), ARC R,X,radius,start,end[,CW]  ARCP Z,phi,radius,
+    // start,end[,CW]  CIRCLE R,X,radius  MHO angle,reach[,offset]  LENS angle,reach,offset,width-ratio.
+    function parseRioZones(text) {
+        const zones = []; let cur = null, inShape = false;
+        const NUM = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g, SHAPES = /^(LINE|LINEP|ARC|ARCP|CIRCLE|MHO|LENS)$/;
+        text.split(/\r?\n/).forEach(raw => {
+            const line = raw.trim(); if (!line) return; const up = line.toUpperCase(); const kw = up.split(/[\s,]+/)[0];
+            if (/^BEGIN\s+ZONE\b/.test(up)) { cur = { label: '', loop: 'ALL', type: 'TRIP', active: true, elems: [] }; inShape = false; return; }
+            if (!cur) return;
+            if (/^END\s+ZONE\b/.test(up)) { const pts = rioShapePoints(cur.elems); if (cur.active && pts.length > 2) zones.push({ label: cur.label || `Zone ${zones.length + 1}`, loop: cur.loop, type: cur.type, pts }); cur = null; return; }
+            if (/^BEGIN\s+SHAPE\b/.test(up)) { inShape = true; return; } if (/^END\s+SHAPE\b/.test(up)) { inShape = false; return; }
+            if (SHAPES.test(kw)) { const rest = line.slice(kw.length); cur.elems.push({ kw, n: (rest.match(NUM) || []).map(Number), cw: /\bCW\b/i.test(rest) }); return; }
+            if (inShape) return;
+            if (kw === 'LABEL') cur.label = (line.match(/"([^"]*)"/) || [, line.slice(5).trim()])[1];
+            else if (kw === 'FAULTLOOP') { const l = up.slice(9).trim(); cur.loop = /^(LN|L-N|LE|L-E|PE|P-E)/.test(l) ? 'LN' : /^(LL|L-L|PP|P-P)/.test(l) && !/LLL/.test(l) ? 'LL' : 'ALL'; }
+            else if (kw === 'TYPE') cur.type = up.slice(4).trim();
+            else if (kw === 'ACTIVE') cur.active = !/\bNO\b|\bFALSE\b|\b0\b/.test(up.slice(6));
+        });
+        return zones;
+    }
+    function rioShapePoints(elems) {
+        const rad = Math.PI / 180, pol = (m, a) => [m * Math.cos(a * rad), m * Math.sin(a * rad)];
+        const circle = (cx, cy, r, n = 120) => { const p = []; for (let k = 0; k <= n; k++) { const a = 2 * Math.PI * k / n; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return p; };
+        // closed shapes given by one element
+        if (elems.length === 1 || elems.every(e => /^(CIRCLE|MHO|LENS)$/.test(e.kw))) {
+            const e = elems[0]; if (!e) return []; const n = e.n;
+            if (e.kw === 'CIRCLE' && n.length >= 3) return circle(n[0], n[1], Math.abs(n[2]));
+            if (e.kw === 'MHO' && n.length >= 2) { const off = n[2] || 0, d = n[1] + off, c = pol((n[1] - off) / 2, n[0]); return circle(c[0], c[1], Math.abs(d) / 2); }
+            if (e.kw === 'LENS' && n.length >= 2) {
+                const off = n[2] || 0, a = (n[1] + off) / 2, b = a * (n[3] > 0 ? n[3] : 0.5), c = pol((n[1] - off) / 2, n[0]), t = n[0] * rad, p = [];
+                for (let k = 0; k <= 120; k++) { const s = 2 * Math.PI * k / 120, x = a * Math.cos(s), y = b * Math.sin(s); p.push([c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)]); }
+                return p;
+            }
+        }
+        // a chain of sides (lines through a point at an angle) and arcs, closed back to the first element
+        const items = elems.map(e => {
+            const n = e.n;
+            if ((e.kw === 'LINE' || e.kw === 'LINEP') && n.length >= 3) { const p = e.kw === 'LINE' ? [n[0], n[1]] : pol(n[0], n[1]); return { line: true, p, d: [Math.cos(n[2] * rad), Math.sin(n[2] * rad)] }; }
+            if ((e.kw === 'ARC' || e.kw === 'ARCP') && n.length >= 5) {
+                const c = e.kw === 'ARC' ? [n[0], n[1]] : pol(n[0], n[1]), r = Math.abs(n[2]); let a0 = n[3], a1 = n[4];
+                if (e.cw) { while (a1 > a0) a1 -= 360; } else { while (a1 < a0) a1 += 360; }
+                const pts = []; const steps = Math.max(8, Math.ceil(Math.abs(a1 - a0) / 3)); for (let k = 0; k <= steps; k++) pts.push(pol(r, a0 + (a1 - a0) * k / steps).map((v, j) => v + c[j]));
+                return { arc: true, pts };
+            }
+            return null;
+        }).filter(Boolean);
+        if (items.length < 2) return [];
+        const meet = (A, B) => { const den = A.d[0] * B.d[1] - A.d[1] * B.d[0]; if (Math.abs(den) < 1e-12) return null; const t = ((B.p[0] - A.p[0]) * B.d[1] - (B.p[1] - A.p[1]) * B.d[0]) / den; return [A.p[0] + t * A.d[0], A.p[1] + t * A.d[1]]; };
+        const proj = (L, q) => { const t = (q[0] - L.p[0]) * L.d[0] + (q[1] - L.p[1]) * L.d[1]; return [L.p[0] + t * L.d[0], L.p[1] + t * L.d[1]]; };
+        const out = [], N = items.length;
+        items.forEach((it, k) => {
+            const nx = items[(k + 1) % N], pv = items[(k - 1 + N) % N];
+            if (it.arc) { out.push(...it.pts); return; }
+            if (pv.arc) out.push(proj(it, pv.pts[pv.pts.length - 1]));   // a side after an arc starts where the arc ends
+            if (nx.line) { const q = meet(it, nx); if (q) out.push(q); }  // corner with the next side
+            else out.push(proj(it, nx.pts[0]));                          // or runs to where the next arc starts
+        });
+        if (out.length > 2) out.push(out[0]);
+        return out;
     }
     // fundamental phasors of the selected voltages and currents for every sample, kept until a setting changes
     function zvPhasors(card) {
@@ -4149,18 +4270,22 @@
         return isFinite(R) && isFinite(X) ? [R, X] : null;
     }
     function zvFmt(v) { if (!isFinite(v)) return '--'; const a = Math.abs(v); return a >= 100 ? v.toFixed(2) : a >= 1 ? v.toFixed(3) : v.toFixed(4); }
+    // time range shown on the analog charts (the locus is drawn over it)
+    function zvTimeRange() {
+        const c = charts.find(ch => ch && ch.scales && ch.scales.x && ch.canvas && ch.canvas.closest('.chart-row:not(.analysis-section)'));
+        if (c) return [c.scales.x.min, c.scales.x.max];
+        return savedZoom ? [savedZoom.min, savedZoom.max] : [timeData[0], timeData[timeData.length - 1]];
+    }
     function drawImpedanceView() {
         const vis = sectionVisibleCards(zvState); if (!vis.length) return;
-        const idx1 = cursor1 !== null ? getIndexForTime(cursor1) : -1, idx2 = cursor2 !== null ? getIndexForTime(cursor2) : -1;
-        const txt = getTextColor(), grid = getGridColor(), C1C = '#ec4899', C2C = '#06b6d4';
-        const ohm = document.querySelector('input[name="scalingMode"]:checked').value === 'S' ? 'Ω sec' : 'Ω pri';
+        const idx = [cursor1 !== null ? getIndexForTime(cursor1) : -1, cursor2 !== null ? getIndexForTime(cursor2) : -1], tms = [cursor1, cursor2];
+        const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = zvState.show;
+        const [t0, t1] = zvTimeRange();
         vis.forEach(card => {
             const P = zvPhasors(card), loops = ZV_LOOPS[card.loop];
             const cols = phasorColors({ rowId: card.vRowId, indices: card.vIdx });
-            // locus over the time range shown on the card's time line
-            const n = timeData.length; let lo = 0, hi = n - 1;
-            if (card.chart && card.chart.scales.x) { lo = Math.max(0, getIndexForTime(card.chart.scales.x.min)); hi = Math.min(n - 1, getIndexForTime(card.chart.scales.x.max)); }
-            // leave out the first window at the record start (and the last half window when centred), where the phasor window is not yet full
+            // locus over the time range shown, leaving out the first window at the record start (and the last half window when centred)
+            const n = timeData.length; let lo = Math.max(0, getIndexForTime(t0)), hi = Math.min(n - 1, getIndexForTime(t1));
             const nWin = Math.round(cfgData.sampleRate / cfgData.nominalFreq * (parseInt(document.getElementById('fftWindowSelect').value) || 1));
             lo = Math.max(lo, globalIsCentered ? Math.ceil(nWin / 2) : nWin - 1); if (globalIsCentered) hi = Math.min(hi, n - 1 - Math.ceil(nWin / 2));
             const step = Math.max(1, Math.ceil((hi - lo + 1) / 1500));
@@ -4168,17 +4293,26 @@
             loops.forEach((lp, j) => {
                 const data = []; for (let k = lo; k <= hi; k += step) { const z = zvLoopZ(P, lp, k); data.push(z ? { x: z[0], y: z[1] } : { x: NaN, y: NaN }); }
                 datasets.push({ label: lp[0], data, showLine: true, borderColor: cols[j], backgroundColor: cols[j], borderWidth: 1.3, pointRadius: 0, spanGaps: false });
-                at.push([idx1 >= 0 ? zvLoopZ(P, lp, idx1) : null, idx2 >= 0 ? zvLoopZ(P, lp, idx2) : null]);
+                at.push(idx.map(i => i >= 0 ? zvLoopZ(P, lp, i) : null));
             });
-            [[0, C1C, 'circle'], [1, C2C, 'rectRot']].forEach(([c, ccol, ps]) => loops.forEach((lp, j) => {
+            // relay zones from the RIO file for this kind of loop
+            const zones = zvState.rio ? zvState.rio.zones.filter(z => z.loop === 'ALL' || z.loop === (card.loop === 'PP' ? 'LL' : 'LN')) : [];
+            zones.forEach((z, k) => {
+                const col = ZV_ZONE_COLORS[k % ZV_ZONE_COLORS.length];
+                datasets.push({ label: z.label, zone: true, data: z.pts.map(p => ({ x: p[0], y: p[1] })), showLine: true, borderColor: col, backgroundColor: col + '14', fill: false, borderWidth: 1.6, borderDash: /TRIP/.test(z.type) ? [] : [5, 4], pointRadius: 0 });
+            });
+            [[0, 'circle'], [1, 'rectRot']].forEach(([c, ps]) => { if (show[c]) loops.forEach((lp, j) => {
                 const z = at[j][c]; if (!z) return;
-                datasets.push({ label: `${lp[0]} C${c + 1}`, marker: true, data: [{ x: z[0], y: z[1] }], showLine: false, pointRadius: 6, pointHoverRadius: 7, pointStyle: ps, backgroundColor: cols[j], borderColor: ccol, borderWidth: 2.5 });
-            }));
-            let m = 0; at.flat().forEach(z => { if (z) m = Math.max(m, Math.abs(z[0]), Math.abs(z[1])); });
-            if (!(m > 0)) datasets.slice(0, 3).forEach(d => d.data.forEach(p => { if (isFinite(p.x)) m = Math.max(m, Math.abs(p.x), Math.abs(p.y)); }));
-            const niceUp = (x) => { const e = Math.pow(10, Math.floor(Math.log10(x))); return [1, 2, 2.5, 5, 10].map(f => f * e).find(v => v >= x - 1e-12); };
-            const L = m > 0 ? niceUp(m * 1.2) : 1;
-            const zeroLine = (ctx) => ctx.tick && ctx.tick.value === 0 ? txt : grid;
+                datasets.push({ label: `${lp[0]} C${c + 1}`, marker: true, data: [{ x: z[0], y: z[1] }], showLine: false, pointRadius: 6, pointHoverRadius: 7, pointStyle: ps, backgroundColor: cols[j], borderColor: CC[c], borderWidth: 2.5 });
+            }); });
+            // fit: the shown cursor points and the zones, with the origin, at the same ohms per pixel on both axes
+            let xs = [0], ys = [0];
+            at.forEach(pair => pair.forEach((z, c) => { if (z && show[c]) { xs.push(z[0]); ys.push(z[1]); } }));
+            zones.forEach(z => z.pts.forEach(p => { xs.push(p[0]); ys.push(p[1]); }));
+            if (xs.length < 2) datasets.slice(0, 3).forEach(d => d.data.forEach(p => { if (isFinite(p.x)) { xs.push(p.x); ys.push(p.y); } }));
+            let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+            if (!(x1 - x0 > 0) && !(y1 - y0 > 0)) { x0 = -1; x1 = 1; y0 = -1; y1 = 1; }
+            const ohm = 'Ω';
             if (!card.rx) {
                 card.rx = new Chart(card.rxCanvas.getContext('2d'), {
                     type: 'scatter', data: { datasets },
@@ -4190,21 +4324,34 @@
                         scales: { x: { type: 'linear', title: { display: true, text: 'R' } }, y: { type: 'linear', title: { display: true, text: 'X' }, afterFit: (s) => { s.width = 64; } } } }
                 });
             } else card.rx.data.datasets = datasets;
-            const o = card.rx.options;
-            if (!card.rxUser) { o.scales.x.min = -L; o.scales.x.max = L; o.scales.y.min = -L; o.scales.y.max = L; }
-            o.scales.x.ticks = { color: txt, maxTicksLimit: 9 }; o.scales.y.ticks = { color: txt, maxTicksLimit: 9 };
+            const o = card.rx.options, zeroLine = (ctx) => ctx.tick && ctx.tick.value === 0 ? txt : grid;
+            o.scales.x.ticks = { color: txt, maxTicksLimit: 14, includeBounds: false }; o.scales.y.ticks = { color: txt, maxTicksLimit: 10, includeBounds: false };
             o.scales.x.grid = { color: zeroLine }; o.scales.y.grid = { color: zeroLine };
             o.scales.x.title.text = `R (${ohm})`; o.scales.y.title.text = `X (${ohm})`; o.scales.x.title.color = txt; o.scales.y.title.color = txt; o.plugins.legend.labels.color = txt;
+            const setRange = () => {
+                const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360;
+                const padX = (x1 - x0) * 0.08 || 1, padY = (y1 - y0) * 0.1 || 1;
+                const k = Math.max((x1 - x0 + 2 * padX) / W, (y1 - y0 + 2 * padY) / H);   // ohms per pixel, same on both axes
+                const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+                o.scales.x.min = cx - k * W / 2; o.scales.x.max = cx + k * W / 2; o.scales.y.min = cy - k * H / 2; o.scales.y.max = cy + k * H / 2;
+            };
+            if (!card.rxUser) { setRange(); card.rx.update('none'); setRange(); }
             card.rx.update('none');
-            // table: Z, angle, R and X of each loop at C1 and C2
-            const cell = (z, f) => `<td>${z ? f(z) : '--'}</td>`;
-            const four = (z) => cell(z, z => zvFmt(Math.hypot(z[0], z[1]))) + cell(z, z => (Math.atan2(z[1], z[0]) * 180 / Math.PI).toFixed(2)) + cell(z, z => zvFmt(z[0])) + cell(z, z => zvFmt(z[1]));
-            const heads = `<th>Z (${ohm})</th><th>θ (°)</th><th>R (${ohm})</th><th>X (${ohm})</th>`;
-            let rows = ''; loops.forEach((lp, j) => { rows += `<tr><td style="color:${cols[j]}">${lp[0]}</td>${four(at[j][0])}${four(at[j][1])}</tr>`; });
-            card.tableWrap.innerHTML = `<table class="stats-table hv-table zv-table"><thead><tr><th rowspan="2">Loop</th><th colspan="4" class="c1-head">C1</th><th colspan="4" class="c2-head">C2</th></tr><tr>${heads}${heads}</tr></thead><tbody>${rows}</tbody></table>`
-                + (card.loop === 'PG' ? `<div class="zv-note">k0 = ${zvState.k0m} ∠ ${zvState.k0a}°, IN = IA + IB + IC</div>` : '');
-            const hr = card.tableWrap.querySelector('thead tr'); const top2 = hr ? hr.getBoundingClientRect().height : 0;
-            card.tableWrap.querySelectorAll('thead tr:nth-child(2) th').forEach(th => th.style.top = top2 + 'px');
+            // table: one block per cursor shown, each with the three loops
+            if (card.tableWrap.style.display !== 'none' || true) {
+                let rows = '';
+                [0, 1].forEach(c => {
+                    if (!show[c]) return;
+                    const t = tms[c]; rows += `<tr class="zv-cur-row"><td colspan="5" class="c${c + 1}-txt">C${c + 1}${t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : ''}</td></tr>`;
+                    loops.forEach((lp, j) => {
+                        const z = at[j][c], cell = (f) => `<td>${z ? f(z) : '--'}</td>`;
+                        rows += `<tr><td style="color:${cols[j]}">${lp[0]}</td>${cell(z => zvFmt(Math.hypot(z[0], z[1])))}${cell(z => (Math.atan2(z[1], z[0]) * 180 / Math.PI).toFixed(2))}${cell(z => zvFmt(z[0]))}${cell(z => zvFmt(z[1]))}</tr>`;
+                    });
+                });
+                card.tableWrap.innerHTML = `<table class="stats-table zv-table"><thead><tr><th>Loop</th><th>Z (${ohm})</th><th>θ (°)</th><th>R (${ohm})</th><th>X (${ohm})</th></tr></thead><tbody>${rows}</tbody></table>`
+                    + (card.loop === 'PG' ? `<div class="zv-note">k0 = ${zvState.k0m} ∠ ${zvState.k0a}°, IN = IA + IB + IC</div>` : '')
+                    + (zvState.rio ? `<div class="zv-note">Zones: ${escapeHtml(zvState.rio.name)}${zones.length ? '' : ' (none for these loops)'}</div>` : '');
+            }
         });
     }
 
