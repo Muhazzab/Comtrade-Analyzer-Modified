@@ -2,10 +2,14 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
-## [1.10.3] - 2026-12-04
+## [1.11.0] - 2026-12-06
 
 ### Added
 - Phasor View: a new section after the analog charts showing the fundamental phasors at C1 and C2 in two circles side by side, one card per chart. A three-phase group shows all three phasors in one circle; each single signal has its own. Both circles of a card use the same scale, with rings at 50% and 100% of its largest phasor, and list each phasor's magnitude and angle underneath. It follows the reference angle, hides with its chart, matches the theme and prints.
+
+## [1.10.3] - 2026-12-04
+
+### Added
 - Value tables beside analog charts: a C1−C2 column. Instantaneous and RMS values are subtracted as numbers. The fundamental phasors are subtracted as vectors, so Fund Mag and Phase Ang show the size and angle of the difference phasor (for example 1.2 kA∠−118.65° − 12 kA∠−118.65° = 10.8 kA∠61.35°). For calculated (complex) channels, Mag and Angle are the vector difference and Real and Imag the differences of the parts. The angle shows -- when the difference is zero.
 - Analog and digital charts: a permanent black dashed vertical line (light grey on the dark theme, so it stays visible) marks the trigger time (relative time 0). It stays in place on every chart, under the C1 and C2 cursors.
 - Desktop: resting the mouse on the trigger line shows the absolute trigger time (date and time from the record) at the bottom of the line.
