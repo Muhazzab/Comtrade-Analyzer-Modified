@@ -227,11 +227,13 @@
         .hv-wrap { display: flex; gap: 16px; align-items: flex-start; margin-top: 8px; }
         .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
         .hv-table-wrap { flex: 0 0 auto; max-width: 55%; max-height: 300px; overflow: auto; }
-        .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.75em; margin: 0; }
+        .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.75em; margin: 0; overflow: visible; }
         .stats-table.hv-table th, .stats-table.hv-table td { padding: 2px 8px; font-family: monospace, monospace; text-align: right; width: auto; }
         .stats-table.hv-table th { text-align: center; font-family: inherit; }
         .stats-table.hv-table td:first-child { text-align: left; font-family: inherit; }
         .stats-table.hv-table tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.12); }
+        .stats-table.hv-table thead th { background: var(--table-th); width: auto; text-align: center; color: var(--text-main); z-index: 1; }
+        .stats-table.hv-table thead th[rowspan] { z-index: 2; }
         .stats-table.hv-table th.c1-head { color: var(--c1-head); } .stats-table.hv-table th.c2-head { color: var(--c2-head); }
         @media screen and (max-width: 768px) { .hv-wrap { flex-direction: column; } .hv-bars { width: 100%; flex: none; height: 230px; } .hv-table-wrap { max-width: 100%; } .chart-header:has(.section-tools) { height: auto; flex-wrap: wrap; gap: 6px; } }
         .pv-timeline { flex-grow: 0 !important; }
@@ -3988,8 +3990,11 @@
                 + row('DC %', s => fmtP(pct(Math.abs(s.dc), s.mag[1])))
                 + row('THD %', s => fmtP(s.thd))
                 + row('I2/I1 %', s => fmtP(pct(s.mag[2], s.mag[1])));
+            rows += row('Fund %', s => fmtP(pct(s.mag[1], s.mag[1])));
             for (let h = 2; h <= hmax; h++) rows += row(`H${h} %`, s => h <= s.hmax ? fmtP(pct(s.mag[h], s.mag[1])) : '--');
             card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${h1}</tr>${h2}</tr></thead><tbody>${rows}</tbody></table>`;
+            const hr = card.tableWrap.querySelector('thead tr'); const top2 = hr ? hr.getBoundingClientRect().height : 0;
+            card.tableWrap.querySelectorAll('thead tr:nth-child(2) th').forEach(th => th.style.top = top2 + 'px');
         });
     }
 

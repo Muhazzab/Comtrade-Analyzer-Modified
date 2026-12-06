@@ -5,7 +5,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ## [1.12.0] - 2026-12-06
 
 ### Added
-- Harmonic View: a new section after Phasor View. For each chart it shows a bar chart of DC and harmonics 2 to 31 as % of the fundamental at C1 (solid) and C2 (lighter), and a table with the fundamental value, DC %, THD %, I2/I1 % and each harmonic % for C1 and C2. Harmonics are measured over a window of 1, 2, 4 or 10 cycles (Window select, default 2), using the same Relay (Causal) or Centred methodology as the rest of the page. Like Phasor View it has Show buttons, its own time line per chart with C1/C2 cursors, and it prints. Calculated (complex) channels are left out. Angles of individual harmonics are not shown.
+- Harmonic View: a new section after Phasor View. For each chart it shows a bar chart of DC and harmonics 2 to 31 as % of the fundamental at C1 (solid) and C2 (lighter), and a table with the fundamental value, DC %, THD %, I2/I1 %, Fund % (100%) and each harmonic % for C1 and C2. Harmonics are measured over a window of 1, 2, 4 or 10 cycles (Window select, default 2), using the same Relay (Causal) or Centred methodology as the rest of the page. Like Phasor View it has Show buttons, its own time line per chart with C1/C2 cursors, and it prints. The table header (signal names and C1/C2) stays in view while the table is scrolled. Calculated (complex) channels are left out. Angles of individual harmonics are not shown.
 - Phasor View and Harmonic View: a Hide/Show button at the right of each section header folds the section down to its title. Hidden sections are skipped in print. The hidden state, the Show selection and the harmonic window are kept after a refresh and in a saved configuration.
 
 ## [1.11.0] - 2026-12-06
