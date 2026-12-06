@@ -2,6 +2,18 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.16.0] - 2026-12-06
+
+### Added
+- Fault Analysis button (red, lightning icon) in the header opens a pop-up for one-ended fault location at C1 (or C2):
+  - Signals: three-phase line voltage and line current groups, and an optional parallel-line neutral current channel.
+  - Line parameters per km (length; R1, X1, B1; R0, X0, B0; mutual R0M, X0M), entered in primary or secondary ohms and converted with the VT/CT ratio of the chosen channels to the ohms shown by the P/S switch. B is stored for later use.
+  - Fault type: Auto (from the superimposed phase currents and the residual current against the first full cycle of the record) or chosen from AG ... ABC.
+  - Location algorithms (phase-phase and phase-ground lists): reactance, impedance magnitude, Takagi, modified Takagi (ground faults).
+  - Impedance algorithms for phase-ground loops: uncompensated, k0, k0 + k0M (parallel line), kr/kx (RE/RL, XE/XL), kr/kx + krM/kxM.
+  - Calculate shows the fault type, distance (km and % of the line, flagged when outside the line), loop impedance, a table of every faulted loop (R, X, Z, distance, estimated fault resistance), the residual compensation factors k0, k0M, kr, kx, krM, kxM worked out from the line parameters, and the phase currents and voltages at the fault.
+  - The settings are kept after a refresh and in a saved configuration.
+
 ## [1.15.1] - 2026-12-06
 
 ### Fixed

@@ -71,6 +71,7 @@
         .btn-export { background-color: #6366f1; color: #fff; }
         .btn-danger { background-color: #ef4444; color: #fff; }
         .btn-config { background-color: #8b5cf6; color: #fff; }
+        .btn-fault { background-color: #dc2626; color: #fff; }
         .btn-small { padding: 4px 8px; font-size: 0.75em; border-radius: 4px; }
         
         .tool-btn { width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 6px; }
@@ -249,6 +250,39 @@
         .hv-wrap:not(.zv-wrap) { position: relative; }
         .hv-wrap:not(.zv-wrap) > .hv-table-wrap.hv-overlay { display: block; position: absolute; top: 0; right: 0; max-width: calc(100% - 70px); max-height: 100%; overflow: auto; z-index: 5; background: var(--table-bg); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
         .pv-chip.hv-tbtn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .modal-content.fa-modal { max-width: 980px; width: 95%; }
+        .fa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .fa-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: var(--table-bg); }
+        .fa-box.fa-wide { grid-column: 1 / -1; }
+        .fa-box h4 { margin: 0 0 8px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .fa-units { display: inline-flex; gap: 12px; text-transform: none; letter-spacing: 0; color: var(--text-main); font-weight: normal; font-size: 1.05em; }
+        .fa-units label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+        .fa-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.85em; color: var(--text-muted); }
+        .fa-row select { width: 100%; max-width: none; padding: 5px 6px; }
+        .fa-params { display: flex; flex-direction: column; gap: 6px; }
+        .fa-prow { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 230px)); gap: 8px 18px; align-items: center; font-size: 0.85em; }
+        .fa-prow b { color: var(--text-muted); font-weight: 600; }
+        .fa-par { display: grid; grid-template-columns: 46px 1fr 44px; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-muted); max-width: 260px; }
+        .fa-par input { width: 100%; min-width: 0; padding: 5px 6px; font-family: monospace, monospace; }
+        .fa-par em { font-style: normal; font-size: 0.85em; color: var(--text-muted); white-space: nowrap; }
+        .fa-hint { font-size: 0.75em; color: var(--text-muted); margin-top: 6px; }
+        .fa-warn { font-size: 0.85em; color: #f59e0b; margin-top: 6px; }
+        .fa-actions { display: flex; justify-content: flex-end; margin: 12px 0 6px; }
+        .fa-actions button { padding: 8px 18px; border-radius: 6px; font-weight: 600; }
+        .fa-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 10px; }
+        .fa-summary > div { border: 1px solid var(--border-color); border-left: 4px solid #dc2626; border-radius: 6px; padding: 8px 10px; background: var(--table-bg); display: flex; flex-direction: column; gap: 2px; }
+        .fa-summary span { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+        .fa-summary b { font-size: 1.15em; color: var(--text-main); font-family: monospace, monospace; }
+        .fa-summary em { font-style: normal; font-size: 0.75em; color: var(--text-muted); }
+        .fa-summary.fa-out > div:nth-child(2) { border-left-color: #f59e0b; }
+        .stats-table.fa-table { width: auto; table-layout: auto; font-size: 0.8em; margin: 0 0 8px; }
+        .stats-table.fa-table th, .stats-table.fa-table td { padding: 3px 10px; width: auto; text-align: right; font-family: monospace, monospace; }
+        .stats-table.fa-table th { text-align: center; font-family: inherit; }
+        .stats-table.fa-table td:first-child { text-align: left; font-family: inherit; font-weight: bold; }
+        .stats-table.fa-table td:last-child { font-family: inherit; }
+        .stats-table.fa-table tr.fa-main td { background: rgba(220, 38, 38, 0.15); }
+        .fa-cols { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+        @media screen and (max-width: 768px) { .fa-grid { grid-template-columns: 1fr; } .fa-row { grid-template-columns: 110px 1fr; } .fa-prow { grid-template-columns: 1fr; } .fa-par { max-width: none; } .fa-summary { grid-template-columns: 1fr 1fr; } .fa-result { overflow-x: auto; } }
         .hv-cyc { margin: 0; } .hv-cyc select { font-size: 0.95em; }
         .hv-wrap { display: flex; gap: 16px; align-items: flex-start; margin-top: 8px; }
         .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
@@ -579,6 +613,7 @@
         <button id="openScaleModalBtn" class="btn-math tool-btn" title="Create Scaled Trace"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button>
         <button id="openMathModalBtn" class="btn-math tool-btn" title="Create Math Trace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="14"></line><line x1="16" y1="10" x2="16" y2="10"></line><line x1="8" y1="10" x2="12" y2="10"></line><line x1="8" y1="14" x2="12" y2="14"></line><line x1="8" y1="18" x2="12" y2="18"></line></svg></button>
         <button id="openSeqModalBtn" class="btn-seq tool-btn" title="Sequence Components"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></button>
+        <button id="faultAnalysisBtn" class="btn-fault tool-btn" title="Fault Analysis (fault type and location)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 4 14 11 14 10 22 19 9 12 9 13 2"></polyline></svg></button>
         <button id="openVisModalBtn" class="btn-view tool-btn" title="Views & Visibility"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
         <button id="openTriggerModalBtn" class="btn-config tool-btn" title="Adjust Trigger Time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></button>
         <button id="printBtn" class="btn-default tool-btn" title="Print to PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
@@ -1189,6 +1224,7 @@
     });
 
     // Print Modal Execution Logic
+    document.getElementById('faultAnalysisBtn').addEventListener('click', () => openFaultAnalysis());
     document.getElementById('printBtn').addEventListener('click', () => {
         if (!cfgData) { alert("Please load a COMTRADE file first."); return; }
         document.getElementById('printModal').style.display = 'flex';
@@ -2015,7 +2051,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2048,6 +2084,7 @@
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
         zvState.heights = sec.zvHeights && typeof sec.zvHeights === 'object' ? sec.zvHeights : {}; zvState.tables = sec.zvTables && typeof sec.zvTables === 'object' ? sec.zvTables : {}; zvState.rio = sec.zvRio && Array.isArray(sec.zvRio.zones) ? sec.zvRio : null;
+        if (sec.fa && typeof sec.fa === 'object') Object.keys(faState).forEach(k => { if (sec.fa[k] !== undefined) faState[k] = sec.fa[k]; });
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
     }
@@ -4371,6 +4408,194 @@
                     + (zvState.rio ? `<div class="zv-note">Zones: ${escapeHtml(zvState.rio.name)}${zones.length ? '' : ' (none for these loops)'}</div>` : '');
             }
         });
+    }
+
+    // ---- Fault Analysis pop-up (header button): one-ended fault location from the fundamental phasors at C1 (or C2).
+    // Line parameters per km in primary or secondary ohms; residual compensation factors are worked out from them.
+    const faState = { v: null, i: null, ip: '', at: 1, units: 'P', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
+        locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto' };
+    const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
+    const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current, ground faults)' };
+    const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)' };
+    const FA_IMP_PG = { plain: 'Uncompensated (V / I)', k0: 'k0 compensated', k0m: 'k0 + k0M (parallel line)', krkx: 'kr, kx (RE/RL, XE/XL)', krkxm: 'kr, kx + krM, kxM (parallel line)' };
+    const FA_TYPES = ['auto', 'AG', 'BG', 'CG', 'AB', 'BC', 'CA', 'ABG', 'BCG', 'CAG', 'ABC'];
+    // small complex helpers
+    const cx = (r, i = 0) => ({ r, i }), cAdd = (a, b) => cx(a.r + b.r, a.i + b.i), cSub = (a, b) => cx(a.r - b.r, a.i - b.i);
+    const cMul = (a, b) => cx(a.r * b.r - a.i * b.i, a.r * b.i + a.i * b.r), cScale = (a, k) => cx(a.r * k, a.i * k), cConj = (a) => cx(a.r, -a.i);
+    const cDiv = (a, b) => { const d = b.r * b.r + b.i * b.i; return d > 0 ? cx((a.r * b.r + a.i * b.i) / d, (a.i * b.r - a.r * b.i) / d) : cx(NaN, NaN); };
+    const cAbs = (a) => Math.hypot(a.r, a.i), cAng = (a) => Math.atan2(a.i, a.r) * 180 / Math.PI;
+    const faPol = (a, dec = 3, unit = '') => isFinite(a.r) && isFinite(a.i) ? `${cAbs(a).toFixed(dec)}${unit} ∠ ${cAng(a).toFixed(2)}°` : '--';
+    function faChannels() {
+        const gs = zvGroups();
+        const singles = cfgData.analogs.map((ch, i) => ({ ch, i })).filter(({ ch, i }) => ch && !ch.deleted && !ch.isComplex && signalData[i] && /^[kKMmµu]?A$/.test(zvBaseUnit(i)));
+        return { V: gs.V, A: gs.A, N: singles };
+    }
+    function openFaultAnalysis() {
+        if (!cfgData || !filesLoaded.dat) return;
+        let m = document.getElementById('faultModal');
+        if (!m) {
+            m = document.createElement('div'); m.className = 'modal'; m.id = 'faultModal';
+            const opt = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+            const par = (k, lbl, unit, ph) => `<label class="fa-par"><span>${lbl}</span><input type="number" step="any" id="fa-${k}" placeholder="${ph || ''}"><em>${unit}</em></label>`;
+            m.innerHTML = `<div class="modal-content fa-modal">
+  <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Fault Analysis</h3><button class="close-btn" type="button">&times;</button></div>
+  <div class="fa-grid">
+    <section class="fa-box"><h4>Signals</h4>
+      <label class="fa-row"><span>Line voltage</span><select id="fa-v"></select></label>
+      <label class="fa-row"><span>Line current</span><select id="fa-i"></select></label>
+      <label class="fa-row"><span>Parallel line IN</span><select id="fa-ip"></select></label>
+      <label class="fa-row"><span>Fault at</span><select id="fa-at"><option value="1">C1</option><option value="2">C2</option></select></label>
+      <div class="fa-hint" id="fa-at-hint"></div>
+    </section>
+    <section class="fa-box"><h4>Algorithms</h4>
+      <label class="fa-row"><span>Fault type</span><select id="fa-type">${FA_TYPES.map(t => `<option value="${t}">${t === 'auto' ? 'Auto (detect)' : t}</option>`).join('')}</select></label>
+      <label class="fa-row"><span>Location, phase-phase</span><select id="fa-locPP">${opt({ react: FA_LOC.react, imp: FA_LOC.imp, takagi: FA_LOC.takagi })}</select></label>
+      <label class="fa-row"><span>Location, phase-ground</span><select id="fa-locPG">${opt(FA_LOC)}</select></label>
+      <label class="fa-row"><span>Impedance, phase-phase</span><select id="fa-impPP">${opt(FA_IMP_PP)}</select></label>
+      <label class="fa-row"><span>Impedance, phase-ground</span><select id="fa-impPG">${opt(FA_IMP_PG)}</select></label>
+    </section>
+    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label></span></h4>
+      <div class="fa-params">
+        ${par('len', 'Length', 'km')}
+        <div class="fa-prow"><b>Positive</b>${par('R1', 'R1', 'Ω/km')}${par('X1', 'X1', 'Ω/km')}${par('B1', 'B1', 'µS/km', 'optional')}</div>
+        <div class="fa-prow"><b>Zero</b>${par('R0', 'R0', 'Ω/km')}${par('X0', 'X0', 'Ω/km')}${par('B0', 'B0', 'µS/km', 'optional')}</div>
+        <div class="fa-prow"><b>Mutual</b>${par('R0M', 'R0M', 'Ω/km', 'optional')}${par('X0M', 'X0M', 'Ω/km', 'optional')}</div>
+      </div>
+      <div class="fa-hint" id="fa-ratio-hint"></div>
+    </section>
+  </div>
+  <div class="fa-actions"><button type="button" class="btn-action" id="fa-calc">Calculate fault location</button></div>
+  <div id="fa-result" class="fa-result"></div>
+</div>`;
+            document.body.appendChild(m);
+            const close = () => { m.style.display = 'none'; };
+            m.querySelector('.close-btn').addEventListener('click', close);
+            m.addEventListener('click', (e) => { if (e.target === m) close(); });
+            m.querySelector('#fa-calc').addEventListener('click', () => { readFaultForm(); saveViewState(); runFaultAnalysis(); });
+            m.querySelectorAll('select, input').forEach(el => el.addEventListener('change', () => { readFaultForm(); updateFaultHints(); saveViewState(); }));
+        }
+        // fill the signal lists for the record that is open now
+        const c = faChannels(), fill = (id, list, val, none) => {
+            const s = m.querySelector(id); s.innerHTML = (none ? `<option value="">${none}</option>` : '') + list.map(x => `<option>${escapeHtml(x)}</option>`).join('');
+            if (list.includes(val)) s.value = val; else if (!none && list.length) s.value = list[0]; else s.value = '';
+        };
+        fill('#fa-v', c.V.map(x => x.g.name), faState.v || zvState.v); fill('#fa-i', c.A.map(x => x.g.name), faState.i || zvState.i);
+        fill('#fa-ip', c.N.map(x => cleanChName(x.i)), faState.ip, 'None');
+        ['at', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
+        FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
+        m.querySelectorAll('input[name="fa-units"]').forEach(r => { r.checked = r.value === faState.units; });
+        readFaultForm(); updateFaultHints();
+        m.querySelector('#fa-result').innerHTML = c.V.length && c.A.length ? '<div class="fa-hint">Enter the line parameters and press Calculate.</div>' : '<div class="fa-warn">This needs a three-phase voltage group and a three-phase current group (Group Signals).</div>';
+        m.style.display = 'flex';
+    }
+    function readFaultForm() {
+        const m = document.getElementById('faultModal'); if (!m) return; const g = (k) => m.querySelector('#fa-' + k);
+        faState.v = g('v').value || null; faState.i = g('i').value || null; faState.ip = g('ip').value || '';
+        faState.at = parseInt(g('at').value) || 1; faState.type = g('type').value;
+        ['locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { faState[k] = g(k).value; });
+        FA_PARAMS.forEach(k => { faState[k] = g(k).value; });
+        const r = m.querySelector('input[name="fa-units"]:checked'); faState.units = r ? r.value : 'P';
+    }
+    // the ohms the measurements are in follow the P/S switch; line parameters are converted to them with the VT/CT ratio
+    function faZRatio(vIdx, iIdx) {
+        const v = cfgData.analogs[vIdx], i = cfgData.analogs[iIdx];
+        const vr = v && v.primary > 0 && v.secondary > 0 ? v.primary / v.secondary : 1, ir = i && i.primary > 0 && i.secondary > 0 ? i.primary / i.secondary : 1;
+        return vr / ir;
+    }
+    function updateFaultHints() {
+        const m = document.getElementById('faultModal'); if (!m) return;
+        const t = faState.at === 2 ? cursor2 : cursor1;
+        m.querySelector('#fa-at-hint').textContent = t !== null && t !== undefined ? `Fault phasors at C${faState.at} · ${(+t).toFixed(3)} ${timeUnit}; pre-fault from the first full cycle of the record.` : `Place cursor C${faState.at} in the fault first.`;
+        const c = faChannels(), v = c.V.find(x => x.g.name === faState.v), i = c.A.find(x => x.g.name === faState.i);
+        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S';
+        m.querySelector('#fa-ratio-hint').textContent = v && i ? `Z ratio (VT/CT) = ${faZRatio(v.g.indices[0], i.g.indices[0]).toFixed(4)}. Results are in ${viewS ? 'secondary' : 'primary'} ohms, as set by the P/S switch.` : '';
+    }
+    function runFaultAnalysis() {
+        const m = document.getElementById('faultModal'), out = m.querySelector('#fa-result');
+        const err = (t) => { out.innerHTML = `<div class="fa-warn">${t}</div>`; };
+        const c = faChannels(), vg = c.V.find(x => x.g.name === faState.v), ig = c.A.find(x => x.g.name === faState.i);
+        if (!vg || !ig) return err('Choose a three-phase line voltage and line current.');
+        const t = faState.at === 2 ? cursor2 : cursor1; if (t === null || t === undefined) return err(`Place cursor C${faState.at} in the fault first.`);
+        const num = (k) => { const x = parseFloat(faState[k]); return isFinite(x) ? x : NaN; };
+        const len = num('len'), R1 = num('R1'), X1 = num('X1'), R0 = num('R0'), X0 = num('X0');
+        if (!(len > 0) || !isFinite(R1) || !(X1 > 0) || !isFinite(R0) || !(X0 > 0)) return err('Enter the line length and R1, X1, R0, X0 per km.');
+        const R0M = isFinite(num('R0M')) ? num('R0M') : 0, X0M = isFinite(num('X0M')) ? num('X0M') : 0;
+        // line parameters in the ohms shown (P/S switch)
+        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', zr = faZRatio(vg.g.indices[0], ig.g.indices[0]);
+        const pk = faState.units === 'S' ? (viewS ? 1 : zr) : (viewS ? 1 / zr : 1);
+        const Z1 = cx(R1 * pk, X1 * pk), Z0 = cx(R0 * pk, X0 * pk), Z0M = cx(R0M * pk, X0M * pk);   // per km
+        const k0 = cDiv(cSub(Z0, Z1), cScale(Z1, 3)), k0M = cDiv(Z0M, cScale(Z1, 3));
+        const kr = (R0 - R1) / (3 * R1), kx = (X0 - X1) / (3 * X1), krM = R0M / (3 * R1), kxM = X0M / (3 * X1);
+        // phasors (rms, SI units) at the fault and pre-fault instants
+        const fftCycles = parseInt(document.getElementById('fftWindowSelect').value) || 1;
+        const kF = getIndexForTime(t), nWin = Math.round(cfgData.sampleRate / cfgData.nominalFreq * fftCycles), kP = Math.min(timeData.length - 1, globalIsCentered ? Math.ceil(nWin / 2) : nWin - 1);
+        if (kF <= kP) return err('The fault cursor is inside the first cycle of the record; move it later.');
+        const vm = zvUnitMult(zvBaseUnit(vg.g.indices[0])), im = zvUnitMult(zvBaseUnit(ig.g.indices[0]));
+        const ph = (idx, mult) => { const P = getPhasorForChannel(idx, fftCycles); return (k) => cx(P.r[k] * mult, P.i[k] * mult); };
+        const Vf = vg.g.indices.map(i => ph(i, vm)), If = ig.g.indices.map(i => ph(i, im));
+        const ipCh = faState.ip ? c.N.find(x => cleanChName(x.i) === faState.ip) : null, Ipf = ipCh ? ph(ipCh.i, zvUnitMult(zvBaseUnit(ipCh.i))) : null;
+        const V = Vf.map(f => f(kF)), I = If.map(f => f(kF)), Ipre = If.map(f => f(kP)), IN = cAdd(cAdd(I[0], I[1]), I[2]), INpre = cAdd(cAdd(Ipre[0], Ipre[1]), Ipre[2]);
+        const INp = Ipf ? Ipf(kF) : cx(0, 0), INpPre = Ipf ? Ipf(kP) : cx(0, 0);
+        // fault type: phases whose superimposed current is large, ground when the residual current is large
+        let type = faState.type, auto = false;
+        if (type === 'auto') {
+            auto = true; const dI = I.map((x, k) => cAbs(cSub(x, Ipre[k]))), mx = Math.max(...dI);
+            if (!(mx > 0.05 * Math.max(...I.map(cAbs)))) return err('No clear change in the currents at this cursor. Move the cursor into the fault or choose the fault type.');
+            const ph3 = ['A', 'B', 'C'].filter((p, k) => dI[k] > 0.4 * mx), gnd = cAbs(cSub(IN, INpre)) > 0.15 * mx;
+            type = ph3.join('') + (gnd && ph3.length < 3 ? 'G' : ''); if (type === 'AC' || type === 'ACG') type = type.replace('AC', 'CA');
+        }
+        const phs = type.replace('G', '').split('').map(p => 'ABC'.indexOf(p)), ground = /G$/.test(type);
+        // loop impedance and location for each loop the fault type involves
+        const loops = [];
+        const locate = (Vl, Il, dIl, Zl, method) => {
+            // Zl: loop impedance in positive-sequence ohms; d in km
+            if (method === 'react') return Zl.i / Z1.i;
+            if (method === 'imp') return cAbs(Zl) / cAbs(Z1);
+            const ref = method === 'mtakagi' ? cConj(IN) : cConj(dIl);   // Takagi: superimposed loop current; modified: residual current
+            return cMul(Vl, ref).i / cMul(cMul(Z1, Il), ref).i;
+        };
+        if (ground) phs.forEach(a => {
+            const Vl = V[a]; let Il, Zl;
+            const imp = faState.impPG, useM = imp === 'k0m' || imp === 'krkxm';
+            const comp = cAdd(cMul(k0, IN), useM ? cMul(k0M, INp) : cx(0, 0));
+            Il = imp === 'plain' ? I[a] : cAdd(I[a], comp);
+            if (imp === 'krkx' || imp === 'krkxm') {
+                // V = R1d (Ia + kr IN + krM INp) + j X1d (Ia + kx IN + kxM INp): two real unknowns
+                const A = cAdd(cAdd(I[a], cScale(IN, kr)), useM ? cScale(INp, krM) : cx(0, 0)), B = cAdd(cAdd(I[a], cScale(IN, kx)), useM ? cScale(INp, kxM) : cx(0, 0));
+                const det = A.r * B.r + A.i * B.i; const Rl = (Vl.r * B.r + Vl.i * B.i) / det, Xl = (A.r * Vl.i - A.i * Vl.r) / det;
+                Zl = cx(Rl, Xl);
+            } else Zl = cDiv(Vl, Il);
+            const IlPre = imp === 'plain' ? Ipre[a] : cAdd(Ipre[a], cAdd(cMul(k0, INpre), useM ? cMul(k0M, INpPre) : cx(0, 0)));
+            const d = locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG);
+            loops.push({ name: 'ABC'[a] + 'G', Z: Zl, d, method: faState.locPG });
+        });
+        if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
+            const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zl = cDiv(Vl, Il), dIl = cSub(Il, cSub(Ipre[a], Ipre[b]));
+            loops.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP), method: faState.locPP });
+        });
+        if (!loops.length) return err('No loop for this fault type.');
+        // main loop: the phase-ground loop for a single-phase fault, otherwise the phase-phase loop with the smallest |Z|
+        const pp = loops.filter(l => l.name.length === 2 && !/G/.test(l.name));
+        const main = pp.length && (phs.length >= 2) ? pp.reduce((a, b) => cAbs(a.Z) <= cAbs(b.Z) ? a : b) : loops[0];
+        const fmt = (x, d = 3) => isFinite(x) ? x.toFixed(d) : '--', pct = (d) => 100 * d / len;
+        const ohm = viewS ? 'Ω sec' : 'Ω pri';
+        const inLine = (d) => isFinite(d) && d >= 0 && d <= len;
+        const rows = loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt(l.Z.r - l.d * Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
+        const fac = [['k0', faPol(k0, 4)], ['k0M', ipCh || R0M || X0M ? faPol(k0M, 4) : '--'], ['kr (RE/RL)', fmt(kr, 4)], ['kx (XE/XL)', fmt(kx, 4)], ['krM', fmt(krM, 4)], ['kxM', fmt(kxM, 4)]];
+        const meas = [['IA', I[0], im], ['IB', I[1]], ['IC', I[2]], ['IN (3I0)', IN], ['IN parallel', ipCh ? INp : null], ['VA', V[0]], ['VB', V[1]], ['VC', V[2]]];
+        const kA = (x, u) => cAbs(x) >= 1e3 ? faPol(cScale(x, 1e-3), 3, ' k' + u) : faPol(x, 2, ' ' + u);
+        out.innerHTML = `<div class="fa-summary ${inLine(main.d) ? '' : 'fa-out'}">
+  <div><span>Fault type</span><b>${type}</b><em>${auto ? 'detected' : 'selected'}</em></div>
+  <div><span>Distance (${main.name})</span><b>${fmt(main.d, 2)} km</b><em>${fmt(pct(main.d), 1)} % of ${len} km${inLine(main.d) ? '' : ' · outside the line'}</em></div>
+  <div><span>Loop impedance</span><b>${faPol(main.Z, 3)} ${ohm.split(' ')[0]}</b><em>${ohm.split(' ')[1] === 'sec' ? 'secondary' : 'primary'} ohms</em></div>
+  <div><span>Measured at</span><b>C${faState.at} · ${(+t).toFixed(3)} ${timeUnit}</b><em>pre-fault ${(+timeData[kP]).toFixed(3)} ${timeUnit}</em></div>
+</div>
+<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="fa-cols">
+  <table class="stats-table fa-table"><thead><tr><th colspan="2">Residual compensation</th></tr></thead><tbody>${fac.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
+  <table class="stats-table fa-table"><thead><tr><th colspan="2">Phasors at the fault (rms)</th></tr></thead><tbody>${meas.map(([a, x]) => `<tr><td>${a}</td><td>${x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--'}</td></tr>`).join('')}</tbody></table>
+</div>
+<div class="fa-hint">Line Z1 = ${faPol(cScale(Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(Z0, len), 3)} ${ohm} for ${len} km. Rf est. = R loop − distance × R1. Line charging (B) is kept for later use and not applied yet.</div>`;
     }
 
     function exportComtrade() {
