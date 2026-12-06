@@ -2,6 +2,13 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.15.1] - 2026-12-06
+
+### Fixed
+- RIO import, checked against a SIPROTEC 5 (7SA87) RIO file: zones with AUTOCLOSE NO (such as load encroachment) are drawn as open shapes running off the plot instead of being closed back to the origin; TYPE NONTRIPPING zones are dashed and TRIPPING zones solid; labels without quotes are read.
+- RIO zones are in secondary ohms (unless IMPPRIM YES). They are now converted to primary ohms with the VT and CT ratios from the file (VPRIM-LL / VNOM and IPRIM / INOM) when the P/S switch is on P, so they line up with the measured impedances.
+- Zones with the same label (for example the two LOAD sectors) share one colour and one legend entry. Far ends of open zones are left out when fitting the plot.
+
 ## [1.15.0] - 2026-12-06
 
 ### Added

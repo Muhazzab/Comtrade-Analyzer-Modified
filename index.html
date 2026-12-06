@@ -4080,7 +4080,7 @@
     const zvState = { id: 'row-ImpedanceView', sel: null, collapsed: false, cards: [], v: null, i: null, k0m: 0, k0a: 0, cache: null,
         noTimeline: true, show: [true, false], heights: {}, tables: {}, rio: null };
     const ZV_LOOPS = { PP: [['AB', 0, 1], ['BC', 1, 2], ['CA', 2, 0]], PG: [['AG', 0], ['BG', 1], ['CG', 2]] };
-    const ZV_ZONE_COLORS = ['#10b981', '#a855f7', '#f97316', '#14b8a6', '#e11d48', '#84cc16', '#6366f1', '#d946ef'];
+    const ZV_ZONE_COLORS = ['#10b981', '#a855f7', '#f97316', '#94a3b8', '#e11d48', '#84cc16', '#6366f1', '#d946ef'];
     function zvBaseUnit(cIdx) { return ((cfgData.analogs[cIdx] && cfgData.analogs[cIdx].units) || '').trim(); }
     function zvKind(g) {
         const u = zvBaseUnit(g.indices[0]);
@@ -4151,7 +4151,7 @@
                 rd.onload = () => {
                     const zones = parseRioZones(String(rd.result));
                     if (!zones.length) { alert('No distance zones with a shape were found in this RIO file.'); return; }
-                    zvState.rio = { name: f.name, zones }; rebuildImpedanceView(); saveViewState();
+                    zvState.rio = { name: f.name, zones: zones.slice(), primary: !!zones.primary, ratio: zones.ratio || 0 }; rebuildImpedanceView(); saveViewState();
                 };
                 rd.readAsText(f); fi.value = '';
             });
@@ -4185,13 +4185,19 @@
     // point at an angle; corners are where neighbouring sides meet), ARC R,X,radius,start,end[,CW]  ARCP Z,phi,radius,
     // start,end[,CW]  CIRCLE R,X,radius  MHO angle,reach[,offset]  LENS angle,reach,offset,width-ratio.
     function parseRioZones(text) {
-        const zones = []; let cur = null, inShape = false;
+        const zones = []; let cur = null, inShape = false; const meta = { vnom: 0, vprim: 0, inom: 0, iprim: 0, impPrim: false };
         const NUM = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g, SHAPES = /^(LINE|LINEP|ARC|ARCP|CIRCLE|MHO|LENS)$/;
         text.split(/\r?\n/).forEach(raw => {
             const line = raw.trim(); if (!line) return; const up = line.toUpperCase(); const kw = up.split(/[\s,]+/)[0];
-            if (/^BEGIN\s+ZONE\b/.test(up)) { cur = { label: '', loop: 'ALL', type: 'TRIP', active: true, elems: [] }; inShape = false; return; }
-            if (!cur) return;
-            if (/^END\s+ZONE\b/.test(up)) { const pts = rioShapePoints(cur.elems); if (cur.active && pts.length > 2) zones.push({ label: cur.label || `Zone ${zones.length + 1}`, loop: cur.loop, type: cur.type, pts }); cur = null; return; }
+            if (/^BEGIN\s+ZONE\b/.test(up)) { cur = { label: '', loop: 'ALL', type: 'TRIP', active: true, close: true, elems: [] }; inShape = false; return; }
+            if (!cur) {   // test object data: nominal values and whether the zones are in primary ohms
+                const v = parseFloat((line.slice(kw.length).match(NUM) || [])[0]);
+                if (kw === 'VNOM') meta.vnom = v; else if (kw === 'VPRIM-LL') meta.vprim = v; else if (kw === 'INOM') meta.inom = v; else if (kw === 'IPRIM') meta.iprim = v;
+                else if (kw === 'IMPPRIM') meta.impPrim = /\bYES\b/.test(up);
+                return;
+            }
+            if (/^END\s+ZONE\b/.test(up)) { const sh = rioShapePoints(cur.elems, cur.close); if (cur.active && sh.pts.length > 1) zones.push({ label: cur.label || `Zone ${zones.length + 1}`, loop: cur.loop, trip: !/^NON/.test(cur.type), pts: sh.pts, fit: sh.fit }); cur = null; return; }
+            if (kw === 'AUTOCLOSE') { cur.close = !/\bNO\b/.test(up); return; }
             if (/^BEGIN\s+SHAPE\b/.test(up)) { inShape = true; return; } if (/^END\s+SHAPE\b/.test(up)) { inShape = false; return; }
             if (SHAPES.test(kw)) { const rest = line.slice(kw.length); cur.elems.push({ kw, n: (rest.match(NUM) || []).map(Number), cw: /\bCW\b/i.test(rest) }); return; }
             if (inShape) return;
@@ -4200,20 +4206,24 @@
             else if (kw === 'TYPE') cur.type = up.slice(4).trim();
             else if (kw === 'ACTIVE') cur.active = !/\bNO\b|\bFALSE\b|\b0\b/.test(up.slice(6));
         });
+        // zones are in secondary ohms unless IMPPRIM YES; primary ohms = secondary x (VT ratio / CT ratio)
+        const ratio = meta.vnom > 0 && meta.vprim > 0 && meta.inom > 0 && meta.iprim > 0 ? (meta.vprim / meta.vnom) / (meta.iprim / meta.inom) : 0;
+        zones.primary = meta.impPrim; zones.ratio = ratio;
         return zones;
     }
-    function rioShapePoints(elems) {
+    function rioShapePoints(elems, closed = true) {
         const rad = Math.PI / 180, pol = (m, a) => [m * Math.cos(a * rad), m * Math.sin(a * rad)];
+        const wrap = (pts) => ({ pts, fit: pts });
         const circle = (cx, cy, r, n = 120) => { const p = []; for (let k = 0; k <= n; k++) { const a = 2 * Math.PI * k / n; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return p; };
         // closed shapes given by one element
         if (elems.length === 1 || elems.every(e => /^(CIRCLE|MHO|LENS)$/.test(e.kw))) {
             const e = elems[0]; if (!e) return []; const n = e.n;
-            if (e.kw === 'CIRCLE' && n.length >= 3) return circle(n[0], n[1], Math.abs(n[2]));
-            if (e.kw === 'MHO' && n.length >= 2) { const off = n[2] || 0, d = n[1] + off, c = pol((n[1] - off) / 2, n[0]); return circle(c[0], c[1], Math.abs(d) / 2); }
+            if (e.kw === 'CIRCLE' && n.length >= 3) return wrap(circle(n[0], n[1], Math.abs(n[2])));
+            if (e.kw === 'MHO' && n.length >= 2) { const off = n[2] || 0, d = n[1] + off, c = pol((n[1] - off) / 2, n[0]); return wrap(circle(c[0], c[1], Math.abs(d) / 2)); }
             if (e.kw === 'LENS' && n.length >= 2) {
                 const off = n[2] || 0, a = (n[1] + off) / 2, b = a * (n[3] > 0 ? n[3] : 0.5), c = pol((n[1] - off) / 2, n[0]), t = n[0] * rad, p = [];
                 for (let k = 0; k <= 120; k++) { const s = 2 * Math.PI * k / 120, x = a * Math.cos(s), y = b * Math.sin(s); p.push([c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)]); }
-                return p;
+                return wrap(p);
             }
         }
         // a chain of sides (lines through a point at an angle) and arcs, closed back to the first element
@@ -4228,19 +4238,23 @@
             }
             return null;
         }).filter(Boolean);
-        if (items.length < 2) return [];
+        if (items.length < 2) return wrap([]);
         const meet = (A, B) => { const den = A.d[0] * B.d[1] - A.d[1] * B.d[0]; if (Math.abs(den) < 1e-12) return null; const t = ((B.p[0] - A.p[0]) * B.d[1] - (B.p[1] - A.p[1]) * B.d[0]) / den; return [A.p[0] + t * A.d[0], A.p[1] + t * A.d[1]]; };
         const proj = (L, q) => { const t = (q[0] - L.p[0]) * L.d[0] + (q[1] - L.p[1]) * L.d[1]; return [L.p[0] + t * L.d[0], L.p[1] + t * L.d[1]]; };
-        const out = [], N = items.length;
+        const out = [], N = items.length, FAR = 1e4;   // an open shape runs off to "infinity" along its first and last sides
         items.forEach((it, k) => {
-            const nx = items[(k + 1) % N], pv = items[(k - 1 + N) % N];
+            const first = k === 0, last = k === N - 1, nx = items[(k + 1) % N], pv = items[(k - 1 + N) % N];
             if (it.arc) { out.push(...it.pts); return; }
-            if (pv.arc) out.push(proj(it, pv.pts[pv.pts.length - 1]));   // a side after an arc starts where the arc ends
-            if (nx.line) { const q = meet(it, nx); if (q) out.push(q); }  // corner with the next side
-            else out.push(proj(it, nx.pts[0]));                          // or runs to where the next arc starts
+            let start = null, end = null;
+            if (pv.arc && (closed || !first)) start = proj(it, pv.pts[pv.pts.length - 1]);   // a side after an arc starts where the arc ends
+            if (closed || !last) { if (nx.line) end = meet(it, nx); else end = proj(it, nx.pts[0]); }   // and ends at the next corner
+            if (!closed && first && end) { out.push([end[0] - it.d[0] * FAR, end[1] - it.d[1] * FAR]); out.fitFrom = 1; }
+            if (start) out.push(start);
+            if (end) out.push(end);
+            if (!closed && last) { const b = start || out[out.length - 1]; if (b) { out.push([b[0] + it.d[0] * FAR, b[1] + it.d[1] * FAR]); out.fitTo = out.length - 1; } }
         });
-        if (out.length > 2) out.push(out[0]);
-        return out;
+        if (closed && out.length > 2) out.push(out[0]);
+        return { pts: out, fit: out.slice(out.fitFrom || 0, out.fitTo !== undefined ? out.fitTo : out.length) };
     }
     // fundamental phasors of the selected voltages and currents for every sample, kept until a setting changes
     function zvPhasors(card) {
@@ -4297,9 +4311,13 @@
             });
             // relay zones from the RIO file for this kind of loop
             const zones = zvState.rio ? zvState.rio.zones.filter(z => z.loop === 'ALL' || z.loop === (card.loop === 'PP' ? 'LL' : 'LN')) : [];
-            zones.forEach((z, k) => {
-                const col = ZV_ZONE_COLORS[k % ZV_ZONE_COLORS.length];
-                datasets.push({ label: z.label, zone: true, data: z.pts.map(p => ({ x: p[0], y: p[1] })), showLine: true, borderColor: col, backgroundColor: col + '14', fill: false, borderWidth: 1.6, borderDash: /TRIP/.test(z.type) ? [] : [5, 4], pointRadius: 0 });
+            // the RIO zones are in secondary ohms (or primary with IMPPRIM YES): convert them to the ohms shown (P/S switch)
+            const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', rr = zvState.rio && zvState.rio.ratio > 0 ? zvState.rio.ratio : 1;
+            const zk = !zvState.rio ? 1 : zvState.rio.primary ? (viewS ? 1 / rr : 1) : (viewS ? 1 : rr);
+            const zoneCol = {}; let nCol = 0;
+            zones.forEach(z => {
+                const col = zoneCol[z.label] || (zoneCol[z.label] = ZV_ZONE_COLORS[nCol++ % ZV_ZONE_COLORS.length]);
+                datasets.push({ label: z.label, zone: true, data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: 1.6, borderDash: z.trip === false ? [5, 4] : [], pointRadius: 0 });
             });
             [[0, 'circle'], [1, 'rectRot']].forEach(([c, ps]) => { if (show[c]) loops.forEach((lp, j) => {
                 const z = at[j][c]; if (!z) return;
@@ -4308,7 +4326,7 @@
             // fit: the shown cursor points and the zones, with the origin, at the same ohms per pixel on both axes
             let xs = [0], ys = [0];
             at.forEach(pair => pair.forEach((z, c) => { if (z && show[c]) { xs.push(z[0]); ys.push(z[1]); } }));
-            zones.forEach(z => z.pts.forEach(p => { xs.push(p[0]); ys.push(p[1]); }));
+            zones.forEach(z => (z.fit || z.pts).forEach(p => { xs.push(p[0] * zk); ys.push(p[1] * zk); }));
             if (xs.length < 2) datasets.slice(0, 3).forEach(d => d.data.forEach(p => { if (isFinite(p.x)) { xs.push(p.x); ys.push(p.y); } }));
             let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
             if (!(x1 - x0 > 0) && !(y1 - y0 > 0)) { x0 = -1; x1 = 1; y0 = -1; y1 = 1; }
@@ -4317,7 +4335,7 @@
                 card.rx = new Chart(card.rxCanvas.getContext('2d'), {
                     type: 'scatter', data: { datasets },
                     options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
-                        plugins: { legend: { display: true, labels: { boxWidth: 10, font: { size: 10 }, filter: (it, d) => !d.datasets[it.datasetIndex].marker } },
+                        plugins: { legend: { display: true, labels: { boxWidth: 10, font: { size: 10 }, filter: (it, d) => { const ds = d.datasets[it.datasetIndex]; return !ds.marker && !(ds.zone && d.datasets.findIndex(x => x.zone && x.label === ds.label) !== it.datasetIndex); } } },
                             tooltip: { enabled: true, filter: (c) => !!c.dataset.marker, callbacks: { label: (c) => `${c.dataset.label}: R ${zvFmt(c.parsed.x)}, X ${zvFmt(c.parsed.y)} ${ohm}` } },
                             decimation: { enabled: false },
                             zoom: { zoom: { wheel: { enabled: true }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; } }, pan: { enabled: true, mode: 'xy', onPanComplete: () => { card.rxUser = true; } } } },
