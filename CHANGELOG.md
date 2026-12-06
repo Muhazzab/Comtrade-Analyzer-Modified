@@ -2,6 +2,17 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.14.0] - 2026-12-06
+
+### Added
+- Phasor View: a drag handle under the two circles of each diagram makes them bigger or smaller (desktop). Each diagram keeps its own size after a refresh.
+- Harmonic View: C1 and C2 buttons in the header choose which cursor the bars, THD line and table show. C1 is on by default; C2 alone or both can be chosen, and the last one on cannot be switched off. The choice is kept after a refresh.
+- Harmonic View: a Table button on each card opens the harmonic table in a pop-up sized to the table. It follows cursor moves and closes with Close, Escape or a click outside.
+
+### Changed
+- Phasor View: the magnitude and angle lines under each circle are centred.
+- Harmonic View: the bar chart uses the full width of the card, and the THD of each signal is shown in a line above it. The table moved to the pop-up on screen; print still shows it beside the bars.
+
 ## [1.13.0] - 2026-12-06
 
 ### Added

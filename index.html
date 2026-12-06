@@ -231,6 +231,19 @@
         .zv-note { font-size: 0.72em; color: var(--text-muted); margin-top: 4px; }
         .zv-k0 input { width: 56px !important; min-width: 0 !important; font-size: 0.95em; background: var(--table-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 4px; }
         @media screen and (max-width: 768px) { .zv-plot { width: 100%; height: 330px; } }
+        .hv-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+        .hv-thd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 0.8em; color: var(--text-main); font-family: monospace, monospace; }
+        .hv-thd-lbl { font-family: inherit; font-weight: bold; color: var(--text-muted); }
+        .c1-txt { color: #ec4899; font-weight: bold; } .c2-txt { color: #06b6d4; font-weight: bold; }
+        .hv-cur { margin: 0; gap: 4px; }
+        .pv-chip.hv-c1.on { background: #ec4899; border-color: #ec4899; color: #fff; } .pv-chip.hv-c2.on { background: #06b6d4; border-color: #06b6d4; color: #fff; }
+        .hv-wrap:not(.zv-wrap) > .hv-table-wrap { display: none; }
+        .hv-wrap > .hv-bars { flex: 1 1 100%; }
+        .modal-content.hv-modal { width: auto; max-width: 95vw; }
+        .hv-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 10px; }
+        .hv-modal-head h3 { margin: 0; font-size: 1em; color: var(--primary-color); }
+        .hv-modal-body { max-height: 75vh; overflow: auto; }
+        .hv-modal-body .stats-table.hv-table { font-size: 0.85em; overflow: visible; }
         .hv-cyc { margin: 0; } .hv-cyc select { font-size: 0.95em; }
         .hv-wrap { display: flex; gap: 16px; align-items: flex-start; margin-top: 8px; }
         .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
@@ -247,14 +260,15 @@
         .pv-timeline { flex-grow: 0 !important; }
         .pv-card { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--table-bg); break-inside: avoid; page-break-inside: avoid; }
         .pv-title { font-weight: bold; font-size: 0.85em; margin-bottom: 4px; color: var(--text-main); }
-        .pv-pair { display: flex; gap: 40px; justify-content: center; }
+        .pv-pair { display: flex; gap: 40px; justify-content: center; position: relative; padding-bottom: 12px; }
+        .pv-card:hover .pv-resizer { background-color: rgba(14, 165, 233, 0.1); }
         .pv-col { display: flex; flex-direction: column; align-items: center; width: 340px; }
         .pv-lbl { font-size: 0.75em; font-weight: bold; }
         .pv-lbl.c1 { color: #ec4899; } .pv-lbl.c2 { color: #06b6d4; }
         .pv-canvas { display: block; }
-        .pv-legend { font-family: monospace, monospace; font-size: 0.78em; line-height: 1.5; color: var(--text-main); align-self: stretch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pv-legend { font-family: monospace, monospace; font-size: 0.78em; line-height: 1.5; color: var(--text-main); align-self: stretch; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pv-sw { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
-        @media screen and (max-width: 768px) { .pv-card { max-width: 100%; box-sizing: border-box; } .pv-pair { gap: 6px; } .pv-col { width: 150px; } .pv-canvas { width: 150px !important; height: 150px !important; } .pv-legend { font-size: 0.62em; white-space: normal; } }
+        @media screen and (max-width: 768px) { .pv-card { max-width: 100%; box-sizing: border-box; } .pv-resizer { display: none; } .pv-pair { gap: 6px; } .pv-col { width: 150px; } .pv-canvas { width: 150px !important; height: 150px !important; } .pv-legend { font-size: 0.62em; white-space: normal; } }
         @media print {
             @page { size: landscape; margin: 10mm; }
             :root {
@@ -395,6 +409,7 @@
             .analysis-section[style*="display: none"], body.print-hide-analog .analysis-section, .analysis-section.section-collapsed { display: none !important; }
             .section-tools, .zv-fit { display: none !important; }
             .hv-table-wrap { max-height: none !important; overflow: visible !important; }
+            .hv-wrap:not(.zv-wrap) > .hv-table-wrap { display: block !important; flex: 0 0 auto !important; max-width: 55% !important; } .hv-wrap:not(.zv-wrap) > .hv-bars { flex: 1 1 0 !important; min-width: 0 !important; } .hv-tbtn { display: none !important; }
             .stats-table.hv-table { font-size: 6.5pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
             .analysis-section > .chart-header, .analysis-section > .pv-pick { break-after: avoid; page-break-after: avoid; }
             .print-dig-pages { display: block !important; }
@@ -1994,7 +2009,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, pvSel: pvState.sel ? [...pvState.sel] : null, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2022,8 +2037,8 @@
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
-        const sec = state.sections || {}; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2;
-        const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
+        const sec = state.sections || {}; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
+        const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
@@ -3770,8 +3785,8 @@
     // of Show buttons (any number of charts, or All), and one card per analog chart, one card per row, in the chart
     // order. Each card starts with a time line of its signals with the C1 and C2 cursors, which can be set, dragged
     // and zoomed exactly as on the analog charts.
-    const pvState = { id: 'row-PhasorView', sel: null, collapsed: false, cards: [] };
-    const hvState = { id: 'row-HarmonicView', sel: null, collapsed: false, cards: [], cycles: 2 };
+    const pvState = { id: 'row-PhasorView', sel: null, collapsed: false, cards: [], sizes: {} };
+    const hvState = { id: 'row-HarmonicView', sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false] };   // show: C1, C2 (at least one on)
     const cleanChName = (i) => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
     function analysisCardList(groupedChannels, keep) {
         const cards = [];
@@ -3889,12 +3904,23 @@
                 pair.appendChild(col); card.cv.push({ cv, lbl }); card.legend.push(lg);
             });
             el.appendChild(pair);
+            if (pvState.sizes[card.title]) card.pvSize = pvState.sizes[card.title];
+            // drag handle under the circles: makes both diagrams of this card bigger or smaller
+            const rz = document.createElement('div'); rz.className = 'resizer pv-resizer'; rz.title = 'Drag to make the phasor diagrams taller or shorter'; pair.appendChild(rz);
+            rz.addEventListener('mousedown', (e) => {
+                e.preventDefault(); const y0 = e.clientY, s0 = card.pvSize || PV_SIZE; document.body.style.cursor = 'ns-resize';
+                const move = (ev) => { card.pvSize = Math.round(Math.min(800, Math.max(160, s0 + ev.clientY - y0))); drawPhasorView(); };
+                const up = () => { document.body.style.cursor = ''; document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); pvState.sizes[card.title] = card.pvSize; saveViewState(); };
+                document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+            });
         }, drawPhasorView);
     }
     function drawPhasorView() {
         const vis = sectionVisibleCards(pvState);
         const txt = getTextColor(), grid = getGridColor(), dpr = window.devicePixelRatio || 1;
         vis.forEach(card => {
+            const PS = card.pvSize || PV_SIZE;   // diagram size, set by dragging the handle under the circles
+            card.cv.forEach(({ cv }) => { cv.parentElement.style.width = card.pvSize && !isPhoneLayout() ? (PS + 40) + 'px' : ''; });
             const cols = phasorColors(card);
             const names = card.indices.map(cleanChName);
             const vals = card.indices.map(i => phasorVals[i]);
@@ -3902,14 +3928,14 @@
             [1, 2].forEach((n, k) => {
                 const { cv, lbl } = card.cv[k]; const t = n === 1 ? cursor1 : cursor2;
                 lbl.textContent = `C${n}` + (t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : '');
-                cv.width = PV_SIZE * dpr; cv.height = PV_SIZE * dpr; cv.style.width = PV_SIZE + 'px'; cv.style.height = PV_SIZE + 'px';
-                const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, PV_SIZE, PV_SIZE);
-                const cx = PV_SIZE / 2, cy = PV_SIZE / 2, R = PV_SIZE / 2 - 22;
+                cv.width = PS * dpr; cv.height = PS * dpr; cv.style.width = PS + 'px'; cv.style.height = PS + 'px';
+                const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, PS, PS);
+                const cx = PS / 2, cy = PS / 2, R = PS / 2 - 22;
                 // rings at 50% and 100% of the largest magnitude in this card, axes every 30°
                 c.strokeStyle = grid; c.lineWidth = 1;
                 [0.5, 1].forEach(f => { c.beginPath(); c.arc(cx, cy, R * f, 0, 2 * Math.PI); c.stroke(); });
                 for (let a = 0; a < 180; a += 30) { const r = a * Math.PI / 180; c.beginPath(); c.moveTo(cx - R * Math.cos(r), cy + R * Math.sin(r)); c.lineTo(cx + R * Math.cos(r), cy - R * Math.sin(r)); c.stroke(); }
-                c.fillStyle = txt; c.font = (PV_SIZE >= 260 ? 11 : 9) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillStyle = txt; c.font = (PS >= 260 ? 11 : 9) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
                 c.fillText('0°', cx + R + 9, cy); c.fillText('90°', cx, cy - R - 8); c.fillText('180°', cx - R - 11, cy); c.fillText('-90°', cx, cy + R + 8);
                 const lines = [];
                 vals.forEach((v, i) => {
@@ -3955,16 +3981,52 @@
     }
     function createHarmonicViewRow(groupedChannels) {
         createAnalysisSection(hvState, 'Harmonic View', analysisCardList(groupedChannels, i => !cfgData.analogs[i].isComplex), (card, el) => {
+            const info = document.createElement('div'); info.className = 'hv-info';
+            const thd = document.createElement('div'); thd.className = 'hv-thd'; info.appendChild(thd);
+            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip hv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show the harmonic table in a pop-up';
+            tb.addEventListener('click', () => openHarmonicTable(card)); info.appendChild(tb); el.appendChild(info);
             const wrap = document.createElement('div'); wrap.className = 'hv-wrap';
             const bc = document.createElement('div'); bc.className = 'hv-bars'; const cv = document.createElement('canvas'); bc.appendChild(cv);
-            const tw = document.createElement('div'); tw.className = 'hv-table-wrap';
-            wrap.appendChild(bc); wrap.appendChild(tw); el.appendChild(wrap); card.barCanvas = cv; card.tableWrap = tw;
+            const tw = document.createElement('div'); tw.className = 'hv-table-wrap';   // shown in the pop-up and in print
+            wrap.appendChild(bc); wrap.appendChild(tw); el.appendChild(wrap); card.barCanvas = cv; card.tableWrap = tw; card.thdEl = thd;
         }, drawHarmonicView, (tools) => {
             const lab = document.createElement('label'); lab.className = 'pv-pick hv-cyc'; lab.innerHTML = '<span>Window</span>';
             const sel = document.createElement('select'); sel.innerHTML = [1, 2, 4, 10].map(c => `<option value="${c}">${c} cycle${c > 1 ? 's' : ''}</option>`).join('');
             sel.value = String(hvState.cycles); sel.addEventListener('change', () => { hvState.cycles = parseInt(sel.value) || 2; drawHarmonicView(); saveViewState(); });
             lab.appendChild(sel); tools.appendChild(lab);
+            // C1 / C2 buttons: which cursors the bars and the table show; the last one on cannot be switched off
+            const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur';
+            const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', hvState.show[k]));
+            ['C1', 'C2'].forEach((t, k) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t;
+                b.addEventListener('click', () => { const nx = hvState.show.slice(); nx[k] = !nx[k]; if (!nx[0] && !nx[1]) return; hvState.show = nx; paint(); drawHarmonicView(); refreshHarmonicPopup(); saveViewState(); });
+                cb.appendChild(b);
+            });
+            paint(); tools.appendChild(cb);
         });
+    }
+    // pop-up with a card's harmonic table, sized to the table
+    let hvPopupCard = null;
+    function openHarmonicTable(card) {
+        let m = document.getElementById('hvTableModal');
+        if (!m) {
+            m = document.createElement('div'); m.className = 'modal'; m.id = 'hvTableModal';
+            m.innerHTML = '<div class="modal-content hv-modal"><div class="hv-modal-head"><h3></h3><button type="button" class="section-toggle">Close</button></div><div class="hv-modal-body"></div></div>';
+            document.body.appendChild(m);
+            const close = () => { m.style.display = 'none'; hvPopupCard = null; };
+            m.addEventListener('click', (e) => { if (e.target === m) close(); });
+            m.querySelector('.section-toggle').addEventListener('click', close);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.style.display === 'flex') { e.stopPropagation(); close(); } }, true);
+        }
+        hvPopupCard = card; m.style.display = 'flex'; refreshHarmonicPopup();
+    }
+    function refreshHarmonicPopup() {
+        const m = document.getElementById('hvTableModal'); if (!m || !hvPopupCard || m.style.display !== 'flex') return;
+        const card = hvPopupCard; m.querySelector('h3').textContent = `${card.title} · harmonics (${hvState.cycles} cycle${hvState.cycles > 1 ? 's' : ''})`;
+        const t = card.tableWrap.querySelector('table'); const body = m.querySelector('.hv-modal-body');
+        body.innerHTML = t ? t.outerHTML : '--';
+        const hr = body.querySelector('thead tr'); const top2 = hr ? hr.getBoundingClientRect().height : 0;
+        body.querySelectorAll('thead tr:nth-child(2) th').forEach(th => th.style.top = top2 + 'px');
     }
     function drawHarmonicView() {
         const vis = sectionVisibleCards(hvState); if (!vis.length) return;
@@ -3977,7 +4039,9 @@
             const hmax = Math.max(1, ...sp.flat().filter(Boolean).map(s => s.hmax));
             const labels = ['DC']; for (let h = 2; h <= hmax; h++) labels.push(String(h));
             const datasets = [];
+            const show = hvState.show;
             sp.forEach((pair, i) => pair.forEach((s, k) => {
+                if (!show[k]) return;
                 const data = labels.map((l, j) => !s ? null : j === 0 ? pct(Math.abs(s.dc), s.mag[1]) : (j + 1 <= s.hmax ? pct(s.mag[j + 1], s.mag[1]) : null));
                 datasets.push({ label: `${names[i]} C${k + 1}`, data, backgroundColor: k === 0 ? cols[i] : cols[i] + '66', borderColor: cols[i], borderWidth: k === 0 ? 0 : 1 });
             }));
@@ -3995,8 +4059,11 @@
             // table: fundamental value, DC, each order and THD in % of the fundamental, at C1 and C2 for each signal
             const unitOf = (cIdx) => channelMetadata[cIdx].unit, scl = (cIdx) => channelScales[cIdx] || 1;
             let h1 = '<tr><th rowspan="2">Order</th>', h2 = '<tr>';
-            card.indices.forEach((cIdx, i) => { h1 += `<th colspan="2" style="color:${cols[i]}">${escapeHtml(names[i])}</th>`; h2 += '<th class="c1-head">C1</th><th class="c2-head">C2</th>'; });
-            const row = (lbl, f) => '<tr><td>' + lbl + '</td>' + sp.map((pair, i) => pair.map(s => `<td>${s ? f(s, card.indices[i]) : '--'}</td>`).join('')).join('') + '</tr>';
+            const nShow = show.filter(Boolean).length;
+            card.indices.forEach((cIdx, i) => { h1 += `<th colspan="${nShow}" style="color:${cols[i]}">${escapeHtml(names[i])}</th>`; h2 += (show[0] ? '<th class="c1-head">C1</th>' : '') + (show[1] ? '<th class="c2-head">C2</th>' : ''); });
+            const row = (lbl, f) => '<tr><td>' + lbl + '</td>' + sp.map((pair, i) => pair.map((s, k) => !show[k] ? '' : `<td>${s ? f(s, card.indices[i]) : '--'}</td>`).join('')).join('') + '</tr>';
+            // THD of each signal, shown above the bars
+            card.thdEl.innerHTML = '<span class="hv-thd-lbl">THD</span>' + sp.map((pair, i) => `<span class="hv-thd-item"><b style="color:${cols[i]}">${escapeHtml(names[i])}</b>` + pair.map((s, k) => !show[k] ? '' : ` <span class="c${k + 1}-txt">C${k + 1}</span> ${s ? fmtP(s.thd) : '--'} %`).join('') + '</span>').join('');
             let rows = row('Fund', (s, c) => `${(s.mag[1] / scl(c)).toFixed(3)} ${escapeHtml(unitOf(c))}`)
                 + row('DC %', s => fmtP(pct(Math.abs(s.dc), s.mag[1])))
                 + row('THD %', s => fmtP(s.thd))
@@ -4007,6 +4074,7 @@
             const hr = card.tableWrap.querySelector('thead tr'); const top2 = hr ? hr.getBoundingClientRect().height : 0;
             card.tableWrap.querySelectorAll('thead tr:nth-child(2) th').forEach(th => th.style.top = top2 + 'px');
         });
+        refreshHarmonicPopup();
     }
 
     // ---- Impedance Analysis: loop impedances on the R-X plane from the fundamental phasors (same FFT window,
