@@ -2,6 +2,12 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.19.1] - 2026-12-07
+
+### Changed
+- Harmonic View: the Table button sits on the title row beside the hide icon, both the same height.
+- Harmonic View: works at C1 only; the C1/C2 buttons, the Cursor column and the C1 labels are removed.
+
 ## [1.19.0] - 2026-12-07
 
 ### Added

@@ -259,8 +259,9 @@
         .pv-card > .hv-table-wrap { display: none; max-width: 100%; max-height: none; overflow-x: auto; margin-top: 14px; }
         .pv-card > .hv-table-wrap.hv-open { display: block; }
         .pv-card > .hv-table-wrap .stats-table.hv-table { margin: 0 auto; }
-        .pv-card > .hv-table-wrap .hv-table td:nth-child(2) { text-align: center; font-weight: bold; }
         .hv-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .hv-title-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .hv-title-btns > button { height: 30px; box-sizing: border-box; margin: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85em; }
         .section-toggle.section-toggle-icon { padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
         .hv-bars .hv-resizer { bottom: -6px; } .pv-card:hover .hv-resizer { background-color: rgba(14, 165, 233, 0.1); }
         .pv-chip.hv-tbtn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
@@ -4081,11 +4082,13 @@
             // hide icon at the right of the card title: takes this chart out of the Show selection
             const t = el.querySelector('.pv-title'); t.classList.add('hv-title');
             const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
-            hb.addEventListener('click', () => hideHarmonicCard(card)); t.appendChild(hb);
-            const info = document.createElement('div'); info.className = 'hv-info';
-            const thd = document.createElement('div'); thd.className = 'hv-thd'; info.appendChild(thd);
+            hb.addEventListener('click', () => hideHarmonicCard(card));
+            // Table button beside the hide icon, same height
             const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip hv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show or hide the harmonic table under the bar chart';
-            tb.addEventListener('click', () => openHarmonicTable(card)); info.appendChild(tb); el.appendChild(info);
+            tb.addEventListener('click', () => openHarmonicTable(card));
+            const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(tb); btns.appendChild(hb); t.appendChild(btns);
+            const info = document.createElement('div'); info.className = 'hv-info';
+            const thd = document.createElement('div'); thd.className = 'hv-thd'; info.appendChild(thd); el.appendChild(info);
             const wrap = document.createElement('div'); wrap.className = 'hv-wrap';
             const bc = document.createElement('div'); bc.className = 'hv-bars'; const cv = document.createElement('canvas'); bc.appendChild(cv);
             if (hvState.heights[card.title]) bc.style.height = hvState.heights[card.title] + 'px';
@@ -4105,15 +4108,6 @@
             const sel = document.createElement('select'); sel.innerHTML = [1, 2, 4, 10].map(c => `<option value="${c}">${c} cycle${c > 1 ? 's' : ''}</option>`).join('');
             sel.value = String(hvState.cycles); sel.addEventListener('change', () => { hvState.cycles = parseInt(sel.value) || 2; drawHarmonicView(); saveViewState(); });
             lab.appendChild(sel); tools.appendChild(lab);
-            // C1 / C2 buttons: which cursors the bars and the table show; the last one on cannot be switched off
-            const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur';
-            const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', hvState.show[k]));
-            ['C1', 'C2'].forEach((t, k) => {
-                const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t;
-                b.addEventListener('click', () => { const nx = hvState.show.slice(); nx[k] = !nx[k]; if (!nx[0] && !nx[1]) return; hvState.show = nx; paint(); drawHarmonicView(); saveViewState(); });
-                cb.appendChild(b);
-            });
-            paint(); tools.appendChild(cb);
         });
     }
     // the Table button shows the harmonic table in its own space under the bar chart; it follows the cursors as they move
@@ -4135,15 +4129,15 @@
         const pct = (v, f) => f > 0 && isFinite(v) ? 100 * v / f : NaN, fmtP = (v) => isFinite(v) ? v.toFixed(2) : '--';
         vis.forEach(card => {
             const cols = phasorColors(card), names = card.indices.map(cleanChName);
-            const sp = card.indices.map(cIdx => [harmonicSpectrum(cIdx, idx1, hvState.cycles), harmonicSpectrum(cIdx, idx2, hvState.cycles)]);
+            const sp = card.indices.map(cIdx => [harmonicSpectrum(cIdx, idx1, hvState.cycles), null]);
             const hmax = Math.max(1, ...sp.flat().filter(Boolean).map(s => s.hmax));
             const labels = ['DC']; for (let h = 2; h <= hmax; h++) labels.push(String(h));
             const datasets = [];
-            const show = hvState.show;
+            const show = [true, false];   // Harmonic View works at C1 only
             sp.forEach((pair, i) => pair.forEach((s, k) => {
                 if (!show[k]) return;
                 const data = labels.map((l, j) => !s ? null : j === 0 ? pct(Math.abs(s.dc), s.mag[1]) : (j + 1 <= s.hmax ? pct(s.mag[j + 1], s.mag[1]) : null));
-                datasets.push({ label: `${names[i]} C${k + 1}`, data, backgroundColor: k === 0 ? cols[i] : cols[i] + '66', borderColor: cols[i], borderWidth: k === 0 ? 0 : 1 });
+                datasets.push({ label: names[i], data, backgroundColor: k === 0 ? cols[i] : cols[i] + '66', borderColor: cols[i], borderWidth: k === 0 ? 0 : 1 });
             }));
             if (!card.bar) {
                 card.bar = new Chart(card.barCanvas.getContext('2d'), {
@@ -4162,17 +4156,17 @@
             const cols2 = [];
             const row = (lbl, f) => cols2.push([lbl, f]);
             // THD of each signal, shown above the bars
-            card.thdEl.innerHTML = '<span class="hv-thd-lbl">THD</span>' + sp.map((pair, i) => `<span class="hv-thd-item"><b style="color:${cols[i]}">${escapeHtml(names[i])}</b>` + pair.map((s, k) => !show[k] ? '' : ` <span class="c${k + 1}-txt">C${k + 1}</span> ${s ? fmtP(s.thd) : '--'} %`).join('') + '</span>').join('');
+            card.thdEl.innerHTML = '<span class="hv-thd-lbl">THD</span>' + sp.map((pair, i) => `<span class="hv-thd-item"><b style="color:${cols[i]}">${escapeHtml(names[i])}</b>` + pair.map((s, k) => !show[k] ? '' : ` ${s ? fmtP(s.thd) : '--'} %`).join('') + '</span>').join('');
             row('Fund', (s, c) => `${(s.mag[1] / scl(c)).toFixed(3)} ${escapeHtml(unitOf(c))}`)
                 + row('DC %', s => fmtP(pct(Math.abs(s.dc), s.mag[1])))
                 + row('THD %', s => fmtP(s.thd))
                 + row('I2/I1 %', s => fmtP(pct(s.mag[2], s.mag[1])));
             row('Fund %', s => fmtP(pct(s.mag[1], s.mag[1])));
             for (let h = 2; h <= hmax; h++) row(`H${h} %`, s => h <= s.hmax ? fmtP(pct(s.mag[h], s.mag[1])) : '--');
-            let head = '<tr><th>Signal</th><th>Cursor</th>' + cols2.map(c => `<th>${c[0]}</th>`).join('') + '</tr>', body = '';
+            let head = '<tr><th>Signal</th>' + cols2.map(c => `<th>${c[0]}</th>`).join('') + '</tr>', body = '';
             sp.forEach((pair, i) => pair.forEach((s, k) => {
                 if (!show[k]) return;
-                body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td><td class="c${k + 1}-txt">C${k + 1}</td>` + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
+                body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td>` + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
             }));
             card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
         });
