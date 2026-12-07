@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.18.1] - 2026-12-07
+
+### Changed
+- Impedance Analysis: the C1 and C2 tables sit side by side under each plot, and both cursors are always marked on the R-X plots; the C1/C2 buttons are removed.
+
 ## [1.18.0] - 2026-12-07
 
 ### Added

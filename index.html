@@ -238,6 +238,7 @@
         #row-TimeLine select { max-width: 60%; padding: 3px 6px; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .analysis-zone { gap: 10px; } #row-TimeLine { top: 0; } }
         @media print { .analysis-zone { display: block; } #row-TimeLine { display: none !important; } }
+        .zv-tables { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; max-width: 100%; }
         .stats-table.zv-table { width: auto; table-layout: auto; font-size: 0.8em; margin: 0; }
         .stats-table.zv-table th, .stats-table.zv-table td { padding: 3px 12px; font-family: monospace, monospace; text-align: right; width: auto; }
         .stats-table.zv-table th { text-align: center; font-family: inherit; background: var(--table-th); color: var(--text-main); }
@@ -4240,15 +4241,6 @@
                 x.addEventListener('click', () => { zvState.rio = null; rebuildImpedanceView(); saveViewState(); }); rio.appendChild(x);
             }
             tools.appendChild(rio);
-            // C1 / C2 buttons: which cursors are marked and listed; the last one on cannot be switched off
-            const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur';
-            const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', zvState.show[k]));
-            ['C1', 'C2'].forEach((t, k) => {
-                const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t;
-                b.addEventListener('click', () => { const nx = zvState.show.slice(); nx[k] = !nx[k]; if (!nx[0] && !nx[1]) return; zvState.show = nx; paint(); drawImpedanceView(); saveViewState(); });
-                cb.appendChild(b);
-            });
-            paint(); tools.appendChild(cb);
         });
     }
     function rebuildImpedanceView() {
@@ -4373,7 +4365,7 @@
     function drawImpedanceView() {
         const vis = sectionVisibleCards(zvState); if (!vis.length) return;
         const idx = [cursor1 !== null ? getIndexForTime(cursor1) : -1, cursor2 !== null ? getIndexForTime(cursor2) : -1], tms = [cursor1, cursor2];
-        const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = zvState.show;
+        const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = [true, true];   // both cursors are always marked and listed
         const [t0, t1] = zvTimeRange();
         vis.forEach(card => {
             const P = zvPhasors(card), loops = ZV_LOOPS[card.loop];
@@ -4448,18 +4440,18 @@
             for (let pass = 0; pass < 3; pass++) { if (!card.rxUser) setRange(); else if (pass) keepShape(); card.rx.update('none'); }
             if (card.rxUser) keepShape(); else setRange();
             card.rx.update('none');
-            // table: one block per cursor shown, each with the three loops
+            // tables: a C1 table and a C2 table side by side, each with the three loops
             if (card.tableWrap.style.display !== 'none' || true) {
-                let rows = '';
+                let tables = '';
                 [0, 1].forEach(c => {
-                    if (!show[c]) return;
-                    const t = tms[c]; rows += `<tr class="zv-cur-row"><td colspan="5" class="c${c + 1}-txt">C${c + 1}${t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : ''}</td></tr>`;
+                    const t = tms[c]; let rows = `<tr class="zv-cur-row"><td colspan="5" class="c${c + 1}-txt">C${c + 1}${t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : ''}</td></tr>`;
                     loops.forEach((lp, j) => {
                         const z = at[j][c], cell = (f) => `<td>${z ? f(z) : '--'}</td>`;
                         rows += `<tr><td style="color:${cols[j]}">${lp[0]}</td>${cell(z => zvFmt(Math.hypot(z[0], z[1])))}${cell(z => (Math.atan2(z[1], z[0]) * 180 / Math.PI).toFixed(2))}${cell(z => zvFmt(z[0]))}${cell(z => zvFmt(z[1]))}</tr>`;
                     });
+                    tables += `<table class="stats-table zv-table"><thead><tr><th>Loop</th><th>Z (${ohm})</th><th>θ (°)</th><th>R (${ohm})</th><th>X (${ohm})</th></tr></thead><tbody>${rows}</tbody></table>`;
                 });
-                card.tableWrap.innerHTML = `<table class="stats-table zv-table"><thead><tr><th>Loop</th><th>Z (${ohm})</th><th>θ (°)</th><th>R (${ohm})</th><th>X (${ohm})</th></tr></thead><tbody>${rows}</tbody></table>`
+                card.tableWrap.innerHTML = `<div class="zv-tables">${tables}</div>`
                     + (card.loop === 'PG' ? `<div class="zv-note">k0 = ${zvState.k0m} ∠ ${zvState.k0a}°, IN = IA + IB + IC</div>` : '')
                     + (zvState.rio ? `<div class="zv-note">Zones: ${escapeHtml(zvState.rio.name)}${zones.length ? '' : ' (none for these loops)'}</div>` : '');
             }
