@@ -231,10 +231,13 @@
         .zv-plot .zv-resizer { bottom: -6px; } .pv-card:hover .zv-resizer { background-color: rgba(14, 165, 233, 0.1); } .zv-resizer { touch-action: none; }
         .zv-table-wrap { margin-top: 12px; overflow-x: auto; display: flex; flex-direction: column; align-items: center; }
         .zv-table-wrap[style*="display: none"] { display: none; }
-        .zv-slider { margin: 4px 0 0; gap: 10px; flex-wrap: nowrap; }
-        .zv-slider input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #ec4899; }
-        .zv-slider-t { font-family: monospace, monospace; color: var(--text-main); min-width: 90px; text-align: right; }
-        @media print { .zv-slider { display: none !important; } }
+        /* Analysis area: the shared Time Line stays pinned under the toolbar while Phasor, Harmonic and Impedance scroll past, up to the digital chart */
+        .analysis-zone { display: flex; flex-direction: column; gap: 15px; }
+        #row-TimeLine { position: sticky; top: 75px; z-index: 60; flex-direction: column; gap: 4px; box-shadow: 0 4px 8px -2px rgba(0,0,0,0.25); }
+        #row-TimeLine .chart-header { margin-bottom: 0; }
+        #row-TimeLine select { max-width: 60%; padding: 3px 6px; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
+        @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .analysis-zone { gap: 10px; } #row-TimeLine { top: 0; } }
+        @media print { .analysis-zone { display: block; } #row-TimeLine { display: none !important; } }
         .stats-table.zv-table { width: auto; table-layout: auto; font-size: 0.8em; margin: 0; }
         .stats-table.zv-table th, .stats-table.zv-table td { padding: 3px 12px; font-family: monospace, monospace; text-align: right; width: auto; }
         .stats-table.zv-table th { text-align: center; font-family: inherit; background: var(--table-th); color: var(--text-main); }
@@ -2056,7 +2059,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2084,7 +2087,7 @@
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
-        const sec = state.sections || {}; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
+        const sec = state.sections || {}; tlState.sel = sec.tl || null; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
         const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
@@ -3833,10 +3836,10 @@
 
     // ---- Analysis sections (Phasor View, Harmonic View) share one layout: a header with a Hide/Show button, a row
     // of Show buttons (any number of charts, or All), and one card per analog chart, one card per row, in the chart
-    // order. Each card starts with a time line of its signals with the C1 and C2 cursors, which can be set, dragged
+    // order. The cursors are set on the shared Time Line above the sections (and on any analog chart).
     // and zoomed exactly as on the analog charts.
-    const pvState = { id: 'row-PhasorView', sel: null, collapsed: false, cards: [], sizes: {} };
-    const hvState = { id: 'row-HarmonicView', sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false] };   // show: C1, C2 (at least one on)
+    const pvState = { id: 'row-PhasorView', noTimeline: true, sel: null, collapsed: false, cards: [], sizes: {} };
+    const hvState = { id: 'row-HarmonicView', noTimeline: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false] };   // show: C1, C2 (at least one on)
     const cleanChName = (i) => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
     function analysisCardList(groupedChannels, keep) {
         const cards = [];
@@ -3884,7 +3887,7 @@
             buildBody(card, el); body.appendChild(el); card.el = el; state.cards.push(card);
         });
         row.appendChild(body);
-        document.getElementById('workspaceContainer').appendChild(row);
+        (document.getElementById('analysisZone') || document.getElementById('workspaceContainer')).appendChild(row);
         const applyCollapsed = () => {
             row.classList.toggle('section-collapsed', state.collapsed);
             tog.textContent = state.collapsed ? 'Show' : 'Hide'; tog.title = state.collapsed ? `Show the ${title}` : `Hide the ${title} (it is then not printed either)`;
@@ -3935,7 +3938,41 @@
         return card.indices.map((cIdx, i) => (ch && ch.data.datasets[i] && ch.data.datasets[i].borderColor) || defaultColors[i % defaultColors.length]);
     }
     function createAnalysisSections(groupedChannels) {
+        const zone = document.createElement('div'); zone.className = 'analysis-zone'; zone.id = 'analysisZone';
+        document.getElementById('workspaceContainer').appendChild(zone);
+        createTimeLineRow(groupedChannels);
         createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow();
+        if (!zone.querySelector('.analysis-section')) zone.remove();
+    }
+    // ---- Time Line: one chart of a chosen analog signal (or group) with the C1 and C2 cursors, placed after the analog
+    // charts and pinned at the top of the window while the Phasor, Harmonic and Impedance sections scroll by; cursors,
+    // zoom and pan work exactly as on the analog charts. The signal is picked from the drop-down.
+    const tlState = { sel: null, card: null };
+    function createTimeLineRow(groupedChannels) {
+        tlState.card = null;
+        const list = analysisCardList(groupedChannels, () => true); if (!list.length) return;
+        const row = document.createElement('div'); row.className = 'chart-row'; row.id = 'row-TimeLine';
+        const header = document.createElement('div'); header.className = 'chart-header';
+        header.innerHTML = '<h3 style="margin:0; color:var(--primary-color);">Time Line</h3>';
+        const sel = document.createElement('select'); sel.title = 'Signal shown on the time line';
+        list.forEach(c => { const o = document.createElement('option'); o.value = c.title; o.textContent = c.title; sel.appendChild(o); });
+        header.appendChild(sel); row.appendChild(header);
+        const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = isPhoneLayout() ? '110px' : '140px';
+        row.appendChild(tl); addResizer(tl);
+        document.getElementById('analysisZone').appendChild(row);
+        const build = () => {
+            const card = list.find(c => c.title === sel.value) || list[0];
+            const range = tlState.card && tlState.card.chart ? [tlState.card.chart.scales.x.min, tlState.card.chart.scales.x.max] : null;
+            if (tlState.card && tlState.card.chart) { tlState.card.chart.destroy(); charts = charts.filter(x => x !== tlState.card.chart); }
+            tl.querySelectorAll('canvas').forEach(c => c.remove());
+            const cv = document.createElement('canvas'); tl.insertBefore(cv, tl.firstChild);
+            tlState.card = { title: card.title, rowId: card.rowId, indices: card.indices, tlc: cv };
+            makeCardTimeline(tlState.card);
+            if (range) { const o = tlState.card.chart.options.scales.x; o.min = range[0]; o.max = range[1]; tlState.card.chart.update('none'); }
+        };
+        sel.value = list.some(c => c.title === tlState.sel) ? tlState.sel : list[0].title;
+        build();
+        sel.addEventListener('change', () => { tlState.sel = sel.value; build(); saveViewState(); });
     }
     function drawAnalysisViews() { drawPhasorView(); drawHarmonicView(); drawImpedanceView(); }
 
@@ -4213,32 +4250,6 @@
             });
             paint(); tools.appendChild(cb);
         });
-        addImpedanceSlider();
-    }
-    // a C1 slider above each R-X plot: slide C1 through the record and follow the impedance; all sliders move together
-    function addImpedanceSlider() {
-        zvState.cards.forEach(card => {
-            const wrap = document.createElement('div'); wrap.className = 'pv-pick zv-slider';
-            wrap.innerHTML = `<span class="c1-txt">C1</span><input type="range" min="0" max="${timeData.length - 1}" step="1"><span class="zv-slider-t"></span>`;
-            card.plotEl.before(wrap);
-            const r = wrap.querySelector('input'); let pending = false;
-            // keep the plots still while sliding (Fit puts the automatic range back)
-            const hold = () => zvState.cards.forEach(c => { if (c.rx) c.rxUser = true; });
-            r.addEventListener('pointerdown', hold); r.addEventListener('keydown', hold);
-            r.addEventListener('input', () => {
-                if (pending) return; pending = true;
-                requestAnimationFrame(() => { pending = false; cursor1 = timeData[parseInt(r.value)]; updateCursors(); saveViewState(); });
-            });
-        });
-        syncImpedanceSlider();
-    }
-    function syncImpedanceSlider() {
-        const row = document.getElementById(zvState.id); if (!row) return;
-        row.querySelectorAll('.zv-slider').forEach(w => {
-            const r = w.querySelector('input'), t = w.querySelector('.zv-slider-t');
-            if (cursor1 !== null && cursor1 !== undefined) { if (document.activeElement !== r) r.value = getIndexForTime(cursor1); t.textContent = `${(+cursor1).toFixed(3)} ${timeUnit}`; }
-            else t.textContent = '--';
-        });
     }
     function rebuildImpedanceView() {
         const old = document.getElementById(zvState.id); const next = old ? old.nextSibling : null;
@@ -4360,7 +4371,6 @@
     }
     const ZV_LIMIT = 100;   // the R-X plots show at most ±100 Ω
     function drawImpedanceView() {
-        syncImpedanceSlider();
         const vis = sectionVisibleCards(zvState); if (!vis.length) return;
         const idx = [cursor1 !== null ? getIndexForTime(cursor1) : -1, cursor2 !== null ? getIndexForTime(cursor2) : -1], tms = [cursor1, cursor2];
         const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = zvState.show;

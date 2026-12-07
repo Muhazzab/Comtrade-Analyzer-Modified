@@ -2,6 +2,15 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.18.0] - 2026-12-07
+
+### Added
+- Time Line: one shared time chart after the analog charts, with the C1 and C2 cursors. It stays pinned at the top of the window while the Phasor, Harmonic and Impedance sections scroll by, and scrolls away at the digital chart. Click, drag, zoom and pan work as on the analog charts. A drop-down picks the signal or group shown (kept on refresh).
+
+### Changed
+- Phasor View and Harmonic View cards no longer have their own time line; the shared Time Line replaces them (it is not printed).
+- Impedance Analysis: the C1 slider is removed; C1 and C2 are set on the Time Line (C1/C2 buttons still choose which points and table rows are shown).
+
 ## [1.17.1] - 2026-12-07
 
 ### Changed
