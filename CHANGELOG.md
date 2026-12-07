@@ -2,6 +2,22 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.20.0] - 2026-12-07
+
+### Added
+- Fault Location section on the main page, after Impedance Analysis: fault type, distance, distance range, loop impedance, fault timing (inception, clearing, duration, fault and pre-fault times, mutual status), a chart of the distance over the fault window with the fault time marked, and the loop table. Buttons: C1 takes the pre-fault time from cursor C1, C2 takes the fault time from cursor C2 (both off by default: automatic timing), Settings opens the Fault Analysis pop-up, and a hide icon.
+- Fault timing: inception and clearing are found from the currents. Auto fault time is the steadiest part of the fault window, and auto pre-fault is one cycle before inception. Distance range = 10th to 90th percentile of the distance over the fault window.
+- Fault Analysis: Parallel Line Effect panel with the parallel line IN, a mutual compensation switch, and a minimum IN / IN parallel ratio (80 % by default). Compensation is blocked automatically when the actual ratio is below the setting.
+
+### Changed
+- Fault Analysis pop-up is regrouped into Line Signals, Fault Timing (fault type, fault at Auto/C1/C2, new pre-fault at Auto/record start/C1/C2), Parallel Line Effect, Algorithms and Line parameters.
+- Fault Analysis results are live: they follow every input, selection and cursor move. The Calculate button is removed.
+- Fault Analysis: the phase-ground impedance list keeps k0 and kr/kx only. Uncompensated and the parallel-line entries are removed, since the Parallel Line Effect panel now controls the mutual compensation.
+- Auto fault type uses the superimposed phase-to-phase current changes and the residual current change, with the zero-sequence voltage as a check. Tested correct on AG, BC, BCG, ABC, CG with 10 Ω Rf, and CA synthetic faults, and on the Haripur AB record.
+
+### Fixed
+- Fault Analysis: clicking a row label no longer opens its drop-down list; only a click on the list does.
+
 ## [1.19.1] - 2026-12-07
 
 ### Changed

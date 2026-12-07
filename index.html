@@ -296,6 +296,16 @@
         .stats-table.fa-table td:first-child { text-align: left; font-family: inherit; font-weight: bold; }
         .stats-table.fa-table td:last-child { font-family: inherit; }
         .stats-table.fa-table tr.fa-main td { background: rgba(220, 38, 38, 0.15); }
+        .fa-timing { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.8em; color: var(--text-main); margin: 0 0 8px; }
+        .fa-timing b { color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+        .fa-switch-wrap, .fa-num { display: inline-flex; align-items: center; gap: 8px; }
+        .fa-num input { width: 90px; padding: 5px 6px; font-family: monospace, monospace; } .fa-num em, .fa-switch-wrap em { font-style: normal; color: var(--text-muted); }
+        .fa-switch { appearance: none; -webkit-appearance: none; width: 38px; height: 20px; border-radius: 10px; background: var(--border-color); position: relative; cursor: pointer; margin: 0; transition: background 0.15s; flex-shrink: 0; }
+        .fa-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+        .fa-switch:checked { background: #dc2626; } .fa-switch:checked::after { left: 20px; }
+        .fa-range-chart { position: relative; height: 200px; margin: 4px 0 10px; }
+        .fa-section-body { margin-top: 4px; }
+        .pv-chip.fa-settings { font-size: 0.85em; }
         .fa-cols { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
         @media screen and (max-width: 768px) { .fa-grid { grid-template-columns: 1fr; } .fa-row { grid-template-columns: 110px 1fr; } .fa-prow { grid-template-columns: 1fr; } .fa-par { max-width: none; } .fa-summary { grid-template-columns: 1fr 1fr; } .fa-result { overflow-x: auto; } }
         .hv-cyc { margin: 0; } .hv-cyc select { font-size: 0.95em; }
@@ -2099,7 +2109,7 @@
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
         zvState.heights = sec.zvHeights && typeof sec.zvHeights === 'object' ? sec.zvHeights : {}; zvState.tables = sec.zvTables && typeof sec.zvTables === 'object' ? sec.zvTables : {}; zvState.rio = sec.zvRio && Array.isArray(sec.zvRio.zones) ? sec.zvRio : null;
-        if (sec.fa && typeof sec.fa === 'object') Object.keys(faState).forEach(k => { if (sec.fa[k] !== undefined) faState[k] = sec.fa[k]; });
+        if (sec.fa && typeof sec.fa === 'object') Object.keys(faState).forEach(k => { if (sec.fa[k] !== undefined) faState[k] = sec.fa[k]; }); faNormalize();
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
     }
@@ -3950,7 +3960,7 @@
         const zone = document.createElement('div'); zone.className = 'analysis-zone'; zone.id = 'analysisZone';
         document.getElementById('workspaceContainer').appendChild(zone);
         createTimeLineRow(groupedChannels);
-        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow();
+        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow(); createFaultLocationRow();
         if (!zone.querySelector('.analysis-section')) zone.remove();
     }
     // ---- Time Line: one chart of a chosen analog signal (or group) with the C1 and C2 cursors, placed after the analog
@@ -3983,7 +3993,7 @@
         build();
         sel.addEventListener('change', () => { tlState.sel = sel.value; build(); saveViewState(); });
     }
-    function drawAnalysisViews() { drawPhasorView(); drawHarmonicView(); drawImpedanceView(); }
+    function drawAnalysisViews() { drawPhasorView(); drawHarmonicView(); drawImpedanceView(); refreshFaultResults(); }
 
     // ---- Phasor View: the fundamental phasors at C1 and C2, as in the value tables (Fund Mag at Phase Ang, after the
     // reference angle). A three-phase group shows its phasors together in one circle, a single signal has its own.
@@ -4479,15 +4489,29 @@
         });
     }
 
-    // ---- Fault Analysis pop-up (header button): one-ended fault location from the fundamental phasors at C1 (or C2).
-    // Line parameters per km in primary or secondary ohms; residual compensation factors are worked out from them.
-    const faState = { v: null, i: null, ip: '', at: 1, units: 'P', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
-        locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto' };
+    // ---- Fault Analysis: one-ended fault location from the fundamental phasors. The pop-up (header button) holds the
+    // settings in panels (Line Signals, Fault Timing, Parallel Line Effect, Algorithms, Line parameters) and shows the
+    // results live; the Fault Location section on the main page shows the same results under the analysis sections.
+    // Fault timing: the inception and clearing are found from the one-cycle change of the phase currents; the fault
+    // phasors are taken where the loop impedance is steadiest (or at C2), the pre-fault phasors one cycle before the
+    // inception (or at C1, or from the first cycle of the record).
+    const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
+        mutOn: false, mutRatio: '80', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
     const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current, ground faults)' };
     const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)' };
-    const FA_IMP_PG = { plain: 'Uncompensated (V / I)', k0: 'k0 compensated', k0m: 'k0 + k0M (parallel line)', krkx: 'kr, kx (RE/RL, XE/XL)', krkxm: 'kr, kx + krM, kxM (parallel line)' };
+    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)' };
+    const FA_AT = { auto: 'Auto (steadiest part of the fault)', c1: 'C1 cursor', c2: 'C2 cursor' };
+    const FA_PRE = { auto: 'Auto (one cycle before inception)', start: 'First cycle of the record', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_TYPES = ['auto', 'AG', 'BG', 'CG', 'AB', 'BC', 'CA', 'ABG', 'BCG', 'CAG', 'ABC'];
+    // settings saved by older versions: Fault at C1/C2 was a number, and the impedance list had more entries
+    function faNormalize() {
+        if (!FA_AT[faState.at]) faState.at = 'auto';
+        if (!FA_PRE[faState.pre]) faState.pre = 'auto';
+        if (!FA_IMP_PG[faState.impPG]) faState.impPG = faState.impPG === 'krkxm' ? 'krkx' : 'k0';
+        if (!FA_TYPES.includes(faState.type)) faState.type = 'auto';
+        faState.mutOn = !!faState.mutOn; if (!isFinite(parseFloat(faState.mutRatio))) faState.mutRatio = '80';
+    }
     // small complex helpers
     const cx = (r, i = 0) => ({ r, i }), cAdd = (a, b) => cx(a.r + b.r, a.i + b.i), cSub = (a, b) => cx(a.r - b.r, a.i - b.i);
     const cMul = (a, b) => cx(a.r * b.r - a.i * b.i, a.r * b.i + a.i * b.r), cScale = (a, k) => cx(a.r * k, a.i * k), cConj = (a) => cx(a.r, -a.i);
@@ -4499,29 +4523,256 @@
         const singles = cfgData.analogs.map((ch, i) => ({ ch, i })).filter(({ ch, i }) => ch && !ch.deleted && !ch.isComplex && signalData[i] && /^[kKMmµu]?A$/.test(zvBaseUnit(i)));
         return { V: gs.V, A: gs.A, N: singles };
     }
+    // phasors of a channel, kept while the record, the window, the reference angle and the frequency tracking stay the same
+    const faPhasorCache = new Map();
+    function faPhasors(idx, fftCycles) {
+        const arr = signalData[idx], c = faPhasorCache.get(idx);
+        if (c && c.arr === arr && c.fft === fftCycles && c.theta === globalThetaRef && c.ft === globalFTrackArr && c.cen === globalIsCentered) return c.P;
+        const P = getPhasorForChannel(idx, fftCycles);
+        faPhasorCache.set(idx, { arr, fft: fftCycles, theta: globalThetaRef, ft: globalFTrackArr, cen: globalIsCentered, P });
+        return P;
+    }
+    // the ohms the measurements are in follow the P/S switch; line parameters are converted to them with the VT/CT ratio
+    function faZRatio(vIdx, iIdx) {
+        const v = cfgData.analogs[vIdx], i = cfgData.analogs[iIdx];
+        const vr = v && v.primary > 0 && v.secondary > 0 ? v.primary / v.secondary : 1, ir = i && i.primary > 0 && i.secondary > 0 ? i.primary / i.secondary : 1;
+        return vr / ir;
+    }
+    // inception and clearing from the one-cycle change of the phase currents (sample by sample)
+    let faTimingCache = null;
+    function faTiming(ig) {
+        const key = [ig.g.name, timeData.length, cfgData.sampleRate].join('|'), src = ig.g.indices.map(i => signalData[i]);
+        if (faTimingCache && faTimingCache.key === key && faTimingCache.src.every((a, k) => a === src[k])) return faTimingCache.res;
+        const n = timeData.length, N = Math.max(4, Math.round(cfgData.sampleRate / cfgData.nominalFreq));
+        const d = new Float64Array(n);
+        for (let k = N; k < n; k++) { let m = 0; for (const a of src) { const x = Math.abs(a[k] - a[k - N]); if (x > m) m = x; } d[k] = m; }
+        let pre = 0, peak = 0; for (let k = N; k < Math.min(n, 2 * N); k++) pre = Math.max(pre, d[k]); for (let k = N; k < n; k++) peak = Math.max(peak, d[k]);
+        const thr = Math.max(4 * pre, 0.08 * peak);
+        let kInc = -1; for (let k = 2 * N; k < n - 2; k++) if (d[k] > thr && d[k + 1] > thr) { kInc = k; break; }
+        let res = null;
+        if (kInc > 0 && peak > 0) {
+            while (kInc > 2 * N && d[kInc - 1] > Math.max(2 * pre, 0.25 * thr)) kInc--;
+            // clearing: the one-cycle rms of the largest phase falls back below the middle between pre-fault and fault level
+            const rms = new Float64Array(n);
+            for (const a of src) { let s2 = 0; for (let k = 0; k < n; k++) { s2 += a[k] * a[k]; if (k >= N) s2 -= a[k - N] * a[k - N]; if (k >= N - 1) { const v = Math.sqrt(Math.max(0, s2) / N); if (v > rms[k]) rms[k] = v; } } }
+            const preR = rms[Math.max(N - 1, kInc - 1)]; let peakR = 0; for (let k = kInc; k < n; k++) peakR = Math.max(peakR, rms[k]);
+            const thrC = preR + 0.5 * (peakR - preR); let kClr = n - 1, kPeak = kInc;
+            for (let k = kInc; k < n; k++) if (rms[k] >= thrC) { kPeak = k; break; }
+            for (let k = kPeak + 1; k < n; k++) if (rms[k] < thrC) { kClr = k; break; }
+            // back to where the one-cycle change of the clearing starts (within the cycle before)
+            if (kClr < n - 1) { const w0 = Math.max(kPeak, kClr - N), w1 = Math.min(n - 1, kClr + Math.round(N / 2)); let mx = 0; for (let k = w0; k <= w1; k++) mx = Math.max(mx, d[k]); for (let k = w0; k <= w1; k++) if (d[k] > 0.3 * mx) { kClr = k; break; } }
+            res = { kInc, kClr, N, cleared: kClr < n - 1 };
+        }
+        faTimingCache = { key, src, res };
+        return res;
+    }
+    // fault type from the superimposed (fault minus pre-fault) currents: the phase-phase changes pick the phases,
+    // the change of the residual current (and the zero-sequence voltage) decides ground
+    function faDetectType(I, Ipre, V, Vpre) {
+        const dI = I.map((x, k) => cSub(x, Ipre[k])), mI = dI.map(cAbs), mxI = Math.max(...mI);
+        const dPP = [cSub(dI[0], dI[1]), cSub(dI[1], dI[2]), cSub(dI[2], dI[0])].map(cAbs), mx = Math.max(...dPP), mn = Math.min(...dPP);
+        if (!(mxI > 0.05 * Math.max(...I.map(cAbs)))) return null;
+        const dIN = cAbs(cAdd(cAdd(dI[0], dI[1]), dI[2])), V0 = cAbs(cScale(cAdd(cAdd(V[0], V[1]), V[2]), 1 / 3)), V1 = Math.max(...Vpre.map(cAbs)) || Math.max(...V.map(cAbs));
+        const ground = dIN > 0.15 * mxI || (dIN > 0.05 * mxI && V0 > 0.05 * V1);
+        const pairs = ['AB', 'BC', 'CA'], iMax = dPP.indexOf(mx), iMin = dPP.indexOf(mn);
+        if (mn > 0.75 * mx && (!ground || dIN < 0.3 * mxI)) return 'ABC';
+        if (ground) {
+            const others = dPP.filter((_, k) => k !== iMin);
+            // single phase: the pair without the faulted phase hardly changes, the other two change about equally
+            if (mn < 0.3 * mx && Math.min(...others) > 0.5 * Math.max(...others)) return 'ABC'.replace(pairs[iMin][0], '').replace(pairs[iMin][1], '') + 'G';
+            return pairs[iMax] + 'G';
+        }
+        return pairs[iMax];
+    }
+    // everything the results need, or { err }
+    function faCompute() {
+        if (!cfgData || !filesLoaded.dat) return { err: 'Open a record first.' };
+        faNormalize();
+        const c = faChannels(), vg = c.V.find(x => x.g.name === faState.v) || c.V[0], ig = c.A.find(x => x.g.name === faState.i) || c.A[0];
+        if (!vg || !ig) return { err: 'This needs a three-phase voltage group and a three-phase current group (Group Signals).' };
+        const r = { vg, ig, warn: [] };
+        const num = (k) => { const x = parseFloat(faState[k]); return isFinite(x) ? x : NaN; };
+        const len = num('len'), R1 = num('R1'), X1 = num('X1'), R0 = num('R0'), X0 = num('X0');
+        r.hasParams = len > 0 && isFinite(R1) && X1 > 0 && isFinite(R0) && X0 > 0; r.len = len;
+        const R0M = isFinite(num('R0M')) ? num('R0M') : 0, X0M = isFinite(num('X0M')) ? num('X0M') : 0;
+        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', zr = faZRatio(vg.g.indices[0], ig.g.indices[0]);
+        const pk = faState.units === 'S' ? (viewS ? 1 : zr) : (viewS ? 1 / zr : 1);
+        r.viewS = viewS; r.zr = zr; r.ohm = viewS ? 'Ω sec' : 'Ω pri';
+        const Z1 = cx(R1 * pk, X1 * pk), Z0 = cx(R0 * pk, X0 * pk), Z0M = cx(R0M * pk, X0M * pk);   // per km, in the ohms shown
+        Object.assign(r, { Z1, Z0, Z0M, k0: cDiv(cSub(Z0, Z1), cScale(Z1, 3)), k0M: cDiv(Z0M, cScale(Z1, 3)), kr: (R0 - R1) / (3 * R1), kx: (X0 - X1) / (3 * X1), krM: R0M / (3 * R1), kxM: X0M / (3 * X1), hasMutual: R0M !== 0 || X0M !== 0 });
+        // phasors (rms, SI units)
+        const fftCycles = parseInt(document.getElementById('fftWindowSelect').value) || 1;
+        const N = Math.max(4, Math.round(cfgData.sampleRate / cfgData.nominalFreq)), nWin = Math.round(N * fftCycles), half = Math.ceil(nWin / 2), q = Math.max(1, Math.round(N / 8));
+        const kStart = Math.min(timeData.length - 1, globalIsCentered ? half : nWin - 1), kLast = timeData.length - 1 - (globalIsCentered ? half : 0);
+        const vm = zvUnitMult(zvBaseUnit(vg.g.indices[0])), im = zvUnitMult(zvBaseUnit(ig.g.indices[0]));
+        const ph = (idx, mult) => { const P = faPhasors(idx, fftCycles); return (k) => cx(P.r[k] * mult, P.i[k] * mult); };
+        const Vf = vg.g.indices.map(i => ph(i, vm)), If = ig.g.indices.map(i => ph(i, im));
+        const ipCh = faState.ip ? c.N.find(x => cleanChName(x.i) === faState.ip) : null, Ipf = ipCh ? ph(ipCh.i, zvUnitMult(zvBaseUnit(ipCh.i))) : null;
+        r.ipCh = ipCh;
+        // fault timing
+        const tm = faTiming(ig); r.timing = tm;
+        let kA = -1, kB = -1;
+        if (tm) {
+            kA = globalIsCentered ? tm.kInc + half + q : tm.kInc + nWin - 1 + q;
+            kB = Math.min(kLast, globalIsCentered ? tm.kClr - half - 1 : tm.kClr - 1);
+            if (kB < kA) { r.warn.push('The fault is shorter than the phasor window; the result is not reliable.'); kB = Math.min(kLast, kA); }
+        }
+        r.kA = kA; r.kB = kB;
+        const curK = (n) => { const t = n === 2 ? cursor2 : cursor1; return t === null || t === undefined ? -1 : getIndexForTime(t); };
+        let kP;
+        if (faState.pre === 'c1' || faState.pre === 'c2') { kP = curK(faState.pre === 'c1' ? 1 : 2); if (kP < 0) return { err: `Place cursor ${faState.pre.toUpperCase()} for the pre-fault time.` }; }
+        else if (faState.pre === 'start' || !tm) kP = kStart;
+        else kP = Math.max(kStart, (globalIsCentered ? tm.kInc - half : tm.kInc) - 1 - q);
+        if (kP < kStart) { kP = kStart; r.warn.push('The pre-fault time is inside the first cycle of the record; the first full cycle is used.'); }
+        r.kP = kP;
+        const at = (k) => ({ V: Vf.map(f => f(k)), I: If.map(f => f(k)), INp: Ipf ? Ipf(k) : cx(0, 0) });
+        const P = at(kP); P.IN = cAdd(cAdd(P.I[0], P.I[1]), P.I[2]);
+        // loops for a fault type at sample k
+        const loopsAt = (k, type, useM) => {
+            const F = at(k), V = F.V, I = F.I, IN = cAdd(cAdd(I[0], I[1]), I[2]), INp = F.INp;
+            const phs = type.replace('G', '').split('').map(p => 'ABC'.indexOf(p)), ground = /G$/.test(type), out = [];
+            const locate = (Vl, Il, dIl, Zl, method) => {
+                if (!r.hasParams) return NaN;
+                if (method === 'react') return Zl.i / Z1.i;
+                if (method === 'imp') return cAbs(Zl) / cAbs(Z1);
+                const ref = method === 'mtakagi' ? cConj(IN) : cConj(dIl);   // Takagi: superimposed loop current; modified: residual current
+                return cMul(Vl, ref).i / cMul(cMul(Z1, Il), ref).i;
+            };
+            if (ground) phs.forEach(a => {
+                const Vl = V[a], krkx = faState.impPG === 'krkx'; let Zl;
+                const Il = cAdd(I[a], cAdd(cMul(r.k0, IN), useM ? cMul(r.k0M, INp) : cx(0, 0)));
+                if (krkx) {
+                    // V = R1d (Ia + kr IN + krM INp) + j X1d (Ia + kx IN + kxM INp): two real unknowns
+                    const A = cAdd(cAdd(I[a], cScale(IN, r.kr)), useM ? cScale(INp, r.krM) : cx(0, 0)), B = cAdd(cAdd(I[a], cScale(IN, r.kx)), useM ? cScale(INp, r.kxM) : cx(0, 0));
+                    const det = A.r * B.r + A.i * B.i; Zl = cx((Vl.r * B.r + Vl.i * B.i) / det, (A.r * Vl.i - A.i * Vl.r) / det);
+                } else Zl = cDiv(Vl, Il);
+                const IlPre = cAdd(P.I[a], cAdd(cMul(r.k0, P.IN), useM ? cMul(r.k0M, P.INp) : cx(0, 0)));
+                out.push({ name: 'ABC'[a] + 'G', Z: Zl, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG), method: faState.locPG });
+            });
+            if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
+                const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zl = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
+                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP), method: faState.locPP });
+            });
+            const pp = out.filter(l => !/G/.test(l.name));
+            out.main = pp.length && phs.length >= 2 ? pp.reduce((x, y) => cAbs(x.Z) <= cAbs(y.Z) ? x : y) : out[0];
+            out.F = F; out.IN = IN;
+            return out;
+        };
+        // fault type: chosen, or detected early in the fault (or at C2)
+        let kF = -1;
+        if (faState.at === 'c1' || faState.at === 'c2') { kF = curK(faState.at === 'c1' ? 1 : 2); if (kF < 0) return { err: `Place cursor ${faState.at.toUpperCase()} in the fault.` }; }
+        else if (!tm) return { err: 'No fault found in the currents. Choose C1 or C2 for the fault time.', r };
+        let type = faState.type; r.auto = type === 'auto';
+        if (r.auto) {
+            const kT = kF >= 0 ? kF : Math.min(kB, Math.round((kA + Math.min(kB, kA + 2 * N)) / 2));
+            const F = at(kT); type = faDetectType(F.I, P.I, F.V, P.V);
+            if (!type) return { err: 'No clear change in the currents at the fault time. Move the fault time into the fault or choose the fault type.' };
+        }
+        r.type = type;
+        // parallel line effect: on when switched on, a parallel-line IN is chosen and IN / IN parallel is at least the set ratio
+        const mutSet = parseFloat(faState.mutRatio) || 0;
+        const mutFor = (k) => { if (!faState.mutOn || !ipCh) return false; const F = at(k), IN = cAbs(cAdd(cAdd(F.I[0], F.I[1]), F.I[2])), INp = cAbs(F.INp); return INp > 0 ? 100 * IN / INp >= mutSet : true; };
+        // auto fault time: the middle of the span (one cycle, or a fifth of the fault if longer) in which the main loop impedance changes least
+        const step = Math.max(1, Math.round(N / 40));
+        if (kF < 0) {
+            const useM0 = mutFor(Math.round((kA + kB) / 2)), zs = [];
+            for (let k = kA; k <= kB; k += step) { const l = loopsAt(k, type, useM0); zs.push({ k, z: l.main ? l.main.Z : cx(NaN, NaN) }); }
+            const w = Math.max(1, Math.round(Math.max(N, 0.2 * (kB - kA)) / step)); let best = null;
+            for (let s = 0; s <= Math.max(0, zs.length - w); s++) {
+                const seg = zs.slice(s, s + w); if (!seg.length) break;
+                const mean = cScale(seg.reduce((a, b) => cAdd(a, b.z), cx(0, 0)), 1 / seg.length);
+                const spread = seg.reduce((a, b) => a + cAbs(cSub(b.z, mean)), 0) / seg.length / (cAbs(mean) || 1);
+                if (isFinite(spread) && (!best || spread < best.spread)) best = { spread, k: seg[Math.floor(seg.length / 2)].k };
+            }
+            kF = best ? best.k : Math.round((kA + kB) / 2);
+        }
+        if (kF <= kStart) return { err: 'The fault time is inside the first cycle of the record; move it later.' };
+        r.kF = kF;
+        const F = at(kF), INf = cAdd(cAdd(F.I[0], F.I[1]), F.I[2]);
+        r.mutRatioAct = ipCh && cAbs(F.INp) > 0 ? 100 * cAbs(INf) / cAbs(F.INp) : NaN; r.mutSet = mutSet;
+        r.useM = mutFor(kF);
+        r.mutStatus = !faState.mutOn ? 'off' : !ipCh ? 'Choose the parallel line IN to use it.' : r.useM ? `active (IN / IN parallel = ${isFinite(r.mutRatioAct) ? r.mutRatioAct.toFixed(0) : '--'} %)` : `blocked: IN / IN parallel = ${r.mutRatioAct.toFixed(0)} % is below ${mutSet} %`;
+        if (r.useM && !r.hasMutual) r.warn.push('Mutual compensation is on but R0M and X0M are empty.');
+        r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
+        if (!r.main) return { err: 'No loop for this fault type.' };
+        // distance over the fault window (the range of the result)
+        r.series = [];
+        if (r.hasParams && kA >= 0) {
+            for (let k = kA; k <= kB; k += step) { const l = loopsAt(k, type, r.useM); const m = l.find(x => x.name === r.main.name); if (m && isFinite(m.d)) r.series.push({ x: timeData[k], y: m.d }); }
+            const ys = r.series.map(p => p.y).sort((a, b) => a - b);
+            if (ys.length) { const qn = (f) => ys[Math.min(ys.length - 1, Math.max(0, Math.round(f * (ys.length - 1))))]; r.range = { min: ys[0], max: ys[ys.length - 1], med: qn(0.5), p10: qn(0.1), p90: qn(0.9) }; }
+        }
+        return r;
+    }
+
+    // ---- results (pop-up and Fault Location section)
+    function faResultHTML(r, inSection) {
+        if (r.err) return `<div class="fa-warn">${r.err}</div>`;
+        const fmt = (x, d = 3) => isFinite(x) ? x.toFixed(d) : '--', len = r.len, pct = (d) => 100 * d / len, ohm = r.ohm;
+        const inLine = (d) => isFinite(d) && d >= 0 && d <= len, main = r.main, tu = timeUnit, T = (k) => k >= 0 ? (+timeData[k]).toFixed(3) : '--';
+        const tm = r.timing, dur = tm ? (timeData[tm.kClr] - timeData[tm.kInc]) * (tu === 's' ? 1000 : 1) : NaN;
+        const atTxt = faState.at === 'auto' ? 'steadiest part' : faState.at.toUpperCase(), preTxt = faState.pre === 'auto' ? '1 cycle before inception' : faState.pre === 'start' ? 'record start' : faState.pre.toUpperCase();
+        const dist = r.hasParams ? `<b>${fmt(main.d, 2)} km</b><em>${fmt(pct(main.d), 1)} % of ${len} km${inLine(main.d) ? '' : ' · outside the line'}</em>` : '<b>--</b><em>enter the line parameters</em>';
+        const rng = r.range ? `<b>${fmt(r.range.p10, 2)} … ${fmt(r.range.p90, 2)} km</b><em>median ${fmt(r.range.med, 2)} km · full ${fmt(r.range.min, 2)} … ${fmt(r.range.max, 2)}</em>` : '<b>--</b><em>no fault window</em>';
+        let h = `<div class="fa-summary ${!r.hasParams || inLine(main.d) ? '' : 'fa-out'}">
+  <div><span>Fault type</span><b>${r.type}</b><em>${r.auto ? 'detected' : 'selected'}</em></div>
+  <div><span>Distance (${main.name})</span>${dist}</div>
+  <div><span>Distance range</span>${rng}</div>
+  <div><span>Loop impedance</span><b>${faPol(main.Z, 3)} ${ohm.split(' ')[0]}</b><em>${r.viewS ? 'secondary' : 'primary'} ohms</em></div>
+</div>
+<div class="fa-timing"><span><b>Inception</b> ${tm ? T(tm.kInc) + ' ' + tu : 'not found'}</span><span><b>Clearing</b> ${tm ? (tm.cleared ? T(tm.kClr) + ' ' + tu : 'not in the record') : '--'}</span><span><b>Duration</b> ${tm && tm.cleared ? fmt(dur, 1) + ' ms' : '--'}</span><span><b>Fault at</b> ${T(r.kF)} ${tu} (${atTxt})</span><span><b>Pre-fault at</b> ${T(r.kP)} ${tu} (${preTxt})</span><span><b>Mutual</b> ${r.mutStatus}</span></div>`;
+        h += r.warn.map(w => `<div class="fa-warn">${w}</div>`).join('');
+        if (inSection) h += '<div class="fa-range-chart"><canvas></canvas></div>';
+        const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt(l.Z.r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
+        h += `<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>`;
+        if (!inSection) {
+            const fac = [['k0', faPol(r.k0, 4)], ['k0M', r.hasMutual ? faPol(r.k0M, 4) : '--'], ['kr (RE/RL)', fmt(r.kr, 4)], ['kx (XE/XL)', fmt(r.kx, 4)], ['krM', fmt(r.krM, 4)], ['kxM', fmt(r.kxM, 4)]];
+            const I = r.F.I, V = r.F.V, meas = [['IA', I[0]], ['IB', I[1]], ['IC', I[2]], ['IN (3I0)', r.IN], ['IN parallel', r.ipCh ? r.F.INp : null], ['VA', V[0]], ['VB', V[1]], ['VC', V[2]]];
+            const kA = (x, u) => cAbs(x) >= 1e3 ? faPol(cScale(x, 1e-3), 3, ' k' + u) : faPol(x, 2, ' ' + u);
+            h += `<div class="fa-cols">
+  <table class="stats-table fa-table"><thead><tr><th colspan="2">Residual compensation</th></tr></thead><tbody>${fac.map(([a, b]) => `<tr><td>${a}</td><td>${r.hasParams ? b : '--'}</td></tr>`).join('')}</tbody></table>
+  <table class="stats-table fa-table"><thead><tr><th colspan="2">Phasors at the fault (rms)</th></tr></thead><tbody>${meas.map(([a, x]) => `<tr><td>${a}</td><td>${x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--'}</td></tr>`).join('')}</tbody></table>
+</div>`;
+        }
+        if (r.hasParams) h += `<div class="fa-hint">Line Z1 = ${faPol(cScale(r.Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(r.Z0, len), 3)} ${ohm} for ${len} km. Distance range: 10th to 90th percentile of the distance over the fault window (from one window after inception to clearing). Rf est. = R loop − distance × R1. Line charging (B) is kept for later use and not applied yet.</div>`;
+        return h;
+    }
+
+    // ---- pop-up with the settings; results update live
     function openFaultAnalysis() {
         if (!cfgData || !filesLoaded.dat) return;
+        faNormalize();
         let m = document.getElementById('faultModal');
         if (!m) {
             m = document.createElement('div'); m.className = 'modal'; m.id = 'faultModal';
             const opt = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
             const par = (k, lbl, unit, ph) => `<label class="fa-par"><span>${lbl}</span><input type="number" step="any" id="fa-${k}" placeholder="${ph || ''}"><em>${unit}</em></label>`;
+            // rows with a drop-down are not labels, so only a click on the list itself opens it
+            const row = (lbl, id, opts) => `<div class="fa-row"><span>${lbl}</span><select id="fa-${id}">${opts}</select></div>`;
             m.innerHTML = `<div class="modal-content fa-modal">
   <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Fault Analysis</h3><button class="close-btn" type="button">&times;</button></div>
   <div class="fa-grid">
-    <section class="fa-box"><h4>Signals</h4>
-      <label class="fa-row"><span>Line voltage</span><select id="fa-v"></select></label>
-      <label class="fa-row"><span>Line current</span><select id="fa-i"></select></label>
-      <label class="fa-row"><span>Parallel line IN</span><select id="fa-ip"></select></label>
-      <label class="fa-row"><span>Fault at</span><select id="fa-at"><option value="1">C1</option><option value="2">C2</option></select></label>
-      <div class="fa-hint" id="fa-at-hint"></div>
+    <section class="fa-box"><h4>Line Signals</h4>
+      ${row('Line voltage', 'v', '')}
+      ${row('Line current', 'i', '')}
+      <div class="fa-hint" id="fa-ratio-hint"></div>
+    </section>
+    <section class="fa-box"><h4>Fault Timing</h4>
+      ${row('Fault type', 'type', FA_TYPES.map(t => `<option value="${t}">${t === 'auto' ? 'Auto (detect)' : t}</option>`).join(''))}
+      ${row('Fault at', 'at', opt(FA_AT))}
+      ${row('Pre-fault at', 'pre', opt(FA_PRE))}
+    </section>
+    <section class="fa-box"><h4>Parallel Line Effect</h4>
+      ${row('Parallel line IN', 'ip', '')}
+      <div class="fa-row"><span>Mutual compensation</span><span class="fa-switch-wrap"><input type="checkbox" class="fa-switch" id="fa-mutOn"><em id="fa-mut-state"></em></span></div>
+      <div class="fa-row"><span>Min. IN / IN parallel</span><span class="fa-num"><input type="number" step="any" min="0" id="fa-mutRatio"><em>%</em></span></div>
+      <div class="fa-hint" id="fa-mut-hint"></div>
     </section>
     <section class="fa-box"><h4>Algorithms</h4>
-      <label class="fa-row"><span>Fault type</span><select id="fa-type">${FA_TYPES.map(t => `<option value="${t}">${t === 'auto' ? 'Auto (detect)' : t}</option>`).join('')}</select></label>
-      <label class="fa-row"><span>Location, phase-phase</span><select id="fa-locPP">${opt({ react: FA_LOC.react, imp: FA_LOC.imp, takagi: FA_LOC.takagi })}</select></label>
-      <label class="fa-row"><span>Location, phase-ground</span><select id="fa-locPG">${opt(FA_LOC)}</select></label>
-      <label class="fa-row"><span>Impedance, phase-phase</span><select id="fa-impPP">${opt(FA_IMP_PP)}</select></label>
-      <label class="fa-row"><span>Impedance, phase-ground</span><select id="fa-impPG">${opt(FA_IMP_PG)}</select></label>
+      ${row('Location, phase-phase', 'locPP', opt({ react: FA_LOC.react, imp: FA_LOC.imp, takagi: FA_LOC.takagi }))}
+      ${row('Location, phase-ground', 'locPG', opt(FA_LOC))}
+      ${row('Impedance, phase-phase', 'impPP', opt(FA_IMP_PP))}
+      ${row('Impedance, phase-ground', 'impPG', opt(FA_IMP_PG))}
     </section>
     <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label></span></h4>
       <div class="fa-params">
@@ -4530,18 +4781,17 @@
         <div class="fa-prow"><b>Zero</b>${par('R0', 'R0', 'Ω/km')}${par('X0', 'X0', 'Ω/km')}${par('B0', 'B0', 'µS/km', 'optional')}</div>
         <div class="fa-prow"><b>Mutual</b>${par('R0M', 'R0M', 'Ω/km', 'optional')}${par('X0M', 'X0M', 'Ω/km', 'optional')}</div>
       </div>
-      <div class="fa-hint" id="fa-ratio-hint"></div>
     </section>
   </div>
-  <div class="fa-actions"><button type="button" class="btn-action" id="fa-calc">Calculate fault location</button></div>
   <div id="fa-result" class="fa-result"></div>
 </div>`;
             document.body.appendChild(m);
             const close = () => { m.style.display = 'none'; };
             m.querySelector('.close-btn').addEventListener('click', close);
             m.addEventListener('click', (e) => { if (e.target === m) close(); });
-            m.querySelector('#fa-calc').addEventListener('click', () => { readFaultForm(); saveViewState(); runFaultAnalysis(); });
-            m.querySelectorAll('select, input').forEach(el => el.addEventListener('change', () => { readFaultForm(); updateFaultHints(); saveViewState(); }));
+            // live: every change of a list, a number or a switch updates the results at once
+            const live = () => { readFaultForm(); saveViewState(); refreshFaultResults(); };
+            m.querySelectorAll('select, input').forEach(el => { el.addEventListener('change', live); if (el.type === 'number') el.addEventListener('input', live); });
         }
         // fill the signal lists for the record that is open now
         const c = faChannels(), fill = (id, list, val, none) => {
@@ -4550,121 +4800,105 @@
         };
         fill('#fa-v', c.V.map(x => x.g.name), faState.v || zvState.v); fill('#fa-i', c.A.map(x => x.g.name), faState.i || zvState.i);
         fill('#fa-ip', c.N.map(x => cleanChName(x.i)), faState.ip, 'None');
-        ['at', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
+        ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
         FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
+        m.querySelector('#fa-mutOn').checked = faState.mutOn; m.querySelector('#fa-mutRatio').value = faState.mutRatio;
         m.querySelectorAll('input[name="fa-units"]').forEach(r => { r.checked = r.value === faState.units; });
-        readFaultForm(); updateFaultHints();
-        m.querySelector('#fa-result').innerHTML = c.V.length && c.A.length ? '<div class="fa-hint">Enter the line parameters and press Calculate.</div>' : '<div class="fa-warn">This needs a three-phase voltage group and a three-phase current group (Group Signals).</div>';
+        readFaultForm();
         m.style.display = 'flex';
+        refreshFaultResults();
     }
     function readFaultForm() {
         const m = document.getElementById('faultModal'); if (!m) return; const g = (k) => m.querySelector('#fa-' + k);
         faState.v = g('v').value || null; faState.i = g('i').value || null; faState.ip = g('ip').value || '';
-        faState.at = parseInt(g('at').value) || 1; faState.type = g('type').value;
-        ['locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { faState[k] = g(k).value; });
+        ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { faState[k] = g(k).value; });
         FA_PARAMS.forEach(k => { faState[k] = g(k).value; });
+        faState.mutOn = g('mutOn').checked; faState.mutRatio = g('mutRatio').value;
         const r = m.querySelector('input[name="fa-units"]:checked'); faState.units = r ? r.value : 'P';
     }
-    // the ohms the measurements are in follow the P/S switch; line parameters are converted to them with the VT/CT ratio
-    function faZRatio(vIdx, iIdx) {
-        const v = cfgData.analogs[vIdx], i = cfgData.analogs[iIdx];
-        const vr = v && v.primary > 0 && v.secondary > 0 ? v.primary / v.secondary : 1, ir = i && i.primary > 0 && i.secondary > 0 ? i.primary / i.secondary : 1;
-        return vr / ir;
-    }
-    function updateFaultHints() {
-        const m = document.getElementById('faultModal'); if (!m) return;
-        const t = faState.at === 2 ? cursor2 : cursor1;
-        m.querySelector('#fa-at-hint').textContent = t !== null && t !== undefined ? `Fault phasors at C${faState.at} · ${(+t).toFixed(3)} ${timeUnit}; pre-fault from the first full cycle of the record.` : `Place cursor C${faState.at} in the fault first.`;
-        const c = faChannels(), v = c.V.find(x => x.g.name === faState.v), i = c.A.find(x => x.g.name === faState.i);
-        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S';
-        m.querySelector('#fa-ratio-hint').textContent = v && i ? `Z ratio (VT/CT) = ${faZRatio(v.g.indices[0], i.g.indices[0]).toFixed(4)}. Results are in ${viewS ? 'secondary' : 'primary'} ohms, as set by the P/S switch.` : '';
-    }
-    function runFaultAnalysis() {
-        const m = document.getElementById('faultModal'), out = m.querySelector('#fa-result');
-        const err = (t) => { out.innerHTML = `<div class="fa-warn">${t}</div>`; };
-        const c = faChannels(), vg = c.V.find(x => x.g.name === faState.v), ig = c.A.find(x => x.g.name === faState.i);
-        if (!vg || !ig) return err('Choose a three-phase line voltage and line current.');
-        const t = faState.at === 2 ? cursor2 : cursor1; if (t === null || t === undefined) return err(`Place cursor C${faState.at} in the fault first.`);
-        const num = (k) => { const x = parseFloat(faState[k]); return isFinite(x) ? x : NaN; };
-        const len = num('len'), R1 = num('R1'), X1 = num('X1'), R0 = num('R0'), X0 = num('X0');
-        if (!(len > 0) || !isFinite(R1) || !(X1 > 0) || !isFinite(R0) || !(X0 > 0)) return err('Enter the line length and R1, X1, R0, X0 per km.');
-        const R0M = isFinite(num('R0M')) ? num('R0M') : 0, X0M = isFinite(num('X0M')) ? num('X0M') : 0;
-        // line parameters in the ohms shown (P/S switch)
-        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', zr = faZRatio(vg.g.indices[0], ig.g.indices[0]);
-        const pk = faState.units === 'S' ? (viewS ? 1 : zr) : (viewS ? 1 / zr : 1);
-        const Z1 = cx(R1 * pk, X1 * pk), Z0 = cx(R0 * pk, X0 * pk), Z0M = cx(R0M * pk, X0M * pk);   // per km
-        const k0 = cDiv(cSub(Z0, Z1), cScale(Z1, 3)), k0M = cDiv(Z0M, cScale(Z1, 3));
-        const kr = (R0 - R1) / (3 * R1), kx = (X0 - X1) / (3 * X1), krM = R0M / (3 * R1), kxM = X0M / (3 * X1);
-        // phasors (rms, SI units) at the fault and pre-fault instants
-        const fftCycles = parseInt(document.getElementById('fftWindowSelect').value) || 1;
-        const kF = getIndexForTime(t), nWin = Math.round(cfgData.sampleRate / cfgData.nominalFreq * fftCycles), kP = Math.min(timeData.length - 1, globalIsCentered ? Math.ceil(nWin / 2) : nWin - 1);
-        if (kF <= kP) return err('The fault cursor is inside the first cycle of the record; move it later.');
-        const vm = zvUnitMult(zvBaseUnit(vg.g.indices[0])), im = zvUnitMult(zvBaseUnit(ig.g.indices[0]));
-        const ph = (idx, mult) => { const P = getPhasorForChannel(idx, fftCycles); return (k) => cx(P.r[k] * mult, P.i[k] * mult); };
-        const Vf = vg.g.indices.map(i => ph(i, vm)), If = ig.g.indices.map(i => ph(i, im));
-        const ipCh = faState.ip ? c.N.find(x => cleanChName(x.i) === faState.ip) : null, Ipf = ipCh ? ph(ipCh.i, zvUnitMult(zvBaseUnit(ipCh.i))) : null;
-        const V = Vf.map(f => f(kF)), I = If.map(f => f(kF)), Ipre = If.map(f => f(kP)), IN = cAdd(cAdd(I[0], I[1]), I[2]), INpre = cAdd(cAdd(Ipre[0], Ipre[1]), Ipre[2]);
-        const INp = Ipf ? Ipf(kF) : cx(0, 0), INpPre = Ipf ? Ipf(kP) : cx(0, 0);
-        // fault type: phases whose superimposed current is large, ground when the residual current is large
-        let type = faState.type, auto = false;
-        if (type === 'auto') {
-            auto = true; const dI = I.map((x, k) => cAbs(cSub(x, Ipre[k]))), mx = Math.max(...dI);
-            if (!(mx > 0.05 * Math.max(...I.map(cAbs)))) return err('No clear change in the currents at this cursor. Move the cursor into the fault or choose the fault type.');
-            const ph3 = ['A', 'B', 'C'].filter((p, k) => dI[k] > 0.4 * mx), gnd = cAbs(cSub(IN, INpre)) > 0.15 * mx;
-            type = ph3.join('') + (gnd && ph3.length < 3 ? 'G' : ''); if (type === 'AC' || type === 'ACG') type = type.replace('AC', 'CA');
-        }
-        const phs = type.replace('G', '').split('').map(p => 'ABC'.indexOf(p)), ground = /G$/.test(type);
-        // loop impedance and location for each loop the fault type involves
-        const loops = [];
-        const locate = (Vl, Il, dIl, Zl, method) => {
-            // Zl: loop impedance in positive-sequence ohms; d in km
-            if (method === 'react') return Zl.i / Z1.i;
-            if (method === 'imp') return cAbs(Zl) / cAbs(Z1);
-            const ref = method === 'mtakagi' ? cConj(IN) : cConj(dIl);   // Takagi: superimposed loop current; modified: residual current
-            return cMul(Vl, ref).i / cMul(cMul(Z1, Il), ref).i;
-        };
-        if (ground) phs.forEach(a => {
-            const Vl = V[a]; let Il, Zl;
-            const imp = faState.impPG, useM = imp === 'k0m' || imp === 'krkxm';
-            const comp = cAdd(cMul(k0, IN), useM ? cMul(k0M, INp) : cx(0, 0));
-            Il = imp === 'plain' ? I[a] : cAdd(I[a], comp);
-            if (imp === 'krkx' || imp === 'krkxm') {
-                // V = R1d (Ia + kr IN + krM INp) + j X1d (Ia + kx IN + kxM INp): two real unknowns
-                const A = cAdd(cAdd(I[a], cScale(IN, kr)), useM ? cScale(INp, krM) : cx(0, 0)), B = cAdd(cAdd(I[a], cScale(IN, kx)), useM ? cScale(INp, kxM) : cx(0, 0));
-                const det = A.r * B.r + A.i * B.i; const Rl = (Vl.r * B.r + Vl.i * B.i) / det, Xl = (A.r * Vl.i - A.i * Vl.r) / det;
-                Zl = cx(Rl, Xl);
-            } else Zl = cDiv(Vl, Il);
-            const IlPre = imp === 'plain' ? Ipre[a] : cAdd(Ipre[a], cAdd(cMul(k0, INpre), useM ? cMul(k0M, INpPre) : cx(0, 0)));
-            const d = locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG);
-            loops.push({ name: 'ABC'[a] + 'G', Z: Zl, d, method: faState.locPG });
+    // results in the pop-up (when open) and in the Fault Location section, for the settings and cursors now
+    let faRefreshPending = false;
+    function refreshFaultResults() {
+        if (faRefreshPending) return; faRefreshPending = true;
+        requestAnimationFrame(() => {
+            faRefreshPending = false;
+            const m = document.getElementById('faultModal'), open = m && m.style.display === 'flex', sec = document.getElementById('row-FaultLocation');
+            const showSec = sec && !faState.collapsed && sec.style.display !== 'none';
+            if (!open && !showSec) { if (sec) paintFaultButtons(); return; }
+            const r = faCompute();
+            if (open) {
+                m.querySelector('#fa-result').innerHTML = faResultHTML(r, false);
+                m.querySelector('#fa-ratio-hint').textContent = r.vg && r.ig ? `Z ratio (VT/CT) = ${r.zr.toFixed(4)}. Results are in ${r.viewS ? 'secondary' : 'primary'} ohms, as set by the P/S switch.` : '';
+                m.querySelector('#fa-mut-state').textContent = faState.mutOn ? 'On' : 'Off';
+                m.querySelector('#fa-mut-hint').textContent = r.err ? '' : faState.mutOn ? `Status: ${r.mutStatus}. Compensation is used only while IN / IN parallel is at least the set ratio.` : 'Off: the parallel line IN is not used.';
+            }
+            if (sec) { paintFaultButtons(); if (showSec) drawFaultLocation(r); }
         });
-        if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
-            const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zl = cDiv(Vl, Il), dIl = cSub(Il, cSub(Ipre[a], Ipre[b]));
-            loops.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP), method: faState.locPP });
+    }
+
+    // ---- Fault Location section on the main page (after the Impedance Analysis): the live result, a chart of the
+    // distance over the fault window, and the loop table. C1 takes the pre-fault time from cursor C1, C2 the fault time
+    // from cursor C2 (both off: automatic timing).
+    function createFaultLocationRow() {
+        const old = document.getElementById('row-FaultLocation'); if (old) old.remove();
+        const c = faChannels(); if (!c.V.length || !c.A.length) return;
+        faNormalize();
+        const row = document.createElement('div'); row.className = 'chart-row print-new-page analysis-section'; row.id = 'row-FaultLocation'; row.style.flexDirection = 'column';
+        const header = document.createElement('div'); header.className = 'chart-header';
+        header.innerHTML = '<h3 style="margin:0; color:var(--primary-color);">Fault Location</h3>';
+        const tools = document.createElement('div'); tools.className = 'section-tools';
+        const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur fa-cur';
+        [['C1', 'Take the pre-fault time from cursor C1 (off: one cycle before the inception)'], ['C2', 'Take the fault time from cursor C2 (off: the steadiest part of the fault)']].forEach(([t, tip], k) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t; b.title = tip;
+            b.addEventListener('click', () => {
+                if (k === 0) faState.pre = faState.pre === 'c1' ? 'auto' : 'c1'; else faState.at = faState.at === 'c2' ? 'auto' : 'c2';
+                const m = document.getElementById('faultModal'); if (m) { m.querySelector('#fa-pre').value = faState.pre; m.querySelector('#fa-at').value = faState.at; }
+                saveViewState(); refreshFaultResults();
+            });
+            cb.appendChild(b);
         });
-        if (!loops.length) return err('No loop for this fault type.');
-        // main loop: the phase-ground loop for a single-phase fault, otherwise the phase-phase loop with the smallest |Z|
-        const pp = loops.filter(l => l.name.length === 2 && !/G/.test(l.name));
-        const main = pp.length && (phs.length >= 2) ? pp.reduce((a, b) => cAbs(a.Z) <= cAbs(b.Z) ? a : b) : loops[0];
-        const fmt = (x, d = 3) => isFinite(x) ? x.toFixed(d) : '--', pct = (d) => 100 * d / len;
-        const ohm = viewS ? 'Ω sec' : 'Ω pri';
-        const inLine = (d) => isFinite(d) && d >= 0 && d <= len;
-        const rows = loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt(l.Z.r - l.d * Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
-        const fac = [['k0', faPol(k0, 4)], ['k0M', ipCh || R0M || X0M ? faPol(k0M, 4) : '--'], ['kr (RE/RL)', fmt(kr, 4)], ['kx (XE/XL)', fmt(kx, 4)], ['krM', fmt(krM, 4)], ['kxM', fmt(kxM, 4)]];
-        const meas = [['IA', I[0], im], ['IB', I[1]], ['IC', I[2]], ['IN (3I0)', IN], ['IN parallel', ipCh ? INp : null], ['VA', V[0]], ['VB', V[1]], ['VC', V[2]]];
-        const kA = (x, u) => cAbs(x) >= 1e3 ? faPol(cScale(x, 1e-3), 3, ' k' + u) : faPol(x, 2, ' ' + u);
-        out.innerHTML = `<div class="fa-summary ${inLine(main.d) ? '' : 'fa-out'}">
-  <div><span>Fault type</span><b>${type}</b><em>${auto ? 'detected' : 'selected'}</em></div>
-  <div><span>Distance (${main.name})</span><b>${fmt(main.d, 2)} km</b><em>${fmt(pct(main.d), 1)} % of ${len} km${inLine(main.d) ? '' : ' · outside the line'}</em></div>
-  <div><span>Loop impedance</span><b>${faPol(main.Z, 3)} ${ohm.split(' ')[0]}</b><em>${ohm.split(' ')[1] === 'sec' ? 'secondary' : 'primary'} ohms</em></div>
-  <div><span>Measured at</span><b>C${faState.at} · ${(+t).toFixed(3)} ${timeUnit}</b><em>pre-fault ${(+timeData[kP]).toFixed(3)} ${timeUnit}</em></div>
-</div>
-<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>
-<div class="fa-cols">
-  <table class="stats-table fa-table"><thead><tr><th colspan="2">Residual compensation</th></tr></thead><tbody>${fac.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
-  <table class="stats-table fa-table"><thead><tr><th colspan="2">Phasors at the fault (rms)</th></tr></thead><tbody>${meas.map(([a, x]) => `<tr><td>${a}</td><td>${x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--'}</td></tr>`).join('')}</tbody></table>
-</div>
-<div class="fa-hint">Line Z1 = ${faPol(cScale(Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(Z0, len), 3)} ${ohm} for ${len} km. Rf est. = R loop − distance × R1. Line charging (B) is kept for later use and not applied yet.</div>`;
+        tools.appendChild(cb);
+        const set = document.createElement('button'); set.type = 'button'; set.className = 'pv-chip fa-settings'; set.textContent = 'Settings'; set.title = 'Signals, fault timing, parallel line, algorithms and line parameters';
+        set.addEventListener('click', () => openFaultAnalysis()); tools.appendChild(set);
+        const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'section-toggle section-toggle-icon';
+        const applyCollapsed = () => { row.classList.toggle('section-collapsed', faState.collapsed); tog.innerHTML = faState.collapsed ? ICON_EYE : ICON_EYE_OFF; tog.title = faState.collapsed ? 'Show the Fault Location' : 'Hide the Fault Location (it is then not printed either)'; };
+        tog.addEventListener('click', () => { faState.collapsed = !faState.collapsed; applyCollapsed(); saveViewState(); refreshFaultResults(); });
+        tools.appendChild(tog); header.appendChild(tools); row.appendChild(header);
+        const body = document.createElement('div'); body.className = 'fa-section-body'; row.appendChild(body);
+        (document.getElementById('analysisZone') || document.getElementById('workspaceContainer')).appendChild(row);
+        applyCollapsed(); paintFaultButtons();
+    }
+    function paintFaultButtons() {
+        const row = document.getElementById('row-FaultLocation'); if (!row) return;
+        row.querySelectorAll('.fa-cur .pv-chip').forEach((b, k) => b.classList.toggle('on', k === 0 ? faState.pre === 'c1' : faState.at === 'c2'));
+    }
+    let faRangeChart = null;
+    function drawFaultLocation(r) {
+        const row = document.getElementById('row-FaultLocation'); if (!row) return;
+        const body = row.querySelector('.fa-section-body');
+        if (faRangeChart) { faRangeChart.destroy(); faRangeChart = null; }
+        body.innerHTML = faResultHTML(r, true) + (r.err || r.hasParams ? '' : '<div class="fa-hint">Open Settings to enter the line length and the R1, X1, R0, X0 per km.</div>');
+        const cv = body.querySelector('.fa-range-chart canvas'); if (!cv) return;
+        if (!r.series || !r.series.length) { cv.parentElement.style.display = 'none'; return; }
+        const txt = getTextColor(), grid = getGridColor(), tF = timeData[r.kF], len = r.len;
+        const x0 = r.series[0].x, x1 = r.series[r.series.length - 1].x;
+        const marks = { id: 'faMarks', afterDraw: (ch) => {
+            const a = ch.chartArea, xs = ch.scales.x, ys = ch.scales.y, ctx = ch.ctx; ctx.save();
+            // line ends (0 and the line length) dashed, the fault time in red
+            [0, len].forEach(v => { if (v >= ys.min && v <= ys.max) { const y = ys.getPixelForValue(v); ctx.setLineDash([4, 4]); ctx.strokeStyle = txt; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke(); } });
+            ctx.globalAlpha = 1; ctx.setLineDash([]);
+            if (tF >= xs.min && tF <= xs.max) { const x = xs.getPixelForValue(tF); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); }
+            ctx.restore();
+        } };
+        const lo = Math.min(0, r.range.p10), hi = Math.max(len, r.range.p90);
+        faRangeChart = new Chart(cv.getContext('2d'), {
+            type: 'line', data: { datasets: [{ label: `Distance ${r.main.name} (km)`, data: r.series, borderColor: '#dc2626', borderWidth: 1.5, pointRadius: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true,
+                plugins: { legend: { display: false }, tooltip: { enabled: true, callbacks: { label: (c) => `${c.parsed.y.toFixed(2)} km at ${c.parsed.x.toFixed(3)} ${timeUnit}` } }, decimation: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: false }, pinch: { enabled: false } }, pan: { enabled: false } } },
+                scales: { x: { type: 'linear', min: x0, max: x1, title: { display: true, text: `Time (${timeUnit}) · fault window`, color: txt }, ticks: { color: txt }, grid: { color: grid } },
+                    y: { min: lo - 0.1 * (hi - lo), max: hi + 0.1 * (hi - lo), title: { display: true, text: 'Distance (km)', color: txt }, ticks: { color: txt, includeBounds: false }, grid: { color: grid } } } },
+            plugins: [marks]
+        });
     }
 
     function exportComtrade() {
