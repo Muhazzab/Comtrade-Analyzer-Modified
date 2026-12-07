@@ -4280,7 +4280,7 @@
             const t = el.querySelector('.pv-title'); t.classList.add('zv-title'); const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(tb); btns.appendChild(hb); t.appendChild(btns);
             const pc = document.createElement('div'); pc.className = 'zv-plot'; pc.style.height = (zvState.heights[card.title] || zvDefaultHeight()) + 'px';
             const cv = document.createElement('canvas'); pc.appendChild(cv);
-            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.innerHTML = ICON_FIT + '<span>Fit</span>'; fit.title = 'Fit the R-X plot to the points and zones. Drag to pan; double-click and drag to zoom to a box; pinch on a touch screen.';
+            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.innerHTML = ICON_FIT + '<span>Fit</span>'; fit.title = 'Fit the R-X plot to the points and zones. Drag to pan; double-click then drag to zoom to a box; drag on the R or X axis to zoom; pinch on a touch screen.';
             fit.addEventListener('click', () => { card.rxUser = false; drawImpedanceView(); }); pc.appendChild(fit);
             const box = document.createElement('div'); box.className = 'zv-box'; pc.appendChild(box); card.boxEl = box;
             addRxBoxZoom(card, pc, cv);
@@ -4333,28 +4333,48 @@
         const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.rio,.RIO,.txt';
         fi.addEventListener('change', () => importRioFile(fi.files && fi.files[0])); fi.click();
     }
-    // double-click and drag on an R-X plot draws a box and zooms to it (same scale on R and X)
+    // R-X plot zoom (R and X always at the same scale):
+    //  - double-click, then drag (or keep the second click pressed and drag): a box, zoomed to on release
+    //  - drag on the R or X axis: right / up zooms in, left / down zooms out, around the plot centre
     function addRxBoxZoom(card, pc, cv) {
-        let lastUp = 0, lastX = 0, lastY = 0, drag = null;
+        let lastUp = 0, lastX = 0, lastY = 0, armed = 0, hinted = null;
+        const rel = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        const axisAt = (x, y) => { const a = card.rx && card.rx.chartArea; if (!a) return null; if (y > a.bottom + 2 && x >= a.left && x <= a.right) return 'x'; if (x < a.left - 2 && y >= a.top && y <= a.bottom) return 'y'; return null; };
+        cv.addEventListener('dblclick', () => { armed = Date.now(); cv.style.cursor = 'crosshair'; });
+        cv.addEventListener('mousemove', (e) => {
+            if (card.boxMode) return; const [x, y] = rel(e), z = axisAt(x, y);
+            if (z) { cv.style.cursor = z === 'x' ? 'ew-resize' : 'ns-resize'; hinted = z; axisHint.textContent = z === 'x' ? 'Drag → zoom in · ← zoom out (R and X together)' : 'Drag ↑ zoom in · ↓ zoom out (R and X together)'; axisHint.style.display = 'block'; axisHint.style.left = (e.clientX + 14) + 'px'; axisHint.style.top = (e.clientY + 14) + 'px'; }
+            else if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = Date.now() - armed < 3000 ? 'crosshair' : ''; }
+        });
+        cv.addEventListener('mouseleave', () => { if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = ''; } });
         cv.addEventListener('pointerdown', (e) => {
-            const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-            const dbl = Date.now() - lastUp < 400 && Math.hypot(x - lastX, y - lastY) < 12;
-            if (!dbl || !card.rx) return;
-            card.boxMode = true; drag = { x0: x, y0: y, x1: x, y1: y };
+            if (!card.rx || e.button !== 0) return;
+            const [x, y] = rel(e), z = axisAt(x, y);
+            if (z) {
+                // axis drag: both axes zoom together about the centre
+                e.preventDefault(); e.stopPropagation(); card.boxMode = true;
+                const sx = card.rx.scales.x, sy = card.rx.scales.y, cxv = (sx.min + sx.max) / 2, cyv = (sy.min + sy.max) / 2, w0 = sx.max - sx.min, h0 = sy.max - sy.min, p0 = z === 'x' ? e.clientX : e.clientY;
+                const move = (ev) => { const f = z === 'x' ? Math.exp(-(ev.clientX - p0) / 150) : Math.exp((ev.clientY - p0) / 120); if (card.zoomToBox) card.zoomToBox(cxv - w0 * f / 2, cxv + w0 * f / 2, cyv - h0 * f / 2, cyv + h0 * f / 2); };
+                const up = () => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); setTimeout(() => { card.boxMode = false; }, 0); };
+                window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true);
+                return;
+            }
+            const second = Date.now() - lastUp < 400 && Math.hypot(x - lastX, y - lastY) < 12, isArmed = Date.now() - armed < 3000;
+            if (!second && !isArmed) return;
+            armed = 0; card.boxMode = true; const drag = { x0: x, y0: y, x1: x, y1: y };
             e.preventDefault(); e.stopPropagation();
-            const move = (ev) => { drag.x1 = ev.clientX - r.left; drag.y1 = ev.clientY - r.top; const b = card.boxEl; b.style.display = 'block'; b.style.left = Math.min(drag.x0, drag.x1) + 'px'; b.style.top = Math.min(drag.y0, drag.y1) + 'px'; b.style.width = Math.abs(drag.x1 - drag.x0) + 'px'; b.style.height = Math.abs(drag.y1 - drag.y0) + 'px'; };
+            const move = (ev) => { [drag.x1, drag.y1] = rel(ev); const b = card.boxEl; b.style.display = 'block'; b.style.left = Math.min(drag.x0, drag.x1) + 'px'; b.style.top = Math.min(drag.y0, drag.y1) + 'px'; b.style.width = Math.abs(drag.x1 - drag.x0) + 'px'; b.style.height = Math.abs(drag.y1 - drag.y0) + 'px'; };
             const up = () => {
-                window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); card.boxEl.style.display = 'none';
+                window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); card.boxEl.style.display = 'none'; cv.style.cursor = '';
                 setTimeout(() => { card.boxMode = false; }, 0);
                 if (Math.abs(drag.x1 - drag.x0) > 6 && Math.abs(drag.y1 - drag.y0) > 6 && card.zoomToBox) {
                     const sx = card.rx.scales.x, sy = card.rx.scales.y;
                     card.zoomToBox(sx.getValueForPixel(Math.min(drag.x0, drag.x1)), sx.getValueForPixel(Math.max(drag.x0, drag.x1)), sy.getValueForPixel(Math.max(drag.y0, drag.y1)), sy.getValueForPixel(Math.min(drag.y0, drag.y1)));
                 }
-                drag = null;
             };
             window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true);
         }, true);
-        cv.addEventListener('pointerup', (e) => { const r = cv.getBoundingClientRect(); lastUp = Date.now(); lastX = e.clientX - r.left; lastY = e.clientY - r.top; });
+        cv.addEventListener('pointerup', (e) => { [lastX, lastY] = rel(e); lastUp = Date.now(); });
     }
     function rebuildImpedanceView() {
         const old = document.getElementById(zvState.id); const next = old ? old.nextSibling : null;

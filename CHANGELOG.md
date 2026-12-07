@@ -2,6 +2,14 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.21.1] - 2026-12-07
+
+### Fixed
+- Impedance Analysis zoom: after a normal double-click, the next drag (within 3 s) draws the zoom box. Keeping the second click pressed and dragging also still works.
+
+### Added
+- Impedance Analysis: drag on the R or X axis to zoom (right / up zooms in, left / down zooms out). R and X zoom together, so the scale stays equal, and a hint shows on hover.
+
 ## [1.21.0] - 2026-12-07
 
 ### Added
