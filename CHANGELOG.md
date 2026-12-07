@@ -2,6 +2,19 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.19.0] - 2026-12-07
+
+### Added
+- Harmonic View: a hide icon (crossed eye) on each bar chart takes that chart out of the Show selection; the Show buttons bring it back.
+- Harmonic View: each bar chart's height can be dragged at its bottom edge (kept on refresh).
+
+### Changed
+- Harmonic View: the Table button shows the table in its own space under the bar chart instead of over it (kept on refresh). Rows and columns are swapped: one row per signal and cursor, columns Fund, DC %, THD %, I2/I1 %, Fund %, H2 % ... (scrolls sideways when wide). Print shows it under the bars too.
+- Harmonic View: the section Hide/Show button is a crossed-eye / eye icon.
+
+### Fixed
+- Harmonic View on phones: the bar charts use their full 230 px height (they were shrinking to 150 px).
+
 ## [1.18.1] - 2026-12-07
 
 ### Changed

@@ -254,10 +254,15 @@
         .c1-txt { color: #ec4899; font-weight: bold; } .c2-txt { color: #06b6d4; font-weight: bold; }
         .hv-cur { margin: 0; gap: 4px; }
         .pv-chip.hv-c1.on { background: #ec4899; border-color: #ec4899; color: #fff; } .pv-chip.hv-c2.on { background: #06b6d4; border-color: #06b6d4; color: #fff; }
-        .hv-wrap:not(.zv-wrap) > .hv-table-wrap { display: none; }
         .hv-wrap > .hv-bars { flex: 1 1 100%; }
         .hv-wrap:not(.zv-wrap) { position: relative; }
-        .hv-wrap:not(.zv-wrap) > .hv-table-wrap.hv-overlay { display: block; position: absolute; top: 0; right: 0; max-width: calc(100% - 70px); max-height: 100%; overflow: auto; z-index: 5; background: var(--table-bg); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+        .pv-card > .hv-table-wrap { display: none; max-width: 100%; max-height: none; overflow-x: auto; margin-top: 14px; }
+        .pv-card > .hv-table-wrap.hv-open { display: block; }
+        .pv-card > .hv-table-wrap .stats-table.hv-table { margin: 0 auto; }
+        .pv-card > .hv-table-wrap .hv-table td:nth-child(2) { text-align: center; font-weight: bold; }
+        .hv-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .section-toggle.section-toggle-icon { padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+        .hv-bars .hv-resizer { bottom: -6px; } .pv-card:hover .hv-resizer { background-color: rgba(14, 165, 233, 0.1); }
         .pv-chip.hv-tbtn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         .modal-content.fa-modal { max-width: 980px; width: 95%; }
         .fa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -304,7 +309,7 @@
         .stats-table.hv-table thead th { background: var(--table-th); width: auto; text-align: center; color: var(--text-main); z-index: 1; }
         .stats-table.hv-table thead th[rowspan] { z-index: 2; }
         .stats-table.hv-table th.c1-head { color: var(--c1-head); } .stats-table.hv-table th.c2-head { color: var(--c2-head); }
-        @media screen and (max-width: 768px) { .hv-wrap { flex-direction: column; } .hv-bars { width: 100%; flex: none; height: 230px; } .hv-table-wrap { max-width: 100%; } .chart-header:has(.section-tools) { height: auto; flex-wrap: wrap; gap: 6px; } }
+        @media screen and (max-width: 768px) { .hv-wrap { flex-direction: column; } .hv-bars, .hv-wrap > .hv-bars { width: 100%; flex: none; height: 230px; } .hv-table-wrap { max-width: 100%; } .chart-header:has(.section-tools) { height: auto; flex-wrap: wrap; gap: 6px; } }
         .pv-timeline { flex-grow: 0 !important; }
         .pv-card { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--table-bg); break-inside: avoid; page-break-inside: avoid; }
         .pv-title { font-weight: bold; font-size: 0.85em; margin-bottom: 4px; color: var(--text-main); }
@@ -458,7 +463,7 @@
             .section-tools, .zv-fit, .zv-tbtn { display: none !important; }
             .zv-table-wrap[style*="display: none"] { display: none !important; }
             .hv-table-wrap { max-height: none !important; overflow: visible !important; }
-            .hv-wrap:not(.zv-wrap) > .hv-table-wrap { display: block !important; position: static !important; box-shadow: none !important; max-height: none !important; flex: 0 0 auto !important; max-width: 55% !important; } .hv-wrap:not(.zv-wrap) > .hv-bars { flex: 1 1 0 !important; min-width: 0 !important; } .hv-tbtn { display: none !important; }
+            .pv-card > .hv-table-wrap { display: block !important; overflow: visible !important; max-width: 100% !important; margin-top: 6px !important; } .hv-tbtn, .hv-hide, .hv-resizer { display: none !important; }
             .stats-table.hv-table { font-size: 6.5pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
             .analysis-section > .chart-header, .analysis-section > .pv-pick { break-after: avoid; page-break-after: avoid; }
             .print-dig-pages { display: block !important; }
@@ -2060,7 +2065,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2088,7 +2093,7 @@
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
-        const sec = state.sections || {}; tlState.sel = sec.tl || null; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
+        const sec = state.sections || {}; tlState.sel = sec.tl || null; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
         const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
@@ -3839,8 +3844,9 @@
     // of Show buttons (any number of charts, or All), and one card per analog chart, one card per row, in the chart
     // order. The cursors are set on the shared Time Line above the sections (and on any analog chart).
     // and zoomed exactly as on the analog charts.
+    const ICON_EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>', ICON_EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
     const pvState = { id: 'row-PhasorView', noTimeline: true, sel: null, collapsed: false, cards: [], sizes: {} };
-    const hvState = { id: 'row-HarmonicView', noTimeline: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false] };   // show: C1, C2 (at least one on)
+    const hvState = { id: 'row-HarmonicView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false], heights: {}, tables: {} };   // show: C1, C2 (at least one on)
     const cleanChName = (i) => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
     function analysisCardList(groupedChannels, keep) {
         const cards = [];
@@ -3891,7 +3897,8 @@
         (document.getElementById('analysisZone') || document.getElementById('workspaceContainer')).appendChild(row);
         const applyCollapsed = () => {
             row.classList.toggle('section-collapsed', state.collapsed);
-            tog.textContent = state.collapsed ? 'Show' : 'Hide'; tog.title = state.collapsed ? `Show the ${title}` : `Hide the ${title} (it is then not printed either)`;
+            if (state.iconToggle) { tog.innerHTML = state.collapsed ? ICON_EYE : ICON_EYE_OFF; tog.classList.add('section-toggle-icon'); } else tog.textContent = state.collapsed ? 'Show' : 'Hide';
+            tog.title = state.collapsed ? `Show the ${title}` : `Hide the ${title} (it is then not printed either)`;
         };
         applyCollapsed();
         state.cards.forEach(card => { if (card.tlc) makeCardTimeline(card); });
@@ -4071,14 +4078,28 @@
     }
     function createHarmonicViewRow(groupedChannels) {
         createAnalysisSection(hvState, 'Harmonic View', analysisCardList(groupedChannels, i => !cfgData.analogs[i].isComplex), (card, el) => {
+            // hide icon at the right of the card title: takes this chart out of the Show selection
+            const t = el.querySelector('.pv-title'); t.classList.add('hv-title');
+            const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
+            hb.addEventListener('click', () => hideHarmonicCard(card)); t.appendChild(hb);
             const info = document.createElement('div'); info.className = 'hv-info';
             const thd = document.createElement('div'); thd.className = 'hv-thd'; info.appendChild(thd);
-            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip hv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show or hide the harmonic table over the bar chart';
+            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip hv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show or hide the harmonic table under the bar chart';
             tb.addEventListener('click', () => openHarmonicTable(card)); info.appendChild(tb); el.appendChild(info);
             const wrap = document.createElement('div'); wrap.className = 'hv-wrap';
             const bc = document.createElement('div'); bc.className = 'hv-bars'; const cv = document.createElement('canvas'); bc.appendChild(cv);
-            const tw = document.createElement('div'); tw.className = 'hv-table-wrap';   // shown in the pop-up and in print
-            wrap.appendChild(bc); wrap.appendChild(tw); el.appendChild(wrap); card.barCanvas = cv; card.tableWrap = tw; card.thdEl = thd;
+            if (hvState.heights[card.title]) bc.style.height = hvState.heights[card.title] + 'px';
+            // drag handle at the bottom: this bar chart's height
+            const rz = document.createElement('div'); rz.className = 'resizer zv-resizer hv-resizer'; rz.title = 'Drag to make this bar chart taller or shorter'; bc.appendChild(rz);
+            rz.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); const y0 = e.clientY, h0 = bc.getBoundingClientRect().height; document.body.style.cursor = 'ns-resize';
+                const move = (ev) => { bc.style.height = Math.round(Math.min(1000, Math.max(150, h0 + ev.clientY - y0))) + 'px'; if (card.bar) card.bar.resize(); };
+                const up = () => { document.body.style.cursor = ''; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); hvState.heights[card.title] = Math.round(bc.getBoundingClientRect().height); saveViewState(); };
+                window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+            });
+            const tw = document.createElement('div'); tw.className = 'hv-table-wrap';   // under the bars when the Table button is on, and in print
+            wrap.appendChild(bc); el.appendChild(wrap); el.appendChild(tw); card.barCanvas = cv; card.tableWrap = tw; card.thdEl = thd;
+            card.tableOpen = !!hvState.tables[card.title]; tw.classList.toggle('hv-open', card.tableOpen); tb.classList.toggle('on', card.tableOpen);
         }, drawHarmonicView, (tools) => {
             const lab = document.createElement('label'); lab.className = 'pv-pick hv-cyc'; lab.innerHTML = '<span>Window</span>';
             const sel = document.createElement('select'); sel.innerHTML = [1, 2, 4, 10].map(c => `<option value="${c}">${c} cycle${c > 1 ? 's' : ''}</option>`).join('');
@@ -4095,13 +4116,17 @@
             paint(); tools.appendChild(cb);
         });
     }
-    // the harmonic table opens over the bar chart, inside the card, so the time line above stays usable and the
-    // table follows the cursors as they move
+    // the Table button shows the harmonic table in its own space under the bar chart; it follows the cursors as they move
     function openHarmonicTable(card) {
-        card.tableOpen = !card.tableOpen;
-        card.tableWrap.classList.toggle('hv-overlay', card.tableOpen);
+        card.tableOpen = !card.tableOpen; hvState.tables[card.title] = card.tableOpen;
+        card.tableWrap.classList.toggle('hv-open', card.tableOpen);
         card.el.querySelector('.hv-tbtn').classList.toggle('on', card.tableOpen);
-        drawHarmonicView();
+        drawHarmonicView(); saveViewState();
+    }
+    // the hide icon on a bar chart: keeps every other chart shown now and drops this one from the Show selection
+    function hideHarmonicCard(card) {
+        const shown = hvState.cards.filter(c => c.el.style.display !== 'none' && c !== card).map(c => c.title);
+        hvState.sel = new Set(shown); drawHarmonicView(); saveViewState();
     }
     function drawHarmonicView() {
         const vis = sectionVisibleCards(hvState); if (!vis.length) return;
@@ -4133,21 +4158,23 @@
             card.bar.update('none');
             // table: fundamental value, DC, each order and THD in % of the fundamental, at C1 and C2 for each signal
             const unitOf = (cIdx) => channelMetadata[cIdx].unit, scl = (cIdx) => channelScales[cIdx] || 1;
-            let h1 = '<tr><th rowspan="2">Order</th>', h2 = '<tr>';
-            const nShow = show.filter(Boolean).length;
-            card.indices.forEach((cIdx, i) => { h1 += `<th colspan="${nShow}" style="color:${cols[i]}">${escapeHtml(names[i])}</th>`; h2 += (show[0] ? '<th class="c1-head">C1</th>' : '') + (show[1] ? '<th class="c2-head">C2</th>' : ''); });
-            const row = (lbl, f) => '<tr><td>' + lbl + '</td>' + sp.map((pair, i) => pair.map((s, k) => !show[k] ? '' : `<td>${s ? f(s, card.indices[i]) : '--'}</td>`).join('')).join('') + '</tr>';
+            // one row per signal and cursor, one column per quantity
+            const cols2 = [];
+            const row = (lbl, f) => cols2.push([lbl, f]);
             // THD of each signal, shown above the bars
             card.thdEl.innerHTML = '<span class="hv-thd-lbl">THD</span>' + sp.map((pair, i) => `<span class="hv-thd-item"><b style="color:${cols[i]}">${escapeHtml(names[i])}</b>` + pair.map((s, k) => !show[k] ? '' : ` <span class="c${k + 1}-txt">C${k + 1}</span> ${s ? fmtP(s.thd) : '--'} %`).join('') + '</span>').join('');
-            let rows = row('Fund', (s, c) => `${(s.mag[1] / scl(c)).toFixed(3)} ${escapeHtml(unitOf(c))}`)
+            row('Fund', (s, c) => `${(s.mag[1] / scl(c)).toFixed(3)} ${escapeHtml(unitOf(c))}`)
                 + row('DC %', s => fmtP(pct(Math.abs(s.dc), s.mag[1])))
                 + row('THD %', s => fmtP(s.thd))
                 + row('I2/I1 %', s => fmtP(pct(s.mag[2], s.mag[1])));
-            rows += row('Fund %', s => fmtP(pct(s.mag[1], s.mag[1])));
-            for (let h = 2; h <= hmax; h++) rows += row(`H${h} %`, s => h <= s.hmax ? fmtP(pct(s.mag[h], s.mag[1])) : '--');
-            card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${h1}</tr>${h2}</tr></thead><tbody>${rows}</tbody></table>`;
-            const hr = card.tableWrap.querySelector('thead tr'); const top2 = hr ? hr.getBoundingClientRect().height : 0;
-            card.tableWrap.querySelectorAll('thead tr:nth-child(2) th').forEach(th => th.style.top = top2 + 'px');
+            row('Fund %', s => fmtP(pct(s.mag[1], s.mag[1])));
+            for (let h = 2; h <= hmax; h++) row(`H${h} %`, s => h <= s.hmax ? fmtP(pct(s.mag[h], s.mag[1])) : '--');
+            let head = '<tr><th>Signal</th><th>Cursor</th>' + cols2.map(c => `<th>${c[0]}</th>`).join('') + '</tr>', body = '';
+            sp.forEach((pair, i) => pair.forEach((s, k) => {
+                if (!show[k]) return;
+                body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td><td class="c${k + 1}-txt">C${k + 1}</td>` + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
+            }));
+            card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
         });
     }
 
