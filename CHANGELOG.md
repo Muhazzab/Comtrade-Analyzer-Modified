@@ -2,6 +2,28 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.21.0] - 2026-12-07
+
+### Added
+- Axis zoom on the time charts (desktop mouse): hovering the time axis or the value axis shows a hint, and dragging there zooms that axis only.
+  - Time axis: drag right to zoom in, left to zoom out. All charts follow.
+  - Value axis: drag up to zoom in, down to zoom out. Only that chart changes.
+  - A double-click on the axis resets it.
+- Impedance Analysis: double-click and drag on an R-X plot to zoom to a box (R and X keep the same scale). The Fit button (icon) puts the automatic range back.
+- Impedance Analysis: a RIO file dropped on the page is imported. The import dialog opens in the folder of the open record where the browser allows it (Chrome, Edge).
+- Impedance Analysis: hide icon on each R-X chart, next to its Table button.
+
+### Changed
+- Impedance Analysis: import and remove RIO are icon buttons, and the file name is shown in their tooltips instead of the header and the notes.
+- Impedance Analysis: the V / I lists and the k0 fields are removed. The voltage and current groups and the residual compensation (k0, or kr/kx when chosen) come from Fault Analysis (Line Signals, line parameters and the phase-ground impedance choice). With no line parameters the ground loops use V / I.
+- Impedance Analysis: the section Hide button is an icon.
+- Impedance Analysis: a legend entry switches off everything with that name: a loop together with its C1/C2 points, or a zone with all its parts (for example both sides of LOAD). Switched-off entries are left out of Fit and are kept on refresh.
+- Impedance Analysis: the mouse wheel scrolls the page instead of zooming (pinch zoom stays on touch screens).
+- Impedance Analysis: the k0 and Zones notes under the tables are removed.
+
+### Fixed
+- Impedance Analysis: the R-X range is written to the chart's live options, so a box zoom (and Fit after zoom or pan) always applies.
+
 ## [1.20.0] - 2026-12-07
 
 ### Added
