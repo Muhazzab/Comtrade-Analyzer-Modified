@@ -2,6 +2,14 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.17.0] - 2026-12-07
+
+### Added
+- Impedance Analysis: a C1 slider under the Show buttons moves C1 through the record (drag, or the arrow keys once it has focus); the R-X points, the tables and every other chart follow. The plots keep their range while sliding; Fit returns to the automatic range.
+
+### Changed
+- Impedance Analysis: the R-X plots are limited to ±300 Ω (automatic range and zoom), and the value table sits in the middle under each plot.
+
 ## [1.16.0] - 2026-12-06
 
 ### Added
