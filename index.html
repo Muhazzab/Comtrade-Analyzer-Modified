@@ -4508,6 +4508,29 @@
         if (c) return [c.scales.x.min, c.scales.x.max];
         return savedZoom ? [savedZoom.min, savedZoom.max] : [timeData[0], timeData[timeData.length - 1]];
     }
+    // zone lines are clipped to a little more than the visible range before each draw: open shapes run out to
+    // 10 kΩ, and at a strong zoom such far points become pixel coordinates the canvas no longer draws
+    function zvClipPolyline(pts, b) {
+        const out = []; let last = null;
+        for (let i = 0; i + 1 < pts.length; i++) {
+            const p = pts[i], q = pts[i + 1]; if (!isFinite(p.x) || !isFinite(q.x)) continue;
+            let t0 = 0, t1 = 1; const dx = q.x - p.x, dy = q.y - p.y; let ok = true;
+            [[-dx, p.x - b.x0], [dx, b.x1 - p.x], [-dy, p.y - b.y0], [dy, b.y1 - p.y]].forEach(([pp, qq]) => {
+                if (!ok) return; if (pp === 0) { if (qq < 0) ok = false; return; }
+                const r = qq / pp; if (pp < 0) { if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; }
+            });
+            if (!ok) continue;
+            const a = { x: p.x + t0 * dx, y: p.y + t0 * dy }, c = { x: p.x + t1 * dx, y: p.y + t1 * dy };
+            if (!last || Math.abs(last.x - a.x) > 1e-9 || Math.abs(last.y - a.y) > 1e-9) { if (last) out.push({ x: NaN, y: NaN }); out.push(a); }
+            out.push(c); last = c;
+        }
+        return out;
+    }
+    const zvClipPlugin = { id: 'zvClip', beforeUpdate: (chart) => {
+        const sx = chart.options.scales.x, sy = chart.options.scales.y; if (!isFinite(sx.min) || !isFinite(sx.max) || !isFinite(sy.min) || !isFinite(sy.max)) return;
+        const mx = (sx.max - sx.min) * 0.5, my = (sy.max - sy.min) * 0.5, b = { x0: sx.min - mx, x1: sx.max + mx, y0: sy.min - my, y1: sy.max + my };
+        chart.data.datasets.forEach(ds => { if (ds.zone && ds.raw) ds.data = zvClipPolyline(ds.raw, b); });
+    } };
     const ZV_LIMIT = 100;   // the R-X plots show at most ±100 Ω
     function drawImpedanceView() {
         const vis = sectionVisibleCards(zvState); if (!vis.length) return;
@@ -4536,7 +4559,7 @@
             const zoneCol = {}; let nCol = 0;
             zones.forEach(z => {
                 const col = zoneCol[z.label] || (zoneCol[z.label] = ZV_ZONE_COLORS[nCol++ % ZV_ZONE_COLORS.length]);
-                datasets.push({ label: z.label, zone: true, data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: 1.6, borderDash: z.trip === false ? [5, 4] : [], pointRadius: 0, hidden: off.has(z.label) });
+                datasets.push({ label: z.label, zone: true, raw: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: 1.6, borderDash: z.trip === false ? [5, 4] : [], pointRadius: 0, hidden: off.has(z.label) });
             });
             [[0, 'circle'], [1, 'rectRot']].forEach(([c, ps]) => { if (show[c]) loops.forEach((lp, j) => {
                 const z = at[j][c]; if (!z) return;
@@ -4554,7 +4577,7 @@
             const ohm = 'Ω';
             if (!card.rx) {
                 card.rx = new Chart(card.rxCanvas.getContext('2d'), {
-                    type: 'scatter', data: { datasets },
+                    type: 'scatter', data: { datasets }, plugins: [zvClipPlugin],
                     options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
                         onResize: () => { clearTimeout(card.rsT); card.rsT = setTimeout(() => drawImpedanceView(), 30); },   // keep R and X at the same scale when the plot changes size
                         plugins: { legend: { display: true, onClick: (e, item) => {
@@ -4582,8 +4605,9 @@
             };
             const setRange = () => {
                 const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360;
-                const padX = (x1 - x0) * 0.08 || 1, padY = (y1 - y0) * 0.1 || 1;
-                place((x0 + x1) / 2, (y0 + y1) / 2, Math.max((x1 - x0 + 2 * padX) / W, (y1 - y0 + 2 * padY) / H));
+                // centred on the origin (R = 0, X = 0), wide enough for everything shown
+                const hx = Math.max(Math.abs(x0), Math.abs(x1)) * 1.08 || 1, hy = Math.max(Math.abs(y0), Math.abs(y1)) * 1.1 || 1;
+                place(0, 0, Math.max(2 * hx / W, 2 * hy / H));
             };
             // after a zoom, pan or resize keep the centre and the R scale, and set X to match
             const keepShape = () => { const sx = card.rx.scales.x, sy = card.rx.scales.y, a = card.rx.chartArea; if (!sx || !a) return; place((sx.min + sx.max) / 2, (sy.min + sy.max) / 2, (sx.max - sx.min) / (a.right - a.left)); };

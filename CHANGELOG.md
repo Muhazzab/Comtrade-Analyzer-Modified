@@ -2,6 +2,14 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.21.2] - 2026-12-07
+
+### Fixed
+- Impedance Analysis: zone lines no longer disappear at strong zoom. Lines are clipped to the visible area before drawing, because the 10 kΩ ends of open shapes became pixel positions the canvas would not draw.
+
+### Changed
+- Impedance Analysis: Fit (and the automatic range) is centred on R = 0, X = 0 and is wide enough for everything shown.
+
 ## [1.21.1] - 2026-12-07
 
 ### Fixed
