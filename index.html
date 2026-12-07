@@ -235,7 +235,9 @@
         .analysis-zone { display: flex; flex-direction: column; gap: 15px; }
         #row-TimeLine { position: sticky; top: 75px; z-index: 60; flex-direction: column; gap: 4px; box-shadow: 0 4px 8px -2px rgba(0,0,0,0.25); }
         #row-TimeLine .chart-header { margin-bottom: 0; }
-        #row-TimeLine select { max-width: 60%; padding: 3px 6px; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
+        #row-TimeLine .tl-tools { display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: flex-end; flex: 1 1 auto; }
+        #row-TimeLine.tl-hidden > .pv-timeline { display: none; }
+        #row-TimeLine select { max-width: 70%; padding: 3px 6px; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .analysis-zone { gap: 10px; } #row-TimeLine { top: 0; } }
         @media print { .analysis-zone { display: block; } #row-TimeLine { display: none !important; } }
         .zv-tables { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; max-width: 100%; }
@@ -2081,7 +2083,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2109,7 +2111,7 @@
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
-        const sec = state.sections || {}; tlState.sel = sec.tl || null; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
+        const sec = state.sections || {}; tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
         const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
@@ -4021,7 +4023,7 @@
     // ---- Time Line: one chart of a chosen analog signal (or group) with the C1 and C2 cursors, placed after the analog
     // charts and pinned at the top of the window while the Phasor, Harmonic and Impedance sections scroll by; cursors,
     // zoom and pan work exactly as on the analog charts. The signal is picked from the drop-down.
-    const tlState = { sel: null, card: null };
+    const tlState = { sel: null, card: null, hidden: false };
     function createTimeLineRow(groupedChannels) {
         tlState.card = null;
         const list = analysisCardList(groupedChannels, () => true); if (!list.length) return;
@@ -4030,9 +4032,15 @@
         header.innerHTML = '<h3 style="margin:0; color:var(--primary-color);">Time Line</h3>';
         const sel = document.createElement('select'); sel.title = 'Signal shown on the time line';
         list.forEach(c => { const o = document.createElement('option'); o.value = c.title; o.textContent = c.title; sel.appendChild(o); });
-        header.appendChild(sel); row.appendChild(header);
+        // hide icon: folds the chart away, leaving the pinned header with the drop-down
+        const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon tl-hide';
+        const right = document.createElement('div'); right.className = 'tl-tools'; right.appendChild(sel); right.appendChild(hb);
+        header.appendChild(right); row.appendChild(header);
         const tl = document.createElement('div'); tl.className = 'canvas-container pv-timeline'; tl.style.height = isPhoneLayout() ? '110px' : '140px';
         row.appendChild(tl); addResizer(tl);
+        const applyHidden = () => { row.classList.toggle('tl-hidden', tlState.hidden); hb.innerHTML = tlState.hidden ? ICON_EYE : ICON_EYE_OFF; hb.title = tlState.hidden ? 'Show the Time Line' : 'Hide the Time Line'; };
+        hb.addEventListener('click', () => { tlState.hidden = !tlState.hidden; applyHidden(); saveViewState(); if (!tlState.hidden && tlState.card && tlState.card.chart) tlState.card.chart.resize(); });
+        applyHidden();
         document.getElementById('analysisZone').appendChild(row);
         const build = () => {
             const card = list.find(c => c.title === sel.value) || list[0];

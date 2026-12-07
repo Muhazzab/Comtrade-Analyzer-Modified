@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.21.3] - 2026-12-07
+
+### Added
+- Time Line: hide icon (crossed eye) beside the signal drop-down. It folds the chart away and leaves the slim pinned header, and the eye icon shows it again. Kept on refresh.
+
 ## [1.21.2] - 2026-12-07
 
 ### Fixed
