@@ -231,7 +231,7 @@
         .zv-plot .zv-resizer { bottom: -6px; } .pv-card:hover .zv-resizer { background-color: rgba(14, 165, 233, 0.1); } .zv-resizer { touch-action: none; }
         .zv-table-wrap { margin-top: 12px; overflow-x: auto; display: flex; flex-direction: column; align-items: center; }
         .zv-table-wrap[style*="display: none"] { display: none; }
-        .zv-slider { margin: 6px 0 2px; gap: 10px; flex-wrap: nowrap; }
+        .zv-slider { margin: 4px 0 0; gap: 10px; flex-wrap: nowrap; }
         .zv-slider input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #ec4899; }
         .zv-slider-t { font-family: monospace, monospace; color: var(--text-main); min-width: 90px; text-align: right; }
         @media print { .zv-slider { display: none !important; } }
@@ -4215,27 +4215,30 @@
         });
         addImpedanceSlider();
     }
-    // C1 slider under the Show buttons: slide C1 through the record and follow the impedance on the R-X plots
+    // a C1 slider above each R-X plot: slide C1 through the record and follow the impedance; all sliders move together
     function addImpedanceSlider() {
-        const row = document.getElementById(zvState.id); if (!row) return;
-        const wrap = document.createElement('div'); wrap.className = 'pv-pick zv-slider';
-        wrap.innerHTML = `<span class="c1-txt">C1</span><input type="range" min="0" max="${timeData.length - 1}" step="1"><span class="zv-slider-t"></span>`;
-        const pick = row.querySelector(':scope > .pv-pick'); if (pick) pick.after(wrap); else row.appendChild(wrap);
-        const r = wrap.querySelector('input'); let pending = false;
-        // keep the plots still while sliding (Fit puts the automatic range back)
-        const hold = () => zvState.cards.forEach(c => { if (c.rx) c.rxUser = true; });
-        r.addEventListener('pointerdown', hold); r.addEventListener('keydown', hold);
-        r.addEventListener('input', () => {
-            if (pending) return; pending = true;
-            requestAnimationFrame(() => { pending = false; cursor1 = timeData[parseInt(r.value)]; updateCursors(); saveViewState(); });
+        zvState.cards.forEach(card => {
+            const wrap = document.createElement('div'); wrap.className = 'pv-pick zv-slider';
+            wrap.innerHTML = `<span class="c1-txt">C1</span><input type="range" min="0" max="${timeData.length - 1}" step="1"><span class="zv-slider-t"></span>`;
+            card.plotEl.before(wrap);
+            const r = wrap.querySelector('input'); let pending = false;
+            // keep the plots still while sliding (Fit puts the automatic range back)
+            const hold = () => zvState.cards.forEach(c => { if (c.rx) c.rxUser = true; });
+            r.addEventListener('pointerdown', hold); r.addEventListener('keydown', hold);
+            r.addEventListener('input', () => {
+                if (pending) return; pending = true;
+                requestAnimationFrame(() => { pending = false; cursor1 = timeData[parseInt(r.value)]; updateCursors(); saveViewState(); });
+            });
         });
         syncImpedanceSlider();
     }
     function syncImpedanceSlider() {
-        const row = document.getElementById(zvState.id); const w = row && row.querySelector('.zv-slider'); if (!w) return;
-        const r = w.querySelector('input'), t = w.querySelector('.zv-slider-t');
-        if (cursor1 !== null && cursor1 !== undefined) { const k = getIndexForTime(cursor1); if (document.activeElement !== r) r.value = k; t.textContent = `${(+cursor1).toFixed(3)} ${timeUnit}`; }
-        else t.textContent = '--';
+        const row = document.getElementById(zvState.id); if (!row) return;
+        row.querySelectorAll('.zv-slider').forEach(w => {
+            const r = w.querySelector('input'), t = w.querySelector('.zv-slider-t');
+            if (cursor1 !== null && cursor1 !== undefined) { if (document.activeElement !== r) r.value = getIndexForTime(cursor1); t.textContent = `${(+cursor1).toFixed(3)} ${timeUnit}`; }
+            else t.textContent = '--';
+        });
     }
     function rebuildImpedanceView() {
         const old = document.getElementById(zvState.id); const next = old ? old.nextSibling : null;
@@ -4355,7 +4358,7 @@
         if (c) return [c.scales.x.min, c.scales.x.max];
         return savedZoom ? [savedZoom.min, savedZoom.max] : [timeData[0], timeData[timeData.length - 1]];
     }
-    const ZV_LIMIT = 300;   // the R-X plots show at most ±300 Ω
+    const ZV_LIMIT = 100;   // the R-X plots show at most ±100 Ω
     function drawImpedanceView() {
         syncImpedanceSlider();
         const vis = sectionVisibleCards(zvState); if (!vis.length) return;
@@ -4403,10 +4406,11 @@
                 card.rx = new Chart(card.rxCanvas.getContext('2d'), {
                     type: 'scatter', data: { datasets },
                     options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+                        onResize: () => { clearTimeout(card.rsT); card.rsT = setTimeout(() => drawImpedanceView(), 30); },   // keep R and X at the same scale when the plot changes size
                         plugins: { legend: { display: true, labels: { boxWidth: 10, font: { size: 10 }, filter: (it, d) => { const ds = d.datasets[it.datasetIndex]; return !ds.marker && !(ds.zone && d.datasets.findIndex(x => x.zone && x.label === ds.label) !== it.datasetIndex); } } },
                             tooltip: { enabled: true, filter: (c) => !!c.dataset.marker, callbacks: { label: (c) => `${c.dataset.label}: R ${zvFmt(c.parsed.x)}, X ${zvFmt(c.parsed.y)} ${ohm}` } },
                             decimation: { enabled: false },
-                            zoom: { limits: { x: { min: -ZV_LIMIT, max: ZV_LIMIT }, y: { min: -ZV_LIMIT, max: ZV_LIMIT } }, zoom: { wheel: { enabled: true }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; } }, pan: { enabled: true, mode: 'xy', onPanComplete: () => { card.rxUser = true; } } } },
+                            zoom: { limits: { x: { min: -ZV_LIMIT, max: ZV_LIMIT }, y: { min: -ZV_LIMIT, max: ZV_LIMIT } }, zoom: { wheel: { enabled: true }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } }, pan: { enabled: true, mode: 'xy', onPanComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } } } },
                         scales: { x: { type: 'linear', title: { display: true, text: 'R' } }, y: { type: 'linear', title: { display: true, text: 'X' }, afterFit: (s) => { s.width = 64; } } } }
                 });
             } else card.rx.data.datasets = datasets;
@@ -4414,14 +4418,25 @@
             o.scales.x.ticks = { color: txt, maxTicksLimit: 14, includeBounds: false }; o.scales.y.ticks = { color: txt, maxTicksLimit: 10, includeBounds: false };
             o.scales.x.grid = { color: zeroLine }; o.scales.y.grid = { color: zeroLine };
             o.scales.x.title.text = `R (${ohm})`; o.scales.y.title.text = `X (${ohm})`; o.scales.x.title.color = txt; o.scales.y.title.color = txt; o.plugins.legend.labels.color = txt;
+            // the same ohms per pixel on R and X (the plot keeps its true shape), never more than ±ZV_LIMIT on either axis
+            const place = (cx, cy, k) => {
+                const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360;
+                k = Math.min(k, 2 * ZV_LIMIT / W, 2 * ZV_LIMIT / H);
+                const hx = k * W / 2, hy = k * H / 2, cl = (c, h) => Math.max(-ZV_LIMIT + h, Math.min(ZV_LIMIT - h, c));
+                cx = cl(cx, hx); cy = cl(cy, hy);
+                o.scales.x.min = cx - hx; o.scales.x.max = cx + hx; o.scales.y.min = cy - hy; o.scales.y.max = cy + hy;
+            };
             const setRange = () => {
                 const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360;
                 const padX = (x1 - x0) * 0.08 || 1, padY = (y1 - y0) * 0.1 || 1;
-                const k = Math.max((x1 - x0 + 2 * padX) / W, (y1 - y0 + 2 * padY) / H);   // ohms per pixel, same on both axes
-                const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-                o.scales.x.min = cx - k * W / 2; o.scales.x.max = cx + k * W / 2; o.scales.y.min = cy - k * H / 2; o.scales.y.max = cy + k * H / 2;
+                place((x0 + x1) / 2, (y0 + y1) / 2, Math.max((x1 - x0 + 2 * padX) / W, (y1 - y0 + 2 * padY) / H));
             };
-            if (!card.rxUser) { setRange(); card.rx.update('none'); setRange(); }
+            // after a zoom, pan or resize keep the centre and the R scale, and set X to match
+            const keepShape = () => { const sx = card.rx.scales.x, sy = card.rx.scales.y, a = card.rx.chartArea; if (!sx || !a) return; place((sx.min + sx.max) / 2, (sy.min + sy.max) / 2, (sx.max - sx.min) / (a.right - a.left)); };
+            card.keepShape = () => { keepShape(); card.rx.update('none'); };
+            // the plot area changes with the tick labels, so settle the range over a few passes
+            for (let pass = 0; pass < 3; pass++) { if (!card.rxUser) setRange(); else if (pass) keepShape(); card.rx.update('none'); }
+            if (card.rxUser) keepShape(); else setRange();
             card.rx.update('none');
             // table: one block per cursor shown, each with the three loops
             if (card.tableWrap.style.display !== 'none' || true) {

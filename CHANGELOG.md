@@ -2,6 +2,13 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.17.1] - 2026-12-07
+
+### Changed
+- Impedance Analysis: the C1 slider now sits above both the Phase-Phase and the Phase-Ground plot (they move together).
+- Impedance Analysis: the R-X plots are limited to ±100 Ω.
+- Impedance Analysis: R and X always use the same Ω per pixel (after Fit, zoom, pan and resizing), so circles and angles are not squeezed.
+
 ## [1.17.0] - 2026-12-07
 
 ### Added
