@@ -2,6 +2,45 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.25.0] - 2026-12-08
+
+### Added
+- Fault Location section: four tables under the loop table: Residual compensation, Fault phasors, Pre-fault phasors and Line parameter summary (sheet 32).
+- Hide icon (crossed eye, open eye to show again) on the Digital Event Chart, Signal Timing and Sequence of Events. Each folds to its header, is not printed while hidden, and is kept on refresh (sheet 33-35).
+
+### Changed
+- Digital Event Chart: the hide icon now hides only the chart; Signal Timing and Sequence of Events stay (sheet 33). Show All Digital Events & SOE in the visibility menu works as before.
+- Time Line: stays pinned to the end of the Digital Event Chart. When hidden it is no longer pinned and sits in its place after the analog charts (sheet 31).
+
+## [1.24.0] - 2026-12-08
+
+### Added
+- Impedance Analysis: Zones button with a zone builder for quadrilateral positive-sequence zones on both R-X plots (sheet 30.17). Each zone has direction, reach in % of the line impedance (from the Fault Analysis line parameters), characteristic angle (default line angle), right resistive reach for PP and PG (left side is half), and top-line tilt. Shared settings: 4th quadrant angle (default 15°), 2nd quadrant angle (default 115°), load R and load angle (load cut-out), and primary or secondary ohms. Defaults: Z1 80 % F, Z2 120 % F, Z3 200 % F, Z4 20 % R. Kept on refresh.
+- Zone builder: Export RIO writes the zones as an OMICRON RIO file (LL and LN shapes), which the RIO import reads back (sheet 30.18).
+
+### Changed
+- Impedance Analysis: dragging on the R axis zooms R only, and dragging on the X axis zooms X only. Fit brings back the equal R and X scale (sheet 30.15).
+
+## [1.23.0] - 2026-12-08
+
+### Added
+- Fault Analysis: RMD impedance (reactance method with fault-angle correction) for phase-phase (I2) and phase-ground (I2 or I0) loops. The loop impedance is taken on the line angle so the fault resistance drops out, and Rf est. still uses the measured loop. Impedance Analysis plots follow the same choice (sheet 29.9b).
+- Parallel Line Effect: switch to invert the parallel line IN (sheet 29.14).
+- Impedance Analysis: phase-ground loops use the mutual compensation (k0M or krM/kxM with the parallel line IN) while the Fault Analysis mutual switch is on and the IN ratio gate passes, the same as in Fault Analysis (sheet 29.9d).
+
+### Changed
+- Auto fault type: ground faults now use the I0 and I2 change (sector check with the phase current changes). This fixes two-phase-to-ground faults with high fault resistance that were read as phase-phase. 40 of 40 synthetic cases (all 10 types, 0 to 50 Ω) are correct, up from 37 (sheet 29.6).
+- "Modified Takagi" no longer says "ground faults". "Impedance, phase-ground" fits on one line (sheet 29.12, 29.13).
+
+### Fixed
+- Fault Analysis pop-up no longer changes size when the mutual compensation switch is toggled (sheet 29.11).
+
+## [1.22.0] - 2026-12-08
+
+### Added
+- Phasor View: crossed-eye hide icon on the section and on each phasor diagram (sheet 27.6).
+- Harmonic View: C1 and C2 buttons again. C1 is on by default, C2 can be on alone or with C1, and one always stays on (sheet 28.1).
+
 ## [1.21.3] - 2026-12-07
 
 ### Added

@@ -237,9 +237,11 @@
         #row-TimeLine .chart-header { margin-bottom: 0; }
         #row-TimeLine .tl-tools { display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: flex-end; flex: 1 1 auto; }
         #row-TimeLine.tl-hidden > .pv-timeline { display: none; }
+        #row-TimeLine.tl-hidden { position: static; box-shadow: none; }   /* hidden: back in its place after the analog charts, not pinned */
+        .fold-collapsed > :not(.chart-header) { display: none !important; }
         #row-TimeLine select { max-width: 70%; padding: 3px 6px; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .analysis-zone { gap: 10px; } #row-TimeLine { top: 0; } }
-        @media print { .analysis-zone { display: block; } #row-TimeLine { display: none !important; } }
+        @media print { .analysis-zone { display: block; } #row-TimeLine { display: none !important; } .chart-row.fold-collapsed { display: none !important; } }
         .zv-tables { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; max-width: 100%; }
         .stats-table.zv-table { width: auto; table-layout: auto; font-size: 0.8em; margin: 0; }
         .stats-table.zv-table th, .stats-table.zv-table td { padding: 3px 12px; font-family: monospace, monospace; text-align: right; width: auto; }
@@ -277,13 +279,26 @@
         .fa-box h4 { margin: 0 0 8px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .fa-units { display: inline-flex; gap: 12px; text-transform: none; letter-spacing: 0; color: var(--text-main); font-weight: normal; font-size: 1.05em; }
         .fa-units label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-        .fa-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.85em; color: var(--text-muted); }
+        .fa-row { display: grid; grid-template-columns: 175px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.85em; color: var(--text-muted); }
+        .fa-row > span:first-child { white-space: nowrap; }
+        #fa-mut-hint { min-height: 3.9em; line-height: 1.3; }   /* room for the longest status, so the pop-up keeps its size when the switch changes */
         .fa-row select { width: 100%; max-width: none; padding: 5px 6px; }
         .fa-params { display: flex; flex-direction: column; gap: 6px; }
         .fa-prow { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 230px)); gap: 8px 18px; align-items: center; font-size: 0.85em; }
         .fa-prow b { color: var(--text-muted); font-weight: 600; }
         .fa-par { display: grid; grid-template-columns: 46px 1fr 44px; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-muted); max-width: 260px; }
         .fa-par input { width: 100%; min-width: 0; padding: 5px 6px; font-family: monospace, monospace; }
+        .zb-modal > .fa-box { margin-bottom: 12px; }
+        .zb-shared { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+        .zb-shared .fa-par { grid-template-columns: auto 90px auto; gap: 8px; max-width: none; }
+        .zb-shared .fa-par > span { white-space: nowrap; }
+        .zb-table-wrap { overflow-x: auto; }
+        .stats-table.zb-table { width: auto; table-layout: auto; margin: 0 auto 8px; }
+        .stats-table.zb-table th, .stats-table.zb-table td { width: auto; padding: 4px 6px; background: transparent; }
+        .stats-table.zb-table th { background: var(--table-th); }
+        .zb-table input[type=number], .zb-table input[type=text] { width: 78px; padding: 4px 5px; font-family: monospace, monospace; }
+        .zb-table select { padding: 4px 5px; }
+        .zb-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
         .fa-par em { font-style: normal; font-size: 0.85em; color: var(--text-muted); white-space: nowrap; }
         .fa-hint { font-size: 0.75em; color: var(--text-muted); margin-top: 6px; }
         .fa-warn { font-size: 0.85em; color: #f59e0b; margin-top: 6px; }
@@ -2083,7 +2098,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, fold: Object.assign({}, foldState), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2116,6 +2131,7 @@
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
         zvState.heights = sec.zvHeights && typeof sec.zvHeights === 'object' ? sec.zvHeights : {}; zvState.tables = sec.zvTables && typeof sec.zvTables === 'object' ? sec.zvTables : {}; zvState.rio = sec.zvRio && Array.isArray(sec.zvRio.zones) ? sec.zvRio : null; zvState.off = sec.zvOff && typeof sec.zvOff === 'object' ? sec.zvOff : {};
+        zvState.zb = sec.zvZb && Array.isArray(sec.zvZb.zones) ? sec.zvZb : null; const fd = sec.fold || {}; ['D', 'ST', 'SOE'].forEach(k => { foldState[k] = !!fd[k]; });
         if (sec.fa && typeof sec.fa === 'object') Object.keys(faState).forEach(k => { if (sec.fa[k] !== undefined) faState[k] = sec.fa[k]; }); faNormalize();
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
@@ -3188,6 +3204,21 @@
         });
     }
 
+    // hide icon on the Digital Event Chart, Signal Timing and Sequence of Events: folds the section to its header (not
+    // printed then); the crossed eye hides, the open eye shows it again. Kept with the view state.
+    const foldState = { D: false, ST: false, SOE: false };
+    function addFoldIcon(row, btn, key, what) {
+        btn.type = 'button'; btn.classList.add('fold-btn');
+        const paint = () => {
+            row.classList.toggle('fold-collapsed', !!foldState[key]);
+            btn.innerHTML = foldState[key] ? ICON_EYE : ICON_EYE_OFF; btn.title = foldState[key] ? `Show ${what}` : `Hide ${what} (it is then not printed either)`;
+        };
+        btn.addEventListener('click', () => {
+            foldState[key] = !foldState[key]; paint(); saveViewState();
+            if (!foldState[key]) row.querySelectorAll('canvas').forEach(cv => { const ch = Chart.getChart(cv); if (ch) ch.resize(); });
+        });
+        paint();
+    }
     function createDigitalChartRow() {
         const row = document.createElement('div'); 
         row.className = 'chart-row print-new-page'; 
@@ -3216,9 +3247,9 @@
         const btnA = document.createElement('button'); btnA.className = 'icon-btn'; btnA.style.fontWeight = 'bold'; btnA.style.fontFamily = 'monospace'; btnA.textContent = 'A'; btnA.title = 'Show Active Signals Only (Has 1s)';
         const btnI = document.createElement('button'); btnI.className = 'icon-btn'; btnI.style.fontWeight = 'bold'; btnI.style.fontFamily = 'monospace'; btnI.textContent = 'I'; btnI.title = 'Show Inactive Signals Only (Always 0)';
         
-        const hideBtn = document.createElement('button'); hideBtn.className = 'icon-btn'; hideBtn.title = 'Hide Digital Events & SOE';
-        hideBtn.innerHTML = `<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><line x1="3" y1="3" x2="21" y2="21"></line></svg>`;
-        hideBtn.onclick = () => { toggleVisibility('row-D', 0, false, true); };
+        // hide icon: folds only the Digital Event Chart away (Signal Timing and Sequence of Events stay); the eye shows it again
+        const hideBtn = document.createElement('button'); hideBtn.className = 'icon-btn';
+        addFoldIcon(row, hideBtn, 'D', 'the Digital Event Chart');
         
         actionBox.appendChild(btnC); actionBox.appendChild(btnA); actionBox.appendChild(btnI); actionBox.appendChild(hideBtn); 
         header.appendChild(actionBox);
@@ -3231,7 +3262,8 @@
         canvasContainer.appendChild(canvas); 
         row.appendChild(canvasContainer);
         
-        document.getElementById('workspaceContainer').appendChild(row);
+        // inside the analysis zone (when there is one), so the pinned Time Line stays up to the end of this chart
+        (document.getElementById('analysisZone') || document.getElementById('workspaceContainer')).appendChild(row);
 
         const ctx = canvas.getContext('2d'); 
         const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; 
@@ -3425,6 +3457,8 @@
         const header = document.createElement('div');
         header.className = 'chart-header';
         header.innerHTML = `<h3 style="margin:0; color:var(--primary-color);">Signal Timing</h3>`;
+        const stHide = document.createElement('button'); stHide.className = 'icon-btn'; addFoldIcon(row, stHide, 'ST', 'the Signal Timing table');
+        const stTools = document.createElement('div'); stTools.className = 'action-box'; stTools.appendChild(stHide); header.appendChild(stTools);
         row.appendChild(header);
 
         const tableWrapper = document.createElement('div');
@@ -3574,7 +3608,8 @@
         const btnExport = document.createElement('button'); btnExport.className = 'icon-btn'; btnExport.title = 'Export to Excel (XLSX)';
         btnExport.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
 
-        actionBox.appendChild(btnHigh); actionBox.appendChild(btnLow); actionBox.appendChild(btnExport);
+        const soeHide = document.createElement('button'); soeHide.className = 'icon-btn'; addFoldIcon(row, soeHide, 'SOE', 'the Sequence of Events');
+        actionBox.appendChild(btnHigh); actionBox.appendChild(btnLow); actionBox.appendChild(btnExport); actionBox.appendChild(soeHide);
         header.appendChild(actionBox);
         row.appendChild(header);
 
@@ -3913,7 +3948,7 @@
     // and zoomed exactly as on the analog charts.
     const ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>', ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>', ICON_FIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/></svg>';
     const ICON_EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>', ICON_EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-    const pvState = { id: 'row-PhasorView', noTimeline: true, sel: null, collapsed: false, cards: [], sizes: {} };
+    const pvState = { id: 'row-PhasorView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], sizes: {} };
     const hvState = { id: 'row-HarmonicView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false], heights: {}, tables: {} };   // show: C1, C2 (at least one on)
     const cleanChName = (i) => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
     function analysisCardList(groupedChannels, keep) {
@@ -4065,6 +4100,11 @@
     const PV_SIZE = 300;
     function createPhasorViewRow(groupedChannels) {
         createAnalysisSection(pvState, 'Phasor View', analysisCardList(groupedChannels, () => true), (card, el) => {
+            // hide icon at the right of the card title: takes this diagram out of the Show selection
+            const t = el.querySelector('.pv-title'); t.classList.add('hv-title');
+            const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
+            hb.addEventListener('click', () => hideSectionCard(pvState, card, drawPhasorView));
+            const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(hb); t.appendChild(btns);
             const pair = document.createElement('div'); pair.className = 'pv-pair';
             card.cv = []; card.legend = [];
             [1, 2].forEach(n => {
@@ -4181,6 +4221,16 @@
             const sel = document.createElement('select'); sel.innerHTML = [1, 2, 4, 10].map(c => `<option value="${c}">${c} cycle${c > 1 ? 's' : ''}</option>`).join('');
             sel.value = String(hvState.cycles); sel.addEventListener('change', () => { hvState.cycles = parseInt(sel.value) || 2; drawHarmonicView(); saveViewState(); });
             lab.appendChild(sel); tools.appendChild(lab);
+            // C1 / C2 buttons: which cursors the bars and the table show; C1 on by default, the last one on cannot be switched off
+            const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur';
+            const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', hvState.show[k]));
+            ['C1', 'C2'].forEach((t, k) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t;
+                b.title = `Show the harmonics at ${t} (one of C1 and C2 stays on)`;
+                b.addEventListener('click', () => { const nx = hvState.show.slice(); nx[k] = !nx[k]; if (!nx[0] && !nx[1]) return; hvState.show = nx; paint(); drawHarmonicView(); saveViewState(); });
+                cb.appendChild(b);
+            });
+            paint(); tools.appendChild(cb);
         });
     }
     // the Table button shows the harmonic table in its own space under the bar chart; it follows the cursors as they move
@@ -4203,15 +4253,15 @@
         const pct = (v, f) => f > 0 && isFinite(v) ? 100 * v / f : NaN, fmtP = (v) => isFinite(v) ? v.toFixed(2) : '--';
         vis.forEach(card => {
             const cols = phasorColors(card), names = card.indices.map(cleanChName);
-            const sp = card.indices.map(cIdx => [harmonicSpectrum(cIdx, idx1, hvState.cycles), null]);
+            const show = hvState.show, both = show[0] && show[1];
+            const sp = card.indices.map(cIdx => [show[0] ? harmonicSpectrum(cIdx, idx1, hvState.cycles) : null, show[1] ? harmonicSpectrum(cIdx, idx2, hvState.cycles) : null]);
             const hmax = Math.max(1, ...sp.flat().filter(Boolean).map(s => s.hmax));
             const labels = ['DC']; for (let h = 2; h <= hmax; h++) labels.push(String(h));
             const datasets = [];
-            const show = [true, false];   // Harmonic View works at C1 only
             sp.forEach((pair, i) => pair.forEach((s, k) => {
                 if (!show[k]) return;
                 const data = labels.map((l, j) => !s ? null : j === 0 ? pct(Math.abs(s.dc), s.mag[1]) : (j + 1 <= s.hmax ? pct(s.mag[j + 1], s.mag[1]) : null));
-                datasets.push({ label: names[i], data, backgroundColor: k === 0 ? cols[i] : cols[i] + '66', borderColor: cols[i], borderWidth: k === 0 ? 0 : 1 });
+                datasets.push({ label: both ? `${names[i]} C${k + 1}` : names[i], data, backgroundColor: k === 0 ? cols[i] : cols[i] + '66', borderColor: cols[i], borderWidth: k === 0 ? 0 : 1 });
             }));
             if (!card.bar) {
                 card.bar = new Chart(card.barCanvas.getContext('2d'), {
@@ -4230,17 +4280,17 @@
             const cols2 = [];
             const row = (lbl, f) => cols2.push([lbl, f]);
             // THD of each signal, shown above the bars
-            card.thdEl.innerHTML = '<span class="hv-thd-lbl">THD</span>' + sp.map((pair, i) => `<span class="hv-thd-item"><b style="color:${cols[i]}">${escapeHtml(names[i])}</b>` + pair.map((s, k) => !show[k] ? '' : ` ${s ? fmtP(s.thd) : '--'} %`).join('') + '</span>').join('');
+            card.thdEl.innerHTML = '<span class="hv-thd-lbl">THD</span>' + sp.map((pair, i) => `<span class="hv-thd-item"><b style="color:${cols[i]}">${escapeHtml(names[i])}</b>` + pair.map((s, k) => !show[k] ? '' : (both ? ` <span class="c${k + 1}-txt">C${k + 1}</span>` : '') + ` ${s ? fmtP(s.thd) : '--'} %`).join('') + '</span>').join('');
             row('Fund', (s, c) => `${(s.mag[1] / scl(c)).toFixed(3)} ${escapeHtml(unitOf(c))}`)
                 + row('DC %', s => fmtP(pct(Math.abs(s.dc), s.mag[1])))
                 + row('THD %', s => fmtP(s.thd))
                 + row('I2/I1 %', s => fmtP(pct(s.mag[2], s.mag[1])));
             row('Fund %', s => fmtP(pct(s.mag[1], s.mag[1])));
             for (let h = 2; h <= hmax; h++) row(`H${h} %`, s => h <= s.hmax ? fmtP(pct(s.mag[h], s.mag[1])) : '--');
-            let head = '<tr><th>Signal</th>' + cols2.map(c => `<th>${c[0]}</th>`).join('') + '</tr>', body = '';
+            let head = '<tr><th>Signal</th>' + (both ? '<th>Cursor</th>' : '') + cols2.map(c => `<th>${c[0]}</th>`).join('') + '</tr>', body = '';
             sp.forEach((pair, i) => pair.forEach((s, k) => {
                 if (!show[k]) return;
-                body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td>` + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
+                body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td>` + (both ? `<td class="c${k + 1}-txt">C${k + 1}</td>` : '') + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
             }));
             card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
         });
@@ -4316,6 +4366,9 @@
                 x.addEventListener('click', () => { zvState.rio = null; rebuildImpedanceView(); saveViewState(); }); rio.appendChild(x);
             }
             tools.appendChild(rio);
+            // own zone characteristics (zone builder)
+            const zbb = document.createElement('button'); zbb.type = 'button'; zbb.className = 'pv-chip zb-open'; zbb.textContent = 'Zones'; zbb.title = 'Create quadrilateral zone characteristics (phase-phase and phase-ground) and export them as a RIO file';
+            zbb.addEventListener('click', () => openZoneBuilder()); tools.appendChild(zbb);
         });
     }
     // RIO file: read, keep its zones, redraw
@@ -4341,6 +4394,179 @@
         const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.rio,.RIO,.txt';
         fi.addEventListener('change', () => importRioFile(fi.files && fi.files[0])); fi.click();
     }
+    // ---- Zone builder: polygonal (quadrilateral) distance zones in positive-sequence ohms, shown on both R-X plots.
+    // Each zone: direction, reach in % of the line impedance (Fault Analysis line parameters) along the characteristic
+    // angle, resistive reach to the right (the left side at half of it), top line tilt. Shared: the 4th-quadrant line
+    // (below the R axis at -angle, mirrored for reverse zones), the 2nd-quadrant line, and the load cut-out (load R at
+    // ±load angle around the R axis, both sides). Reaches in primary or secondary ohms. Exported as an OMICRON RIO file.
+    const ZB_DEFAULTS = () => [['Z1', 'F', 80], ['Z2', 'F', 120], ['Z3', 'F', 200], ['Z4', 'R', 20]].map(([name, dir, pct]) => ({ on: true, name, dir, pct: String(pct), ang: '', rpp: '', rpg: '', tilt: '0' }));
+    function zbState() {
+        if (!zvState.zb || !Array.isArray(zvState.zb.zones)) zvState.zb = { show: true, units: 'P', a4: '15', a2: '115', loadR: '', loadA: '30', zones: ZB_DEFAULTS() };
+        return zvState.zb;
+    }
+    // line impedance (total, in the zone units) from the Fault Analysis line parameters, or null
+    function zbLine(zr) {
+        const n = (k) => parseFloat(faState[k]), len = n('len'), R1 = n('R1'), X1 = n('X1'); if (!(len > 0 && isFinite(R1) && X1 > 0)) return null;
+        const zb = zbState(), f = faState.units === zb.units ? 1 : faState.units === 'P' ? 1 / zr : zr;
+        return { mag: Math.hypot(R1, X1) * len * f, ang: Math.atan2(X1, R1) * 180 / Math.PI };
+    }
+    // the zone outline as [R, X] corners in the zone units, for a phase-phase ('PP') or phase-ground ('PG') loop
+    function zbShape(z, loop, line) {
+        const zb = zbState(), rad = Math.PI / 180, num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
+        const pct = num(z.pct, NaN); if (!line || !(pct > 0)) return null;
+        const phi = num(z.ang, line.ang) * rad, Zr = line.mag * pct / 100, Rr = Math.abs(num(loop === 'PP' ? z.rpp : z.rpg, Zr)), Rl = Rr / 2;
+        const tau = num(z.tilt, 0) * rad, a4 = Math.abs(num(zb.a4, 15)) * rad, a2 = num(zb.a2, 115) * rad;
+        const T = [Zr * Math.cos(phi), Zr * Math.sin(phi)];
+        // half-planes n·p <= c (forward zone)
+        const H = [
+            { n: [Math.sin(tau), Math.cos(tau)], c: Math.sin(tau) * T[0] + Math.cos(tau) * T[1] },   // top (tilted down to the right)
+            { n: [Math.sin(phi), -Math.cos(phi)], c: Rr * Math.sin(phi) },                            // right side, at the characteristic angle
+            { n: [-Math.sin(phi), Math.cos(phi)], c: Rl * Math.sin(phi) },                            // left side
+            { n: [-Math.sin(a4), -Math.cos(a4)], c: 0 },                                             // 4th quadrant
+            { n: [-Math.sin(a2), Math.cos(a2)], c: 0 },                                              // 2nd quadrant
+        ];
+        // corners: clip a large square by each half-plane
+        let P = [[-1e5, -1e5], [1e5, -1e5], [1e5, 1e5], [-1e5, 1e5]];
+        H.forEach(h => {
+            const out = [], f = (p) => h.n[0] * p[0] + h.n[1] * p[1] - h.c;
+            P.forEach((p, i) => { const q = P[(i + 1) % P.length], fp = f(p), fq = f(q); if (fp <= 1e-12) out.push(p); if ((fp < -1e-12 && fq > 1e-12) || (fp > 1e-12 && fq < -1e-12)) { const t = fp / (fp - fq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); } });
+            P = out;
+        });
+        if (P.length < 3) return null;
+        if (z.dir === 'R') P = P.map(p => [-p[0], -p[1]]);
+        // load cut-out: points with |angle| below the load angle and R beyond the load resistance (either side) are removed
+        const LR = num(zb.loadR, 0), LA = num(zb.loadA, 30) * rad;
+        if (LR > 0 && LA > 0 && LA < Math.PI / 2) P = zbCutLoad(P, LR, LA);
+        // drop repeated and collinear corners
+        const Q = []; P.forEach(p => { const l = Q[Q.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 1e-9) Q.push(p); });
+        if (Q.length > 1 && Math.hypot(Q[0][0] - Q[Q.length - 1][0], Q[0][1] - Q[Q.length - 1][1]) < 1e-9) Q.pop();
+        const R = Q.filter((p, i) => { const a = Q[(i - 1 + Q.length) % Q.length], b = Q[(i + 1) % Q.length]; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 1e-9 * (1 + Math.hypot(b[0] - a[0], b[1] - a[1])); });
+        return R.length >= 3 ? R : null;
+    }
+    // polygon minus the two load wedges (R >= LR within ±LA of 0°, R <= -LR within ±LA of 180°): clip the polygon
+    // with each wedge's outside, which is the union of three half-planes; done as a walk over the edges
+    function zbCutLoad(P, LR, LA) {
+        const t = Math.tan(LA);
+        [1, -1].forEach(s => {
+            // inside the wedge: s R >= LR and |X| <= s R tan(LA)
+            const inW = (p) => s * p[0] >= LR - 1e-12 && Math.abs(p[1]) <= s * p[0] * t + 1e-12;
+            const corners = [[s * LR, LR * t], [s * LR, -LR * t]];
+            const segHits = (a, b) => {
+                // parameters where segment a-b crosses the wedge boundary lines
+                const ts = [], f = [(p) => s * p[0] - LR, (p) => s * p[0] * t - p[1], (p) => s * p[0] * t + p[1]];
+                f.forEach(g => { const ga = g(a), gb = g(b); if ((ga < 0 && gb > 0) || (ga > 0 && gb < 0)) ts.push(ga / (ga - gb)); });
+                return ts.sort((x, y) => x - y).map(u => [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])]);
+            };
+            // walk the boundary; where it runs inside the wedge, go round the wedge edge instead
+            const out = [];
+            const n = P.length;
+            for (let i = 0; i < n; i++) {
+                const a = P[i], b = P[(i + 1) % n];
+                if (!inW(a)) out.push(a);
+                segHits(a, b).forEach(h => out.push(h));
+            }
+            // order the points that lie on the wedge edge by walking: insert the wedge corners that lie inside the polygon
+            const insideP = (q) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = P[i], b = P[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+            const extra = corners.filter(insideP);
+            if (extra.length) {
+                // the wedge corners inside the polygon go between the entry and the exit point (both on the wedge edge), nearest to the entry first
+                let best = -1;
+                for (let i = 0; i < out.length; i++) if (inW(out[i]) && inW(out[(i + 1) % out.length])) { best = i; break; }
+                if (best >= 0) {
+                    const p = out[best];
+                    extra.sort((u, v) => Math.hypot(u[0] - p[0], u[1] - p[1]) - Math.hypot(v[0] - p[0], v[1] - p[1]));
+                    out.splice(best + 1, 0, ...extra);
+                }
+            }
+            P = out;
+        });
+        return P;
+    }
+    // zones for one plot, in the ohms shown, as for the RIO zones
+    function zbPlotZones(card) {
+        const zb = zbState(); if (!zb.show) return [];
+        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', zr = faZRatio(card.vIdx[0], card.indices[0]);
+        const k = zb.units === 'S' ? (viewS ? 1 : zr) : (viewS ? 1 / zr : 1), line = zbLine(zr), out = [];
+        zb.zones.forEach(z => { if (!z.on) return; const P = zbShape(z, card.loop, line); if (!P) return; const pts = P.concat([P[0]]).map(p => [p[0] * k, p[1] * k]); out.push({ label: `${z.name || 'Zone'} (set)`, loop: card.loop === 'PP' ? 'LL' : 'LN', trip: true, pts, fit: pts, own: true }); });
+        return out;
+    }
+    function openZoneBuilder() {
+        const zb = zbState(); let m = document.getElementById('zbModal');
+        if (!m) {
+            m = document.createElement('div'); m.className = 'modal'; m.id = 'zbModal';
+            m.innerHTML = `<div class="modal-content fa-modal zb-modal">
+  <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Zone Characteristics</h3><button class="close-btn" type="button">&times;</button></div>
+  <section class="fa-box"><h4>Settings <span class="fa-units"><label><input type="radio" name="zb-units" value="P"> Primary</label><label><input type="radio" name="zb-units" value="S"> Secondary</label></span></h4>
+    <div class="zb-shared">
+      <label class="fa-par"><span>Show on R-X</span><input type="checkbox" class="fa-switch" id="zb-show"></label>
+      <label class="fa-par"><span>4th quadrant</span><input type="number" step="any" id="zb-a4"><em>° (below R)</em></label>
+      <label class="fa-par"><span>2nd quadrant</span><input type="number" step="any" id="zb-a2"><em>°</em></label>
+      <label class="fa-par"><span>Load R</span><input type="number" step="any" id="zb-loadR" placeholder="none"><em>Ω</em></label>
+      <label class="fa-par"><span>Load angle</span><input type="number" step="any" id="zb-loadA"><em>°</em></label>
+    </div>
+    <div class="fa-hint" id="zb-line"></div>
+  </section>
+  <section class="fa-box"><h4>Zones</h4>
+    <div class="zb-table-wrap"><table class="stats-table zb-table"><thead><tr><th>On</th><th>Name</th><th>Direction</th><th>Reach (% of line)</th><th>Angle (°)</th><th>R reach PP (Ω)</th><th>R reach PG (Ω)</th><th>Tilt (°)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="zb-btns"><button type="button" class="pv-chip" id="zb-add">Add zone</button><button type="button" class="pv-chip" id="zb-reset">Default zones</button><button type="button" class="pv-chip" id="zb-export">Export RIO</button></div>
+    <div class="fa-hint">Empty angle: the line angle. Empty R reach: the zone's reach impedance. The left resistive reach is half the right one; the 2nd quadrant line cuts it where it is narrower. Reverse zones are the forward shape turned by 180°. Zones are drawn on both R-X plots (PP with R reach PP, PG with R reach PG) as positive-sequence impedances.</div>
+  </section>
+</div>`;
+            document.body.appendChild(m);
+            const close = () => { m.style.display = 'none'; };
+            m.querySelector('.close-btn').addEventListener('click', close); m.addEventListener('click', (e) => { if (e.target === m) close(); });
+            const apply = () => { saveViewState(); drawImpedanceView(); paintZbLine(); };
+            m.addEventListener('input', (e) => {
+                const el = e.target, row = el.closest('tr[data-i]');
+                if (row) { const z = zbState().zones[+row.dataset.i], k = el.dataset.k; if (!z || !k) return; z[k] = el.type === 'checkbox' ? el.checked : el.value; }
+                else if (el.id === 'zb-show') zbState().show = el.checked;
+                else if (el.name === 'zb-units') zbState().units = el.value;
+                else if (el.id && el.id.startsWith('zb-')) zbState()[el.id.slice(3)] = el.value;
+                apply();
+            });
+            m.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' || e.target.type === 'radio' || e.target.type === 'checkbox') m.dispatchEvent(new Event('input')) ; });
+            m.addEventListener('click', (e) => {
+                const del = e.target.closest('.zb-del'); if (del) { zbState().zones.splice(+del.closest('tr').dataset.i, 1); fillZbTable(); apply(); return; }
+                if (e.target.id === 'zb-add') { const zs = zbState().zones; zs.push({ on: true, name: 'Z' + (zs.length + 1), dir: 'F', pct: '100', ang: '', rpp: '', rpg: '', tilt: '0' }); fillZbTable(); apply(); }
+                else if (e.target.id === 'zb-reset') { zbState().zones = ZB_DEFAULTS(); fillZbTable(); apply(); }
+                else if (e.target.id === 'zb-export') exportZonesRio();
+            });
+        }
+        m.querySelector('#zb-show').checked = zb.show; ['a4', 'a2', 'loadR', 'loadA'].forEach(k => { m.querySelector('#zb-' + k).value = zb[k]; });
+        m.querySelectorAll('input[name="zb-units"]').forEach(r => { r.checked = r.value === zb.units; });
+        fillZbTable(); paintZbLine(); m.style.display = 'flex';
+    }
+    function fillZbTable() {
+        const m = document.getElementById('zbModal'); if (!m) return; const zr = zvState.cards[0] ? faZRatio(zvState.cards[0].vIdx[0], zvState.cards[0].indices[0]) : 1, line = zbLine(zr);
+        const inp = (z, k, ph) => `<input type="${k === 'name' ? 'text' : 'number'}" step="any" data-k="${k}" value="${escapeHtml(String(z[k] ?? ''))}" placeholder="${ph || ''}">`;
+        m.querySelector('.zb-table tbody').innerHTML = zbState().zones.map((z, i) => `<tr data-i="${i}"><td><input type="checkbox" data-k="on" ${z.on ? 'checked' : ''}></td><td>${inp(z, 'name')}</td><td><select data-k="dir"><option value="F" ${z.dir !== 'R' ? 'selected' : ''}>Forward</option><option value="R" ${z.dir === 'R' ? 'selected' : ''}>Reverse</option></select></td><td>${inp(z, 'pct')}</td><td>${inp(z, 'ang', line ? line.ang.toFixed(2) : 'line')}</td><td>${inp(z, 'rpp', 'auto')}</td><td>${inp(z, 'rpg', 'auto')}</td><td>${inp(z, 'tilt')}</td><td><button type="button" class="section-toggle section-toggle-icon zb-del" title="Remove this zone">${ICON_TRASH}</button></td></tr>`).join('');
+    }
+    function paintZbLine() {
+        const m = document.getElementById('zbModal'); if (!m) return; const c = zvState.cards[0]; const zr = c ? faZRatio(c.vIdx[0], c.indices[0]) : 1, line = zbLine(zr), zb = zbState();
+        m.querySelector('#zb-line').textContent = line ? `Line Z1 = ${line.mag.toFixed(3)} Ω ∠ ${line.ang.toFixed(2)}° (${zb.units === 'P' ? 'primary' : 'secondary'}), from the Fault Analysis line parameters. VT/CT ratio ${zr.toFixed(4)}.` : 'Enter the line length, R1 and X1 in Fault Analysis (Settings) first: the reach is a percentage of the line impedance.';
+    }
+    // RIO file with the zones as polygons (LINE R, X, angle to the next corner), for both loop types
+    function exportZonesRio() {
+        const c = zvState.cards[0]; if (!c) return; const zb = zbState(), zr = faZRatio(c.vIdx[0], c.indices[0]), line = zbLine(zr);
+        if (!line) { alert('Enter the line length, R1 and X1 in Fault Analysis first.'); return; }
+        const f3 = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
+        // secondary zones need the VT and CT ratings: from the record's voltage and current channels
+        const va = cfgData.analogs[c.vIdx[0]], ia = cfgData.analogs[c.indices[0]];
+        const vp = va && va.primary > 0 ? va.primary : 1, vs = va && va.secondary > 0 ? va.secondary : 1, ip = ia && ia.primary > 0 ? ia.primary : 1, is = ia && ia.secondary > 0 ? ia.secondary : 1;
+        const vm = zvUnitMult(zvBaseUnit(c.vIdx[0])) || 1;
+        let txt = `BEGIN TESTOBJECT\r\n  BEGIN DEVICE\r\n    NAME           ${(cfgData.stationName || 'Comtrade Analyzer').replace(/[\r\n]/g, ' ')}\r\n    PHASES         3\r\n    VNOM           ${(vs * Math.sqrt(3)).toFixed(3)}\r\n    VPRIM-LL       ${(vp * Math.sqrt(3) * (vm >= 1e3 ? 1 : 1)).toFixed(3)}\r\n    INOM           ${is}\r\n    IPRIM          ${ip}\r\n    FNOM           ${cfgData.nominalFreq || 50}\r\n  END DEVICE\r\n  BEGIN DISTANCE\r\n    ACTIVE         YES\r\n    LINEANGLE      ${line.ang.toFixed(3)}\r\n    IMPPRIM        ${zb.units === 'P' ? 'YES' : 'NO'}\r\n`;
+        let idx = 0;
+        zb.zones.forEach((z, zi) => { if (!z.on) return; [['LL', 'PP'], ['LN', 'PG']].forEach(([fl, lp]) => {
+            const P = zbShape(z, lp, line); if (!P) return; idx++;
+            txt += `    BEGIN ZONE\r\n    INDEX       ${zi + 1}\r\n    TYPE        TRIPPING\r\n    FAULTLOOP   ${fl}\r\n    LABEL       ${z.name || 'Zone ' + (zi + 1)}\r\n    ACTIVE      YES\r\n      BEGIN SHAPE\r\n`;
+            P.forEach((p, i) => { const q = P[(i + 1) % P.length], a = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; txt += `        LINE        ${f3(p[0])},  ${f3(p[1])},  ${f3(a)},  LEFT\r\n`; });
+            txt += `        AUTOCLOSE   YES\r\n        INVERT      NO\r\n      END SHAPE\r\n    END ZONE\r\n`;
+        }); });
+        txt += '  END DISTANCE\r\nEND TESTOBJECT\r\n';
+        if (!idx) { alert('No zone to export.'); return; }
+        const base = (typeof recordBaseName === 'function' ? recordBaseName() : '') || 'zones';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = base + '_zones.rio'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
     // R-X plot zoom (R and X always at the same scale):
     //  - double-click, then drag (or keep the second click pressed and drag): a box, zoomed to on release
     //  - drag on the R or X axis: right / up zooms in, left / down zooms out, around the plot centre
@@ -4351,7 +4577,7 @@
         cv.addEventListener('dblclick', () => { armed = Date.now(); cv.style.cursor = 'crosshair'; });
         cv.addEventListener('mousemove', (e) => {
             if (card.boxMode) return; const [x, y] = rel(e), z = axisAt(x, y);
-            if (z) { cv.style.cursor = z === 'x' ? 'ew-resize' : 'ns-resize'; hinted = z; axisHint.textContent = z === 'x' ? 'Drag → zoom in · ← zoom out (R and X together)' : 'Drag ↑ zoom in · ↓ zoom out (R and X together)'; axisHint.style.display = 'block'; axisHint.style.left = (e.clientX + 14) + 'px'; axisHint.style.top = (e.clientY + 14) + 'px'; }
+            if (z) { cv.style.cursor = z === 'x' ? 'ew-resize' : 'ns-resize'; hinted = z; axisHint.textContent = z === 'x' ? 'Drag → zoom in · ← zoom out (R only; Fit restores the true shape)' : 'Drag ↑ zoom in · ↓ zoom out (X only; Fit restores the true shape)'; axisHint.style.display = 'block'; axisHint.style.left = (e.clientX + 14) + 'px'; axisHint.style.top = (e.clientY + 14) + 'px'; }
             else if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = Date.now() - armed < 3000 ? 'crosshair' : ''; }
         });
         cv.addEventListener('mouseleave', () => { if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = ''; } });
@@ -4359,10 +4585,10 @@
             if (!card.rx || e.button !== 0) return;
             const [x, y] = rel(e), z = axisAt(x, y);
             if (z) {
-                // axis drag: both axes zoom together about the centre
+                // axis drag: the R axis zooms R only, the X axis X only, about the centre (Fit gives equal scales again)
                 e.preventDefault(); e.stopPropagation(); card.boxMode = true;
                 const sx = card.rx.scales.x, sy = card.rx.scales.y, cxv = (sx.min + sx.max) / 2, cyv = (sy.min + sy.max) / 2, w0 = sx.max - sx.min, h0 = sy.max - sy.min, p0 = z === 'x' ? e.clientX : e.clientY;
-                const move = (ev) => { const f = z === 'x' ? Math.exp(-(ev.clientX - p0) / 150) : Math.exp((ev.clientY - p0) / 120); if (card.zoomToBox) card.zoomToBox(cxv - w0 * f / 2, cxv + w0 * f / 2, cyv - h0 * f / 2, cyv + h0 * f / 2); };
+                const move = (ev) => { const f = z === 'x' ? Math.exp(-(ev.clientX - p0) / 150) : Math.exp((ev.clientY - p0) / 120); if (card.zoomAxis) card.zoomAxis(z, z === 'x' ? cxv - w0 * f / 2 : cyv - h0 * f / 2, z === 'x' ? cxv + w0 * f / 2 : cyv + h0 * f / 2); };
                 const up = () => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); setTimeout(() => { card.boxMode = false; }, 0); };
                 window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true);
                 return;
@@ -4471,43 +4697,71 @@
     // fundamental phasors of the selected voltages and currents for every sample, kept until a setting changes
     function zvPhasors(card) {
         const fftCycles = parseInt(document.getElementById('fftWindowSelect').value) || 1;
-        const key = [fftCycles, globalIsCentered, card.vIdx.join(','), card.indices.join(',')].join('|');
+        // parallel line IN for the mutual compensation (Fault Analysis, Parallel Line Effect)
+        const ipCh = faState.mutOn && faState.ip ? faChannels().N.find(x => cleanChName(x.i) === faState.ip) : null;
+        const key = [fftCycles, globalIsCentered, card.vIdx.join(','), card.indices.join(','), ipCh ? ipCh.i : '', faState.ipInv].join('|');
         const c = zvState.cache;
         if (c && c.key === key && c.theta === globalThetaRef && c.sig === signalData[card.indices[0]]) return c;
         const V = card.vIdx.map(i => getPhasorForChannel(i, fftCycles)), I = card.indices.map(i => getPhasorForChannel(i, fftCycles));
         const vm = zvUnitMult(zvBaseUnit(card.vIdx[0])), im = zvUnitMult(zvBaseUnit(card.indices[0]));
         let imax = 0; card.indices.forEach(i => { if (channelMetadata[i]) imax = Math.max(imax, channelMetadata[i].maxAbs || 0); });
-        zvState.cache = { key, theta: globalThetaRef, sig: signalData[card.indices[0]], V, I, zMult: vm / im, iMin: imax * 1e-4 };
+        const Np = ipCh ? getPhasorForChannel(ipCh.i, fftCycles) : null, npMult = ipCh ? zvUnitMult(zvBaseUnit(ipCh.i)) / im * (faState.ipInv ? -1 : 1) : 0;
+        zvState.cache = { key, theta: globalThetaRef, sig: signalData[card.indices[0]], V, I, Np, npMult, zMult: vm / im, iMin: imax * 1e-4 };
         return zvState.cache;
     }
     // loop impedance [R, X] in ohms at sample k, or null where the loop current is about zero
+    // RMD polarising current: the negative-sequence part of the loop current, or I0 (see faCompute)
+    function zvPolCurrent(P, loop, k, useI0) {
+        const I = [0, 1, 2].map(p => cx(P.I[p].r[k], P.I[p].i[k]));
+        if (useI0) return cScale(cAdd(cAdd(I[0], I[1]), I[2]), 1 / 3);
+        const A = cx(-0.5, Math.sqrt(3) / 2), A2 = cx(-0.5, -Math.sqrt(3) / 2), I2a = cScale(cAdd(cAdd(I[0], cMul(A2, I[1])), cMul(A, I[2])), 1 / 3);
+        const ph = [I2a, cMul(A, I2a), cMul(A2, I2a)];
+        return loop.length === 3 ? cSub(ph[loop[1]], ph[loop[2]]) : ph[loop[1]];
+    }
     function zvLoopZ(P, loop, k) {
-        let vr, vi, ir, ii;
+        let vr, vi, ir, ii; const kc = zvResidual();
         if (loop.length === 3) {
             const a = loop[1], b = loop[2];
             vr = P.V[a].r[k] - P.V[b].r[k]; vi = P.V[a].i[k] - P.V[b].i[k]; ir = P.I[a].r[k] - P.I[b].r[k]; ii = P.I[a].i[k] - P.I[b].i[k];
         } else {
-            const a = loop[1], kc = zvResidual(), nr = P.I[0].r[k] + P.I[1].r[k] + P.I[2].r[k], ni = P.I[0].i[k] + P.I[1].i[k] + P.I[2].i[k];
+            const a = loop[1], nr = P.I[0].r[k] + P.I[1].r[k] + P.I[2].r[k], ni = P.I[0].i[k] + P.I[1].i[k] + P.I[2].i[k];
             vr = P.V[a].r[k]; vi = P.V[a].i[k];
+            // mutual compensation with the parallel line IN, while IN / IN parallel is at least the set ratio
+            let pr = 0, pi = 0;
+            if (P.Np && kc.mut) {
+                const xr = P.Np.r[k] * P.npMult, xi = P.Np.i[k] * P.npMult, mp = Math.hypot(xr, xi);
+                if (!(mp > 0) || 100 * Math.hypot(nr, ni) / mp >= kc.mutRatio) { pr = xr; pi = xi; }
+            }
             if (kc.krkx) {
-                // V = R (Ia + kr IN) + j X (Ia + kx IN): two real unknowns
-                const Ar = P.I[a].r[k] + kc.kr * nr, Ai = P.I[a].i[k] + kc.kr * ni, Br = P.I[a].r[k] + kc.kx * nr, Bi = P.I[a].i[k] + kc.kx * ni;
+                // V = R (Ia + kr IN + krM INp) + j X (Ia + kx IN + kxM INp): two real unknowns
+                const Ar = P.I[a].r[k] + kc.kr * nr + kc.krM * pr, Ai = P.I[a].i[k] + kc.kr * ni + kc.krM * pi, Br = P.I[a].r[k] + kc.kx * nr + kc.kxM * pr, Bi = P.I[a].i[k] + kc.kx * ni + kc.kxM * pi;
                 const det = Ar * Br + Ai * Bi; if (!(Math.abs(det) > P.iMin * P.iMin)) return null;
                 const R = (vr * Br + vi * Bi) / det * P.zMult, X = (Ar * vi - Ai * vr) / det * P.zMult;
                 return isFinite(R) && isFinite(X) ? [R, X] : null;
             }
-            ir = P.I[a].r[k] + kc.r * nr - kc.i * ni; ii = P.I[a].i[k] + kc.r * ni + kc.i * nr;
+            ir = P.I[a].r[k] + kc.r * nr - kc.i * ni + kc.mr * pr - kc.mi * pi; ii = P.I[a].i[k] + kc.r * ni + kc.i * nr + kc.mr * pi + kc.mi * pr;
         }
         const den = ir * ir + ii * ii; if (!(den > P.iMin * P.iMin)) return null;
+        // RMD: impedance on the line angle, fault resistance removed with the polarising current
+        const rmdOn = kc.u1 && (loop.length === 3 ? faState.impPP === 'rmd' : /^rmd/.test(faState.impPG));
+        if (rmdOn) {
+            const Ip = zvPolCurrent(P, loop, k, loop.length !== 3 && faState.impPG === 'rmd0'), V = cx(vr, vi), Il = cx(ir, ii);
+            const m = cMul(V, cConj(Ip)).i / cMul(cMul(kc.u1, Il), cConj(Ip)).i * P.zMult;
+            const Z = cScale(kc.u1, m); return isFinite(Z.r) && isFinite(Z.i) ? [Z.r, Z.i] : null;
+        }
         const R = (vr * ir + vi * ii) / den * P.zMult, X = (vi * ir - vr * ii) / den * P.zMult;
         return isFinite(R) && isFinite(X) ? [R, X] : null;
     }
     // residual compensation for the phase-ground loops from the Fault Analysis line parameters (none while they are empty)
     function zvResidual() {
         const n = (k) => parseFloat(faState[k]), R1 = n('R1'), X1 = n('X1'), R0 = n('R0'), X0 = n('X0');
-        if (!(isFinite(R1) && X1 > 0 && isFinite(R0) && X0 > 0)) return { r: 0, i: 0, krkx: false };
-        if (faState.impPG === 'krkx' && R1 > 0) return { krkx: true, kr: (R0 - R1) / (3 * R1), kx: (X0 - X1) / (3 * X1) };
-        const k = cDiv(cSub(cx(R0, X0), cx(R1, X1)), cScale(cx(R1, X1), 3)); return { r: k.r, i: k.i, krkx: false };
+        const R0M = isFinite(n('R0M')) ? n('R0M') : 0, X0M = isFinite(n('X0M')) ? n('X0M') : 0;
+        const u1 = isFinite(R1) && X1 > 0 ? cScale(cx(R1, X1), 1 / Math.hypot(R1, X1)) : null;
+        if (!(isFinite(R1) && X1 > 0 && isFinite(R0) && X0 > 0)) return { r: 0, i: 0, krkx: false, mr: 0, mi: 0, mut: false, u1 };
+        const mut = faState.mutOn && (R0M !== 0 || X0M !== 0), mutRatio = parseFloat(faState.mutRatio) || 0;
+        if (faState.impPG === 'krkx' && R1 > 0) return { krkx: true, kr: (R0 - R1) / (3 * R1), kx: (X0 - X1) / (3 * X1), krM: R0M / (3 * R1), kxM: X0M / (3 * X1), mut, mutRatio, u1 };
+        const k = cDiv(cSub(cx(R0, X0), cx(R1, X1)), cScale(cx(R1, X1), 3)), km = cDiv(cx(R0M, X0M), cScale(cx(R1, X1), 3));
+        return { r: k.r, i: k.i, krkx: false, mr: km.r, mi: km.i, mut, mutRatio, u1 };
     }
     function zvFmt(v) { if (!isFinite(v)) return '--'; const a = Math.abs(v); return a >= 100 ? v.toFixed(2) : a >= 1 ? v.toFixed(3) : v.toFixed(4); }
     // time range shown on the analog charts (the locus is drawn over it)
@@ -4560,13 +4814,15 @@
                 at.push(idx.map(i => i >= 0 ? zvLoopZ(P, lp, i) : null));
             });
             // relay zones from the RIO file for this kind of loop
-            const zones = zvState.rio ? zvState.rio.zones.filter(z => z.loop === 'ALL' || z.loop === (card.loop === 'PP' ? 'LL' : 'LN')) : [];
+            const rioZones = zvState.rio ? zvState.rio.zones.filter(z => z.loop === 'ALL' || z.loop === (card.loop === 'PP' ? 'LL' : 'LN')) : [];
             // the RIO zones are in secondary ohms (or primary with IMPPRIM YES): convert them to the ohms shown (P/S switch)
             const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', rr = zvState.rio && zvState.rio.ratio > 0 ? zvState.rio.ratio : 1;
-            const zk = !zvState.rio ? 1 : zvState.rio.primary ? (viewS ? 1 / rr : 1) : (viewS ? 1 : rr);
+            const zk0 = !zvState.rio ? 1 : zvState.rio.primary ? (viewS ? 1 / rr : 1) : (viewS ? 1 : rr);
+            const zones = rioZones.map(z => Object.assign({ k: zk0 }, z)).concat(zbPlotZones(card).map(z => Object.assign({ k: 1 }, z)));
             const zoneCol = {}; let nCol = 0;
             zones.forEach(z => {
                 const col = zoneCol[z.label] || (zoneCol[z.label] = ZV_ZONE_COLORS[nCol++ % ZV_ZONE_COLORS.length]);
+                const zk = z.k;
                 datasets.push({ label: z.label, zone: true, raw: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: 1.6, borderDash: z.trip === false ? [5, 4] : [], pointRadius: 0, hidden: off.has(z.label) });
             });
             [[0, 'circle'], [1, 'rectRot']].forEach(([c, ps]) => { if (show[c]) loops.forEach((lp, j) => {
@@ -4577,7 +4833,7 @@
             // fit: the shown cursor points and the zones, with the origin, at the same ohms per pixel on both axes
             let xs = [0], ys = [0];
             at.forEach((pair, j) => pair.forEach((z, c) => { if (z && show[c] && !off.has(loops[j][0])) { xs.push(z[0]); ys.push(z[1]); } }));
-            zones.forEach(z => { if (!off.has(z.label)) (z.fit || z.pts).forEach(p => { xs.push(p[0] * zk); ys.push(p[1] * zk); }); });
+            zones.forEach(z => { if (!off.has(z.label)) (z.fit || z.pts).forEach(p => { xs.push(p[0] * z.k); ys.push(p[1] * z.k); }); });
             if (xs.length < 2) datasets.slice(0, 3).forEach(d => d.data.forEach(p => { if (isFinite(p.x)) { xs.push(p.x); ys.push(p.y); } }));
             const lim = (v) => Math.max(-ZV_LIMIT, Math.min(ZV_LIMIT, v));
             let x0 = lim(Math.min(...xs)), x1 = lim(Math.max(...xs)), y0 = lim(Math.min(...ys)), y1 = lim(Math.max(...ys));
@@ -4604,10 +4860,11 @@
             o.scales.x.grid = { color: zeroLine }; o.scales.y.grid = { color: zeroLine };
             o.scales.x.title.text = `R (${ohm})`; o.scales.y.title.text = `X (${ohm})`; o.scales.x.title.color = txt; o.scales.y.title.color = txt; o.plugins.legend.labels.color = txt;
             // the same ohms per pixel on R and X (the plot keeps its true shape), never more than ±ZV_LIMIT on either axis
+            // card.aspect: X ohms per pixel over R ohms per pixel, 1 (true shape) unless an axis was zoomed on its own
             const place = (cx, cy, k) => {
-                const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360;
-                k = Math.min(k, 2 * ZV_LIMIT / W, 2 * ZV_LIMIT / H);
-                const hx = k * W / 2, hy = k * H / 2, cl = (c, h) => Math.max(-ZV_LIMIT + h, Math.min(ZV_LIMIT - h, c));
+                const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360, asp = card.aspect || 1;
+                k = Math.min(k, 2 * ZV_LIMIT / W, 2 * ZV_LIMIT / H / asp);
+                const hx = k * W / 2, hy = k * asp * H / 2, cl = (c, h) => Math.max(-ZV_LIMIT + h, Math.min(ZV_LIMIT - h, c));
                 cx = cl(cx, hx); cy = cl(cy, hy);
                 const oo = card.rx.options; oo.scales.x.min = cx - hx; oo.scales.x.max = cx + hx; oo.scales.y.min = cy - hy; oo.scales.y.max = cy + hy;
             };
@@ -4615,12 +4872,19 @@
                 const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360;
                 // centred on the origin (R = 0, X = 0), wide enough for everything shown
                 const hx = Math.max(Math.abs(x0), Math.abs(x1)) * 1.08 || 1, hy = Math.max(Math.abs(y0), Math.abs(y1)) * 1.1 || 1;
-                place(0, 0, Math.max(2 * hx / W, 2 * hy / H));
+                card.aspect = 1; place(0, 0, Math.max(2 * hx / W, 2 * hy / H));
             };
             // after a zoom, pan or resize keep the centre and the R scale, and set X to match
             const keepShape = () => { const sx = card.rx.scales.x, sy = card.rx.scales.y, a = card.rx.chartArea; if (!sx || !a) return; place((sx.min + sx.max) / 2, (sy.min + sy.max) / 2, (sx.max - sx.min) / (a.right - a.left)); };
             card.keepShape = () => { keepShape(); card.rx.update('none'); };
-            card.zoomToBox = (bx0, bx1, by0, by1) => { const a = card.rx.chartArea; card.rxUser = true; place((bx0 + bx1) / 2, (by0 + by1) / 2, Math.max((bx1 - bx0) / (a.right - a.left), (by1 - by0) / (a.bottom - a.top))); card.rx.update('none'); keepShape(); card.rx.update('none'); };
+            card.zoomToBox = (bx0, bx1, by0, by1) => { const a = card.rx.chartArea; card.rxUser = true; place((bx0 + bx1) / 2, (by0 + by1) / 2, Math.max((bx1 - bx0) / (a.right - a.left), (by1 - by0) / (a.bottom - a.top) / (card.aspect || 1))); card.rx.update('none'); keepShape(); card.rx.update('none'); };
+            // one axis zoomed on its own: the other keeps its range, the ratio of the scales changes
+            card.zoomAxis = (z, v0, v1) => {
+                const a = card.rx.chartArea, sx = card.rx.scales.x, sy = card.rx.scales.y; if (!a || !(v1 > v0)) return; card.rxUser = true;
+                const W = a.right - a.left, H = a.bottom - a.top, kx0 = (sx.max - sx.min) / W, ky0 = (sy.max - sy.min) / H;
+                const kx = z === 'x' ? Math.min((v1 - v0) / W, 2 * ZV_LIMIT / W) : kx0, ky = z === 'y' ? Math.min((v1 - v0) / H, 2 * ZV_LIMIT / H) : ky0;
+                card.aspect = ky / kx; place((sx.min + sx.max) / 2, (sy.min + sy.max) / 2, kx); card.rx.update('none');
+            };
             // the plot area changes with the tick labels, so settle the range over a few passes
             for (let pass = 0; pass < 3; pass++) { if (!card.rxUser) setRange(); else if (pass) keepShape(); card.rx.update('none'); }
             if (card.rxUser) keepShape(); else setRange();
@@ -4648,11 +4912,11 @@
     // phasors are taken where the loop impedance is steadiest (or at C2), the pre-fault phasors one cycle before the
     // inception (or at C1, or from the first cycle of the record).
     const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
-        mutOn: false, mutRatio: '80', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
+        mutOn: false, mutRatio: '80', ipInv: false, locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
-    const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current, ground faults)' };
-    const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)' };
-    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)' };
+    const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)' };
+    const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)', rmd: 'RMD (reactance, fault angle corrected by I2)' };
+    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected by I2)', rmd0: 'RMD (reactance, fault angle corrected by I0)' };
     const FA_AT = { auto: 'Auto (steadiest part of the fault)', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_PRE = { auto: 'Auto (one cycle before inception)', start: 'First cycle of the record', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_TYPES = ['auto', 'AG', 'BG', 'CG', 'AB', 'BC', 'CA', 'ABG', 'BCG', 'CAG', 'ABC'];
@@ -4661,6 +4925,8 @@
         if (!FA_AT[faState.at]) faState.at = 'auto';
         if (!FA_PRE[faState.pre]) faState.pre = 'auto';
         if (!FA_IMP_PG[faState.impPG]) faState.impPG = faState.impPG === 'krkxm' ? 'krkx' : 'k0';
+        if (!FA_IMP_PP[faState.impPP]) faState.impPP = 'loop';
+        faState.ipInv = !!faState.ipInv;
         if (!FA_TYPES.includes(faState.type)) faState.type = 'auto';
         faState.mutOn = !!faState.mutOn; if (!isFinite(parseFloat(faState.mutRatio))) faState.mutRatio = '80';
     }
@@ -4720,7 +4986,27 @@
     }
     // fault type from the superimposed (fault minus pre-fault) currents: the phase-phase changes pick the phases,
     // the change of the residual current (and the zero-sequence voltage) decides ground
+    // ground: the zero-sequence change against the negative-sequence change (none in a phase-phase fault); ground faults
+    // then take the phases from the angle between I0 and I2 (AG or BCG near 0°, BG or CAG near 120°, CG or ABG near
+    // -120°) and the phase currents decide one phase or two. Falls back to the phase-pair rule where I2 is too small.
     function faDetectType(I, Ipre, V, Vpre) {
+        const dI = I.map((x, k) => cSub(x, Ipre[k])), mI = dI.map(cAbs), mxI = Math.max(...mI);
+        if (!(mxI > 0.05 * Math.max(...I.map(cAbs)))) return null;
+        const A = cx(-0.5, Math.sqrt(3) / 2), A2 = cx(-0.5, -Math.sqrt(3) / 2);
+        const dI0 = cScale(cAdd(cAdd(dI[0], dI[1]), dI[2]), 1 / 3), dI2 = cScale(cAdd(cAdd(dI[0], cMul(A2, dI[1])), cMul(A, dI[2])), 1 / 3);
+        const dI1 = cScale(cAdd(cAdd(dI[0], cMul(A, dI[1])), cMul(A2, dI[2])), 1 / 3), m0 = cAbs(dI0), m1 = cAbs(dI1), m2 = cAbs(dI2);
+        if (m2 > 0.15 * m1 && m0 > 0.05 * m2) {
+            // one phase: its current change stands well above the other two; two phases: the third changes least
+            const ord = [0, 1, 2].sort((x, y) => mI[y] - mI[x]), hi = ord[0], lo = ord[2];
+            const ang = cAng(cDiv(dI0, dI2)), s = Math.abs(ang) <= 60 ? 0 : ang > 0 ? 1 : 2;   // sector: 0 A or BC, 1 B or CA, 2 C or AB
+            const r = mI[ord[1]] / mI[hi];
+            if (r < 0.4) return 'ABC'[hi] + 'G';
+            if (r > 0.6) return ['BC', 'CA', 'AB'][lo] + 'G';
+            return mI[s] >= Math.max(...[0, 1, 2].filter(k => k !== s).map(k => mI[k])) ? 'ABC'[s] + 'G' : ['BC', 'CA', 'AB'][s] + 'G';
+        }
+        return faDetectTypePairs(I, Ipre, V, Vpre);
+    }
+    function faDetectTypePairs(I, Ipre, V, Vpre) {
         const dI = I.map((x, k) => cSub(x, Ipre[k])), mI = dI.map(cAbs), mxI = Math.max(...mI);
         const dPP = [cSub(dI[0], dI[1]), cSub(dI[1], dI[2]), cSub(dI[2], dI[0])].map(cAbs), mx = Math.max(...dPP), mn = Math.min(...dPP);
         if (!(mxI > 0.05 * Math.max(...I.map(cAbs)))) return null;
@@ -4759,7 +5045,7 @@
         const vm = zvUnitMult(zvBaseUnit(vg.g.indices[0])), im = zvUnitMult(zvBaseUnit(ig.g.indices[0]));
         const ph = (idx, mult) => { const P = faPhasors(idx, fftCycles); return (k) => cx(P.r[k] * mult, P.i[k] * mult); };
         const Vf = vg.g.indices.map(i => ph(i, vm)), If = ig.g.indices.map(i => ph(i, im));
-        const ipCh = faState.ip ? c.N.find(x => cleanChName(x.i) === faState.ip) : null, Ipf = ipCh ? ph(ipCh.i, zvUnitMult(zvBaseUnit(ipCh.i))) : null;
+        const ipCh = faState.ip ? c.N.find(x => cleanChName(x.i) === faState.ip) : null, Ipf = ipCh ? ph(ipCh.i, zvUnitMult(zvBaseUnit(ipCh.i)) * (faState.ipInv ? -1 : 1)) : null;
         r.ipCh = ipCh;
         // fault timing
         const tm = faTiming(ig); r.timing = tm;
@@ -4783,6 +5069,13 @@
         const loopsAt = (k, type, useM) => {
             const F = at(k), V = F.V, I = F.I, IN = cAdd(cAdd(I[0], I[1]), I[2]), INp = F.INp;
             const phs = type.replace('G', '').split('').map(p => 'ABC'.indexOf(p)), ground = /G$/.test(type), out = [];
+            // RMD: the loop impedance on the line angle, Z = m e^(jθ1) with m = Im(V I2*) / Im(e^(jθ1) I I2*), so the fault
+            // resistance (its current in phase with the polarising current) drops out; I2 is the negative-sequence part of
+            // the loop current, I0 the zero-sequence current
+            const A = cx(-0.5, Math.sqrt(3) / 2), A2 = cx(-0.5, -Math.sqrt(3) / 2);
+            const I2a = cScale(cAdd(cAdd(I[0], cMul(A2, I[1])), cMul(A, I[2])), 1 / 3), I2ph = [I2a, cMul(A, I2a), cMul(A2, I2a)];
+            const rmdOK = isFinite(Z1.r) && Z1.i > 0, u1 = rmdOK ? cScale(Z1, 1 / cAbs(Z1)) : cx(1, 0);
+            const rmd = (Vl, Il, Ip) => { const m = cMul(Vl, cConj(Ip)).i / cMul(cMul(u1, Il), cConj(Ip)).i; return cScale(u1, m); };
             const locate = (Vl, Il, dIl, Zl, method) => {
                 if (!r.hasParams) return NaN;
                 if (method === 'react') return Zl.i / Z1.i;
@@ -4798,12 +5091,15 @@
                     const A = cAdd(cAdd(I[a], cScale(IN, r.kr)), useM ? cScale(INp, r.krM) : cx(0, 0)), B = cAdd(cAdd(I[a], cScale(IN, r.kx)), useM ? cScale(INp, r.kxM) : cx(0, 0));
                     const det = A.r * B.r + A.i * B.i; Zl = cx((Vl.r * B.r + Vl.i * B.i) / det, (A.r * Vl.i - A.i * Vl.r) / det);
                 } else Zl = cDiv(Vl, Il);
+                const Zraw = Zl;
+                if (/^rmd/.test(faState.impPG) && rmdOK) Zl = rmd(Vl, Il, faState.impPG === 'rmd0' ? cScale(IN, 1 / 3) : I2ph[a]);
                 const IlPre = cAdd(P.I[a], cAdd(cMul(r.k0, P.IN), useM ? cMul(r.k0M, P.INp) : cx(0, 0)));
-                out.push({ name: 'ABC'[a] + 'G', Z: Zl, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG), method: faState.locPG });
+                out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG), method: faState.locPG });
             });
             if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
-                const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zl = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
-                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP), method: faState.locPP });
+                const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zraw = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
+                const Zl = faState.impPP === 'rmd' && rmdOK ? rmd(Vl, Il, cSub(I2ph[a], I2ph[b])) : Zraw;
+                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP), method: faState.locPP });
             });
             const pp = out.filter(l => !/G/.test(l.name));
             out.main = pp.length && phs.length >= 2 ? pp.reduce((x, y) => cAbs(x.Z) <= cAbs(y.Z) ? x : y) : out[0];
@@ -4845,6 +5141,7 @@
         r.useM = mutFor(kF);
         r.mutStatus = !faState.mutOn ? 'off' : !ipCh ? 'Choose the parallel line IN to use it.' : r.useM ? `active (IN / IN parallel = ${isFinite(r.mutRatioAct) ? r.mutRatioAct.toFixed(0) : '--'} %)` : `blocked: IN / IN parallel = ${r.mutRatioAct.toFixed(0)} % is below ${mutSet} %`;
         if (r.useM && !r.hasMutual) r.warn.push('Mutual compensation is on but R0M and X0M are empty.');
+        if ((/^rmd/.test(faState.impPG) || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD needs R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
         if (!r.main) return { err: 'No loop for this fault type.' };
         // distance over the fault window (the range of the result)
@@ -4875,15 +5172,25 @@
 <div class="fa-timing"><span><b>Inception</b> ${tm ? T(tm.kInc) + ' ' + tu : 'not found'}</span><span><b>Clearing</b> ${tm ? (tm.cleared ? T(tm.kClr) + ' ' + tu : 'not in the record') : '--'}</span><span><b>Duration</b> ${tm && tm.cleared ? fmt(dur, 1) + ' ms' : '--'}</span><span><b>Fault at</b> ${T(r.kF)} ${tu} (${atTxt})</span><span><b>Pre-fault at</b> ${T(r.kP)} ${tu} (${preTxt})</span><span><b>Mutual</b> ${r.mutStatus}</span></div>`;
         h += r.warn.map(w => `<div class="fa-warn">${w}</div>`).join('');
         if (inSection) h += '<div class="fa-range-chart"><canvas></canvas></div>';
-        const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt(l.Z.r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
+        const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt((l.Zraw || l.Z).r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
         h += `<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>`;
-        if (!inSection) {
+        {
             const fac = [['k0', faPol(r.k0, 4)], ['k0M', r.hasMutual ? faPol(r.k0M, 4) : '--'], ['kr (RE/RL)', fmt(r.kr, 4)], ['kx (XE/XL)', fmt(r.kx, 4)], ['krM', fmt(r.krM, 4)], ['kxM', fmt(r.kxM, 4)]];
             const I = r.F.I, V = r.F.V, meas = [['IA', I[0]], ['IB', I[1]], ['IC', I[2]], ['IN (3I0)', r.IN], ['IN parallel', r.ipCh ? r.F.INp : null], ['VA', V[0]], ['VB', V[1]], ['VC', V[2]]];
             const kA = (x, u) => cAbs(x) >= 1e3 ? faPol(cScale(x, 1e-3), 3, ' k' + u) : faPol(x, 2, ' ' + u);
-            h += `<div class="fa-cols">
+            const ph = (title, list) => `<table class="stats-table fa-table"><thead><tr><th colspan="2">${title}</th></tr></thead><tbody>${list.map(([a, x]) => `<tr><td>${a}</td><td>${x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--'}</td></tr>`).join('')}</tbody></table>`;
+            let extra = '';
+            if (inSection) {
+                // Fault Location section: also the pre-fault phasors and the line parameters
+                const Ip = r.P.I, Vp = r.P.V, pre = [['IA', Ip[0]], ['IB', Ip[1]], ['IC', Ip[2]], ['IN (3I0)', r.P.IN], ['IN parallel', r.ipCh ? r.P.INp : null], ['VA', Vp[0]], ['VB', Vp[1]], ['VC', Vp[2]]];
+                const v = (k) => faState[k] === '' || faState[k] === undefined ? '--' : escapeHtml(String(faState[k])), uk = faState.units === 'S' ? 'Ω sec/km' : 'Ω pri/km';
+                const lp = [['Length', `${v('len')} km`], ['R1, X1', `${v('R1')}, ${v('X1')} ${uk}`], ['R0, X0', `${v('R0')}, ${v('X0')} ${uk}`], ['R0M, X0M', `${v('R0M')}, ${v('X0M')} ${uk}`], ['B1, B0', `${v('B1')}, ${v('B0')} µS/km`],
+                    ['Line Z1', r.hasParams ? `${faPol(cScale(r.Z1, len), 3)} ${ohm}` : '--'], ['Line Z0', r.hasParams ? `${faPol(cScale(r.Z0, len), 3)} ${ohm}` : '--'], ['Line Z0M', r.hasParams && r.hasMutual ? `${faPol(cScale(r.Z0M, len), 3)} ${ohm}` : '--'], ['VT/CT ratio', fmt(r.zr, 4)]];
+                extra = ph('Pre-fault phasors (rms)', pre) + `<table class="stats-table fa-table"><thead><tr><th colspan="2">Line parameter summary</th></tr></thead><tbody>${lp.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
+            }
+            h += `<div class="fa-cols${inSection ? ' fa-cols4' : ''}">
   <table class="stats-table fa-table"><thead><tr><th colspan="2">Residual compensation</th></tr></thead><tbody>${fac.map(([a, b]) => `<tr><td>${a}</td><td>${r.hasParams ? b : '--'}</td></tr>`).join('')}</tbody></table>
-  <table class="stats-table fa-table"><thead><tr><th colspan="2">Phasors at the fault (rms)</th></tr></thead><tbody>${meas.map(([a, x]) => `<tr><td>${a}</td><td>${x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--'}</td></tr>`).join('')}</tbody></table>
+  ${ph(inSection ? 'Fault phasors (rms)' : 'Phasors at the fault (rms)', meas)}${extra}
 </div>`;
         }
         if (r.hasParams) h += `<div class="fa-hint">Line Z1 = ${faPol(cScale(r.Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(r.Z0, len), 3)} ${ohm} for ${len} km. Distance range: 10th to 90th percentile of the distance over the fault window (from one window after inception to clearing). Rf est. = R loop − distance × R1. Line charging (B) is kept for later use and not applied yet.</div>`;
@@ -4917,6 +5224,7 @@
     <section class="fa-box"><h4>Parallel Line Effect</h4>
       ${row('Parallel line IN', 'ip', '')}
       <div class="fa-row"><span>Mutual compensation</span><span class="fa-switch-wrap"><input type="checkbox" class="fa-switch" id="fa-mutOn"><em id="fa-mut-state"></em></span></div>
+      <div class="fa-row"><span>Invert parallel line IN</span><span class="fa-switch-wrap"><input type="checkbox" class="fa-switch" id="fa-ipInv"><em id="fa-inv-state"></em></span></div>
       <div class="fa-row"><span>Min. IN / IN parallel</span><span class="fa-num"><input type="number" step="any" min="0" id="fa-mutRatio"><em>%</em></span></div>
       <div class="fa-hint" id="fa-mut-hint"></div>
     </section>
@@ -4958,7 +5266,7 @@
         fill('#fa-ip', c.N.map(x => cleanChName(x.i)), faState.ip, 'None');
         ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
         FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
-        m.querySelector('#fa-mutOn').checked = faState.mutOn; m.querySelector('#fa-mutRatio').value = faState.mutRatio;
+        m.querySelector('#fa-mutOn').checked = faState.mutOn; m.querySelector('#fa-ipInv').checked = faState.ipInv; m.querySelector('#fa-mutRatio').value = faState.mutRatio;
         m.querySelectorAll('input[name="fa-units"]').forEach(r => { r.checked = r.value === faState.units; });
         readFaultForm();
         m.style.display = 'flex';
@@ -4969,7 +5277,7 @@
         faState.v = g('v').value || null; faState.i = g('i').value || null; faState.ip = g('ip').value || '';
         ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { faState[k] = g(k).value; });
         FA_PARAMS.forEach(k => { faState[k] = g(k).value; });
-        faState.mutOn = g('mutOn').checked; faState.mutRatio = g('mutRatio').value;
+        faState.mutOn = g('mutOn').checked; faState.mutRatio = g('mutRatio').value; faState.ipInv = g('ipInv').checked;
         const r = m.querySelector('input[name="fa-units"]:checked'); faState.units = r ? r.value : 'P';
     }
     // results in the pop-up (when open) and in the Fault Location section, for the settings and cursors now
@@ -4985,7 +5293,7 @@
             if (open) {
                 m.querySelector('#fa-result').innerHTML = faResultHTML(r, false);
                 m.querySelector('#fa-ratio-hint').textContent = r.vg && r.ig ? `Z ratio (VT/CT) = ${r.zr.toFixed(4)}. Results are in ${r.viewS ? 'secondary' : 'primary'} ohms, as set by the P/S switch.` : '';
-                m.querySelector('#fa-mut-state').textContent = faState.mutOn ? 'On' : 'Off';
+                m.querySelector('#fa-mut-state').textContent = faState.mutOn ? 'On' : 'Off'; m.querySelector('#fa-inv-state').textContent = faState.ipInv ? 'Inverted' : 'As recorded';
                 m.querySelector('#fa-mut-hint').textContent = r.err ? '' : faState.mutOn ? `Status: ${r.mutStatus}. Compensation is used only while IN / IN parallel is at least the set ratio.` : 'Off: the parallel line IN is not used.';
             }
             if (sec) { paintFaultButtons(); if (showSec) drawFaultLocation(r); }
