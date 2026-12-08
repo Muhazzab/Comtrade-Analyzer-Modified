@@ -2098,7 +2098,7 @@
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, fold: Object.assign({}, foldState), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
@@ -2131,7 +2131,7 @@
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
         zvState.heights = sec.zvHeights && typeof sec.zvHeights === 'object' ? sec.zvHeights : {}; zvState.tables = sec.zvTables && typeof sec.zvTables === 'object' ? sec.zvTables : {}; zvState.rio = sec.zvRio && Array.isArray(sec.zvRio.zones) ? sec.zvRio : null; zvState.off = sec.zvOff && typeof sec.zvOff === 'object' ? sec.zvOff : {};
-        zvState.zb = sec.zvZb && Array.isArray(sec.zvZb.zones) ? sec.zvZb : null; const fd = sec.fold || {}; ['D', 'ST', 'SOE'].forEach(k => { foldState[k] = !!fd[k]; });
+        zvState.zb = sec.zvZb && Array.isArray(sec.zvZb.zones) ? sec.zvZb : null; zvState.cur = Array.isArray(sec.zvCur) && (sec.zvCur[0] || sec.zvCur[1]) ? [!!sec.zvCur[0], !!sec.zvCur[1]] : [true, true]; const fd = sec.fold || {}; ['D', 'ST', 'SOE'].forEach(k => { foldState[k] = !!fd[k]; });
         if (sec.fa && typeof sec.fa === 'object') Object.keys(faState).forEach(k => { if (sec.fa[k] !== undefined) faState[k] = sec.fa[k]; }); faNormalize();
         if (!!state.lightTheme !== document.body.classList.contains('light-theme')) document.getElementById('themeToggleBtn').click();
         if (state.scrollY) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, state.scrollY)));
@@ -4303,7 +4303,7 @@
     // (header buttons), can show relay zones imported from a RIO file, and lists Z, angle, R and X per cursor.
     // Ohms follow the P/S switch (primary or secondary).
     const zvState = { id: 'row-ImpedanceView', sel: null, collapsed: false, cards: [], v: null, i: null, k0m: 0, k0a: 0, cache: null,
-        noTimeline: true, iconToggle: true, show: [true, false], heights: {}, tables: {}, rio: null, off: {} };
+        noTimeline: true, iconToggle: true, show: [true, false], cur: [true, true], heights: {}, tables: {}, rio: null, off: {} };
     const ZV_LOOPS = { PP: [['AB', 0, 1], ['BC', 1, 2], ['CA', 2, 0]], PG: [['AG', 0], ['BG', 1], ['CG', 2]] };
     const ZV_ZONE_COLORS = ['#10b981', '#a855f7', '#f97316', '#94a3b8', '#e11d48', '#84cc16', '#6366f1', '#d946ef'];
     function zvBaseUnit(cIdx) { return ((cfgData.analogs[cIdx] && cfgData.analogs[cIdx].units) || '').trim(); }
@@ -4366,6 +4366,16 @@
                 x.addEventListener('click', () => { zvState.rio = null; rebuildImpedanceView(); saveViewState(); }); rio.appendChild(x);
             }
             tools.appendChild(rio);
+            // C1 / C2 buttons: which cursor points and tables are shown; both on by default, one always stays on
+            const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur zv-cur';
+            const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', zvState.cur[k]));
+            ['C1', 'C2'].forEach((t, k) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'pv-chip hv-c' + (k + 1); b.textContent = t;
+                b.title = `Show the ${t} points and table (one of C1 and C2 stays on)`;
+                b.addEventListener('click', () => { const nx = zvState.cur.slice(); nx[k] = !nx[k]; if (!nx[0] && !nx[1]) return; zvState.cur = nx; paint(); drawImpedanceView(); saveViewState(); });
+                cb.appendChild(b);
+            });
+            paint(); tools.appendChild(cb);
             // own zone characteristics (zone builder)
             const zbb = document.createElement('button'); zbb.type = 'button'; zbb.className = 'pv-chip zb-open'; zbb.textContent = 'Zones'; zbb.title = 'Create quadrilateral zone characteristics (phase-phase and phase-ground) and export them as a RIO file';
             zbb.addEventListener('click', () => openZoneBuilder()); tools.appendChild(zbb);
@@ -4797,7 +4807,7 @@
     function drawImpedanceView() {
         const vis = sectionVisibleCards(zvState); if (!vis.length) return;
         const idx = [cursor1 !== null ? getIndexForTime(cursor1) : -1, cursor2 !== null ? getIndexForTime(cursor2) : -1], tms = [cursor1, cursor2];
-        const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = [true, true];   // both cursors are always marked and listed
+        const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = zvState.cur;   // C1 / C2 buttons: which cursors are marked and listed (both by default)
         const [t0, t1] = zvTimeRange();
         vis.forEach(card => {
             const P = zvPhasors(card), loops = ZV_LOOPS[card.loop];
@@ -4893,6 +4903,7 @@
             if (card.tableWrap.style.display !== 'none' || true) {
                 let tables = '';
                 [0, 1].forEach(c => {
+                    if (!show[c]) return;
                     const t = tms[c]; let rows = `<tr class="zv-cur-row"><td colspan="5" class="c${c + 1}-txt">C${c + 1}${t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : ''}</td></tr>`;
                     loops.forEach((lp, j) => {
                         const z = at[j][c], cell = (f) => `<td>${z ? f(z) : '--'}</td>`;

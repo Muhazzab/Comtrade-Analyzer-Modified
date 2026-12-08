@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.26.0] - 2026-12-08
+
+### Added
+- Impedance Analysis: C1 and C2 buttons in the header choose which cursor points and tables are shown on both R-X plots. Both are on by default, one always stays on, and the choice is kept on refresh (sheet 30.1).
+
 ## [1.25.0] - 2026-12-08
 
 ### Added
