@@ -2,6 +2,13 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.27.0] - 2026-12-09
+
+### Added
+- Fault Analysis location methods (phase-phase and phase-ground lists):
+  - Negative-sequence Takagi (I2): Takagi with the negative-sequence part of the loop current as the reference. Not affected by load flow.
+  - Long-line reactance and Long-line Takagi: distributed line model with the line charging B1 and B0. Sequence voltages and currents are carried along the line, and the fault is where the loop voltage is in phase with the polarising current. On a synthetic 300 km line, the error at 120 and 200 km falls from 0.35 to 3.3 km to under 0.01 km. Without B1, the line is taken as lumped, and mutual coupling is not modelled in these methods.
+
 ## [1.26.0] - 2026-12-08
 
 ### Added

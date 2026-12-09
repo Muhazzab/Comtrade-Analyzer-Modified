@@ -4925,7 +4925,7 @@
     const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
         mutOn: false, mutRatio: '80', ipInv: false, locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
-    const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)' };
+    const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)', nstakagi: 'Negative-sequence Takagi (I2)', llreact: 'Long-line reactance (uses B1, B0)', lltakagi: 'Long-line Takagi (uses B1, B0)' };
     const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)', rmd: 'RMD (reactance, fault angle corrected by I2)' };
     const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected by I2)', rmd0: 'RMD (reactance, fault angle corrected by I0)' };
     const FA_AT = { auto: 'Auto (steadiest part of the fault)', c1: 'C1 cursor', c2: 'C2 cursor' };
@@ -5033,6 +5033,51 @@
         }
         return pairs[iMax];
     }
+    // ---- long-line (distributed parameter) location: the measured sequence voltages and currents are carried along
+    // the line to a point d km away (V(d) = V cosh γd - Zc I sinh γd, I(d) = I cosh γd - V / Zc sinh γd; γ = √(z y),
+    // Zc = √(z / y), z = R + jX, y = jB per km; positive and negative sequence with R1, X1, B1, zero with R0, X0, B0).
+    // The fault is where the loop voltage there is in phase with the polarising current (fault resistance only):
+    // reactance uses the compensated loop current at that point, Takagi the superimposed loop current measured at the
+    // relay. Found by bisection along the line, starting from the lumped estimate. Mutual coupling is not modelled here.
+    const cExp = (a) => { const e = Math.exp(a.r); return cx(e * Math.cos(a.i), e * Math.sin(a.i)); };
+    const cCosh = (a) => cScale(cAdd(cExp(a), cExp(cScale(a, -1))), 0.5), cSinh = (a) => cScale(cSub(cExp(a), cExp(cScale(a, -1))), 0.5);
+    const cSqrt = (a) => { const m = Math.sqrt(cAbs(a)), t = Math.atan2(a.i, a.r) / 2; return cx(m * Math.cos(t), m * Math.sin(t)); };
+    const FA_A = cx(-0.5, Math.sqrt(3) / 2), FA_A2 = cx(-0.5, -Math.sqrt(3) / 2);
+    const faSeq = (P) => [cScale(cAdd(cAdd(P[0], P[1]), P[2]), 1 / 3), cScale(cAdd(cAdd(P[0], cMul(FA_A, P[1])), cMul(FA_A2, P[2])), 1 / 3), cScale(cAdd(cAdd(P[0], cMul(FA_A2, P[1])), cMul(FA_A, P[2])), 1 / 3)];
+    const faPh = (S) => [cAdd(cAdd(S[0], S[1]), S[2]), cAdd(cAdd(S[0], cMul(FA_A2, S[1])), cMul(FA_A, S[2])), cAdd(cAdd(S[0], cMul(FA_A, S[1])), cMul(FA_A2, S[2]))];
+    function faLongLine(V, I, lp, dIl, r, d0) {
+        const len = r.len; if (!(len > 0)) return NaN;
+        const yk = 1e-6 / (r.pk || 1), B1 = (parseFloat(faState.B1) || 0) * yk, B0 = (parseFloat(faState.B0) || 0) * yk;
+        const seqLine = (Z, B) => { if (!(B > 0)) return null; const y = cx(0, B); return { g: cSqrt(cMul(Z, y)), zc: cSqrt(cDiv(Z, y)) }; };
+        const L = [seqLine(r.Z0, B0), seqLine(r.Z1, B1), seqLine(r.Z1, B1)], Zs = [r.Z0, r.Z1, r.Z1];
+        const Vs = faSeq(V), Is = faSeq(I);
+        const at = (d) => {
+            const Vd = [], Id = [];
+            for (let s = 0; s < 3; s++) {
+                if (!L[s]) { Vd.push(cSub(Vs[s], cMul(cScale(Zs[s], d), Is[s]))); Id.push(Is[s]); continue; }
+                const gd = cScale(L[s].g, d), ch = cCosh(gd), sh = cSinh(gd);
+                Vd.push(cSub(cMul(Vs[s], ch), cMul(cMul(L[s].zc, Is[s]), sh))); Id.push(cSub(cMul(Is[s], ch), cMul(cDiv(Vs[s], L[s].zc), sh)));
+            }
+            return { V: faPh(Vd), I: faPh(Id) };
+        };
+        const f = (d) => {
+            const F = at(d); let Vl, Ip;
+            if (lp.length === 2) { Vl = cSub(F.V[lp[0]], F.V[lp[1]]); Ip = dIl || cSub(F.I[lp[0]], F.I[lp[1]]); }
+            else { const IN = cAdd(cAdd(F.I[0], F.I[1]), F.I[2]); Vl = F.V[lp[0]]; Ip = dIl || cAdd(F.I[lp[0]], cMul(r.k0, IN)); }
+            return cMul(Vl, cConj(Ip)).i;
+        };
+        // scan the line (and a little beyond either end) for the sign change nearest the lumped estimate
+        const n = 200, lo = -0.2 * len, hi = 1.5 * len; let best = NaN, bd = Infinity, prevD = lo, prevF = f(lo);
+        for (let k = 1; k <= n; k++) {
+            const d = lo + (hi - lo) * k / n, fd = f(d);
+            if (isFinite(prevF) && isFinite(fd) && (prevF === 0 || prevF * fd < 0)) {
+                let a = prevD, b = d, fa = prevF; for (let it = 0; it < 50; it++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+                const root = (a + b) / 2, dist = Math.abs(root - (isFinite(d0) ? d0 : len / 2)); if (dist < bd) { bd = dist; best = root; }
+            }
+            prevD = d; prevF = fd;
+        }
+        return best;
+    }
     // everything the results need, or { err }
     function faCompute() {
         if (!cfgData || !filesLoaded.dat) return { err: 'Open a record first.' };
@@ -5046,7 +5091,7 @@
         const R0M = isFinite(num('R0M')) ? num('R0M') : 0, X0M = isFinite(num('X0M')) ? num('X0M') : 0;
         const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', zr = faZRatio(vg.g.indices[0], ig.g.indices[0]);
         const pk = faState.units === 'S' ? (viewS ? 1 : zr) : (viewS ? 1 / zr : 1);
-        r.viewS = viewS; r.zr = zr; r.ohm = viewS ? 'Ω sec' : 'Ω pri';
+        r.viewS = viewS; r.zr = zr; r.pk = pk; r.ohm = viewS ? 'Ω sec' : 'Ω pri';
         const Z1 = cx(R1 * pk, X1 * pk), Z0 = cx(R0 * pk, X0 * pk), Z0M = cx(R0M * pk, X0M * pk);   // per km, in the ohms shown
         Object.assign(r, { Z1, Z0, Z0M, k0: cDiv(cSub(Z0, Z1), cScale(Z1, 3)), k0M: cDiv(Z0M, cScale(Z1, 3)), kr: (R0 - R1) / (3 * R1), kx: (X0 - X1) / (3 * X1), krM: R0M / (3 * R1), kxM: X0M / (3 * X1), hasMutual: R0M !== 0 || X0M !== 0 });
         // phasors (rms, SI units)
@@ -5087,10 +5132,12 @@
             const I2a = cScale(cAdd(cAdd(I[0], cMul(A2, I[1])), cMul(A, I[2])), 1 / 3), I2ph = [I2a, cMul(A, I2a), cMul(A2, I2a)];
             const rmdOK = isFinite(Z1.r) && Z1.i > 0, u1 = rmdOK ? cScale(Z1, 1 / cAbs(Z1)) : cx(1, 0);
             const rmd = (Vl, Il, Ip) => { const m = cMul(Vl, cConj(Ip)).i / cMul(cMul(u1, Il), cConj(Ip)).i; return cScale(u1, m); };
-            const locate = (Vl, Il, dIl, Zl, method) => {
+            const locate = (Vl, Il, dIl, Zl, method, lp) => {
                 if (!r.hasParams) return NaN;
                 if (method === 'react') return Zl.i / Z1.i;
                 if (method === 'imp') return cAbs(Zl) / cAbs(Z1);
+                if (method === 'nstakagi') { const Ip = lp.length === 2 ? cSub(I2ph[lp[0]], I2ph[lp[1]]) : I2ph[lp[0]]; return cMul(Vl, cConj(Ip)).i / cMul(cMul(Z1, Il), cConj(Ip)).i; }
+                if (method === 'llreact' || method === 'lltakagi') return faLongLine(V, I, lp, method === 'lltakagi' ? dIl : null, r, Zl.i / Z1.i);
                 const ref = method === 'mtakagi' ? cConj(IN) : cConj(dIl);   // Takagi: superimposed loop current; modified: residual current
                 return cMul(Vl, ref).i / cMul(cMul(Z1, Il), ref).i;
             };
@@ -5105,12 +5152,12 @@
                 const Zraw = Zl;
                 if (/^rmd/.test(faState.impPG) && rmdOK) Zl = rmd(Vl, Il, faState.impPG === 'rmd0' ? cScale(IN, 1 / 3) : I2ph[a]);
                 const IlPre = cAdd(P.I[a], cAdd(cMul(r.k0, P.IN), useM ? cMul(r.k0M, P.INp) : cx(0, 0)));
-                out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG), method: faState.locPG });
+                out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG, [a]), method: faState.locPG });
             });
             if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
                 const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zraw = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
                 const Zl = faState.impPP === 'rmd' && rmdOK ? rmd(Vl, Il, cSub(I2ph[a], I2ph[b])) : Zraw;
-                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP), method: faState.locPP });
+                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP, [a, b]), method: faState.locPP });
             });
             const pp = out.filter(l => !/G/.test(l.name));
             out.main = pp.length && phs.length >= 2 ? pp.reduce((x, y) => cAbs(x.Z) <= cAbs(y.Z) ? x : y) : out[0];
@@ -5152,6 +5199,8 @@
         r.useM = mutFor(kF);
         r.mutStatus = !faState.mutOn ? 'off' : !ipCh ? 'Choose the parallel line IN to use it.' : r.useM ? `active (IN / IN parallel = ${isFinite(r.mutRatioAct) ? r.mutRatioAct.toFixed(0) : '--'} %)` : `blocked: IN / IN parallel = ${r.mutRatioAct.toFixed(0)} % is below ${mutSet} %`;
         if (r.useM && !r.hasMutual) r.warn.push('Mutual compensation is on but R0M and X0M are empty.');
+        if (/^ll/.test(faState.locPG + ' ' + faState.locPP) && r.useM) r.warn.push('The long-line methods do not model mutual coupling.');
+        if ((/^ll/.test(faState.locPG) || /^ll/.test(faState.locPP)) && !(parseFloat(faState.B1) > 0)) r.warn.push('Long-line method without B1: the line is taken as lumped.');
         if ((/^rmd/.test(faState.impPG) || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD needs R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
         if (!r.main) return { err: 'No loop for this fault type.' };
@@ -5204,7 +5253,7 @@
   ${ph(inSection ? 'Fault phasors (rms)' : 'Phasors at the fault (rms)', meas)}${extra}
 </div>`;
         }
-        if (r.hasParams) h += `<div class="fa-hint">Line Z1 = ${faPol(cScale(r.Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(r.Z0, len), 3)} ${ohm} for ${len} km. Distance range: 10th to 90th percentile of the distance over the fault window (from one window after inception to clearing). Rf est. = R loop − distance × R1. Line charging (B) is kept for later use and not applied yet.</div>`;
+        if (r.hasParams) h += `<div class="fa-hint">Line Z1 = ${faPol(cScale(r.Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(r.Z0, len), 3)} ${ohm} for ${len} km. Distance range: 10th to 90th percentile of the distance over the fault window (from one window after inception to clearing). Rf est. = R loop − distance × R1. Line charging (B1, B0) is used by the long-line methods only.</div>`;
         return h;
     }
 
@@ -5240,7 +5289,7 @@
       <div class="fa-hint" id="fa-mut-hint"></div>
     </section>
     <section class="fa-box"><h4>Algorithms</h4>
-      ${row('Location, phase-phase', 'locPP', opt({ react: FA_LOC.react, imp: FA_LOC.imp, takagi: FA_LOC.takagi }))}
+      ${row('Location, phase-phase', 'locPP', opt({ react: FA_LOC.react, imp: FA_LOC.imp, takagi: FA_LOC.takagi, nstakagi: FA_LOC.nstakagi, llreact: FA_LOC.llreact, lltakagi: FA_LOC.lltakagi }))}
       ${row('Location, phase-ground', 'locPG', opt(FA_LOC))}
       ${row('Impedance, phase-phase', 'impPP', opt(FA_IMP_PP))}
       ${row('Impedance, phase-ground', 'impPG', opt(FA_IMP_PG))}
