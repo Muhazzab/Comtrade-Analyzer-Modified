@@ -2,6 +2,26 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.29.0] - 2026-12-09
+
+### Added
+- Fault Analysis / Fault Location: Two-ended location table, shown when both the local and remote records are open (sheet 29.9c, 36). Distances are from the local end, from the remote end, in %, and as a range over the overlap of both fault windows. Methods:
+  - Synchronised (positive sequence): both ends at the same instant through the sync offset. Uses the distributed line model when B1 is set.
+  - Unsynchronised (Novosel / Girgis): magnitudes only, so a clock error between the ends drops out. Also distributed with B1.
+  - Negative-sequence (magnitudes): uses the source impedances seen at each end. Not affected by load, zero-sequence mutual coupling or sync error, but not available for three-phase faults.
+- Each end keeps a summary of its own Fault Analysis (primary phasors over its fault window, fault time and type), so every end uses its own signals and timing while the line parameters are shared (sheet 29.15). A warning shows when the ends see different fault types or when the fault windows do not overlap.
+
+## [1.28.0] - 2026-12-09
+
+### Added
+- Tabbed View (sheet 36): L and R buttons in the header for the local and remote record.
+  - R with no remote record opens the file picker, and the record goes into the R tab. Each tab keeps its own record and view settings (groups, charts, sections, Fault Analysis signals and timing), every feature works the same on both, and both are kept on refresh. Home clears both.
+  - Switching tabs keeps C1, C2 and the zoom at the same instant, through the sync offset. The Fault Analysis line parameters are shared.
+- Sync (⇄ beside L/R): automatic mode uses the CFG trigger timestamps. It falls back to aligning the fault inception when the timestamps put the two inceptions more than 5 ms apart. Manual mode takes an offset in ms (arrow keys nudge it by 0.1 ms, Shift by 1 ms).
+
+### Fixed
+- Opening a new CFG + DAT pair while a record is open no longer risks reading the new CFG with the old DAT.
+
 ## [1.27.0] - 2026-12-09
 
 ### Added

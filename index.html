@@ -288,6 +288,13 @@
         .fa-prow b { color: var(--text-muted); font-weight: 600; }
         .fa-par { display: grid; grid-template-columns: 46px 1fr 44px; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-muted); max-width: 260px; }
         .fa-par input { width: 100%; min-width: 0; padding: 5px 6px; font-family: monospace, monospace; }
+        .fa-sub { margin: 14px 0 6px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); }
+        .stats-table.fa-two { width: auto; table-layout: auto; } .stats-table.fa-two th, .stats-table.fa-two td { width: auto; }
+        .rec-tabs { display: flex; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+        .rec-tabs button { border-radius: 0; box-shadow: none; padding: 6px 11px; background: var(--input-bg); color: var(--text-muted); transform: none; font-weight: bold; font-size: 0.85em; margin: 0; }
+        .rec-tabs button.active { background: var(--primary-color); color: #fff; }
+        .rec-tabs button.empty:not(.active) { opacity: 0.55; }
+        @media print { .rec-tabs { display: none !important; } }
         .zb-modal > .fa-box { margin-bottom: 12px; }
         .zb-shared { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
         .zb-shared .fa-par { grid-template-columns: auto 90px auto; gap: 8px; max-width: none; }
@@ -670,6 +677,7 @@
     </div>
 
     <div class="header-right">
+        <div class="rec-tabs" id="recTabs" style="display:none"><button type="button" data-tab="L">L</button><button type="button" data-tab="R">R</button><button type="button" id="recSyncBtn" title="Local / remote synchronisation">⇄</button></div>
         <div class="tap-cursor-toggle phone-only" title="Which cursor a tap on a chart moves">
             <button type="button" data-cursor="1" class="active">C1</button><button type="button" data-cursor="2">C2</button>
         </div>
@@ -1826,6 +1834,8 @@
             }
         }
 
+        // a new CFG + DAT pair: forget the open record's files, so the first file read is never parsed with the other's partner
+        if (hasCFG && hasDAT) { filesLoaded.cfg = null; filesLoaded.dat = null; }
         Array.from(files).forEach(file => {
             const ext = file.name.split('.').pop().toLowerCase();
             if (ext === 'json') { loadConfig(file); return; }
@@ -2033,6 +2043,9 @@
         cfgData.tmqLine = (cfgLines[startLineIdx + 5] || '').trim();
 
         virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; chartOrder = []; autoDetectGroups();
+        // a record opened for the other tab (the R button with no remote record yet)
+        const pend = !restoreState && pendingRecTab && Date.now() - pendingRecTab.at < 10 * 60 * 1000 ? pendingRecTab : null; pendingRecTab = null;
+        if (pend) { recTab = pend.t; try { sessionStorage.setItem(REC_TAB_KEY, pend.t); } catch (e) {} Object.assign(faState, pend.shared); }
         if (restoreState) {
             applyWorkspaceState(restoreState);
             processDataAndRender(restoreState.cursor1 !== null && restoreState.cursor1 !== undefined);
@@ -2040,6 +2053,8 @@
             processDataAndRender(false);
             persistRecord();
         }
+        updateRecInfo();
+        if (pend) recApplyCarry(pend.carry, pend.t === 'R' ? 1 : -1);
     }
 
     // ---- Session persistence: keep the open record across a browser refresh only ----
@@ -2081,9 +2096,10 @@
     function persistRecord() {
         if (persistDisabled || !filesLoaded.cfg || !filesLoaded.dat) return;
         const record = { cfg: filesLoaded.cfg, dat: filesLoaded.dat, baseName: filesLoaded.baseName, savedAt: Date.now(), fileHandle: lastFileHandle || null };
-        try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
-        persistDbRequest('readwrite', store => store.put(record, PERSIST_KEY))
-            .catch(err => { if (!record.fileHandle) throw err; record.fileHandle = null; return persistDbRequest('readwrite', store => store.put(record, PERSIST_KEY)); })
+        try { sessionStorage.removeItem(recStateKey(recTab)); } catch (e) {}
+        const key = recKey(recTab);
+        persistDbRequest('readwrite', store => store.put(record, key))
+            .catch(err => { if (!record.fileHandle) throw err; record.fileHandle = null; return persistDbRequest('readwrite', store => store.put(record, key)); })
             .then(() => { filesLoaded.savedAt = record.savedAt; saveViewState(); })
             .catch(err => console.warn('Could not keep the record for refresh:', err));
     }
@@ -2105,7 +2121,7 @@
 
     function saveViewState() {
         if (persistDisabled || !cfgData || !filesLoaded.savedAt) return;
-        try { sessionStorage.setItem(STATE_KEY, JSON.stringify(getWorkspaceState())); } catch (e) { console.warn('Could not save view state:', e); }
+        try { sessionStorage.setItem(recStateKey(recTab), JSON.stringify(getWorkspaceState())); } catch (e) { console.warn('Could not save view state:', e); }
     }
 
     function applyWorkspaceState(state) {
@@ -2143,7 +2159,7 @@
             const req = store.openCursor();
             req.onsuccess = () => {
                 const cur = req.result; if (!cur) return;
-                const stale = cur.key !== PERSIST_KEY && (!cur.value || !cur.value.savedAt || Date.now() - cur.value.savedAt > STALE_RECORD_MS || !String(cur.key).startsWith('record_'));
+                const stale = cur.key !== PERSIST_KEY && cur.key !== recKey('R') && (!cur.value || !cur.value.savedAt || Date.now() - cur.value.savedAt > STALE_RECORD_MS || !String(cur.key).startsWith('record_'));
                 if (stale) cur.delete();
                 cur.continue();
             };
@@ -2155,27 +2171,230 @@
         if (persistDisabled) return;
         const cleanup = pruneOldRecords();
         if (isNewSession) return;
-        cleanup.then(() => persistDbRequest('readonly', store => store.get(PERSIST_KEY))).then(record => {
+        cleanup.then(() => persistDbRequest('readonly', store => store.get(recKey(recTab)))).then(record => {
             if (!record || !record.cfg || !record.dat || cfgData) return;
             let state = null;
-            try { state = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
+            try { state = JSON.parse(sessionStorage.getItem(recStateKey(recTab)) || 'null'); } catch (e) { state = null; }
             if (state && state.recordSavedAt !== record.savedAt) state = null;
             filesLoaded = { cfg: record.cfg, dat: record.dat, baseName: record.baseName || 'analyzer_export', savedAt: record.savedAt };
             if (record.fileHandle) lastFileHandle = record.fileHandle;
             try { parseFiles(state); } catch (err) {
                 console.error('Could not restore the previous record:', err);
                 // A state that no longer fits the record should not trap the user: retry with defaults.
-                try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
+                try { sessionStorage.removeItem(recStateKey(recTab)); } catch (e) {}
                 if (state) { try { parseFiles(null); return; } catch (e) {} }
                 goHome();
             }
         }).catch(err => console.warn('Could not read the saved record:', err));
     }
 
+    // ---- Local / Remote records (Tabbed View). Each end is a full record in its own tab: L (local) and R (remote),
+    // switched with the L / R buttons in the header. Each tab keeps its own record and view settings (groups, charts,
+    // sections; the same refresh store, keyed by tab), so every feature works the same on both. The cursors and the
+    // zoom follow one synchronised time: switching tabs carries them over through the time offset between the
+    // records (Sync: automatic from the CFG trigger timestamps, checked against the fault inception, or a manual
+    // offset). The line parameters of Fault Analysis are shared by both ends.
+    const REC_TAB_KEY = 'comtradeAnalyzer.recTab', REC_INFO_KEY = 'comtradeAnalyzer.recInfo', REC_SYNC_KEY = 'comtradeAnalyzer.recSync';
+    let recTab = (() => { try { return sessionStorage.getItem(REC_TAB_KEY) === 'R' ? 'R' : 'L'; } catch (e) { return 'L'; } })();
+    let pendingRecTab = null;
+    const recKey = (t) => PERSIST_KEY + (t === 'R' ? '_R' : ''), recStateKey = (t) => STATE_KEY + (t === 'R' ? '.R' : '');
+    const sessGet = (k, d) => { try { const v = JSON.parse(sessionStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } };
+    const sessSet = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    function recInfo() { return sessGet(REC_INFO_KEY, {}); }
+    function recSync() { return Object.assign({ mode: 'auto', manualMs: 0 }, sessGet(REC_SYNC_KEY, {})); }
+    // after a record is shown: remember its name, trigger time and fault inception for the synchronisation
+    function updateRecInfo() {
+        if (!cfgData) return; const info = recInfo();
+        let inc = null;
+        try { const c = faChannels(); const ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; const tm = ig ? faTiming(ig) : null; if (tm) inc = timeData[tm.kInc] / (timeUnit === 'ms' ? 1000 : 1); } catch (e) {}
+        try { recStoreEnd(faCompute()); } catch (e) {}
+        info[recTab] = { name: filesLoaded.baseName, station: cfgData.stationName, trigUs: parseComtradeTime(cfgData.triggerTimeStr), inc };
+        sessSet(REC_INFO_KEY, info); paintRecTabs();
+    }
+    // the time offset in seconds: a time t on the local record is t + offset on the remote record
+    function recOffset() {
+        const info = recInfo(), L = info.L, R = info.R, s = recSync();
+        if (s.mode === 'manual') return { off: (+s.manualMs || 0) / 1000, how: 'manual' };
+        if (!L || !R) return { off: 0, how: 'none' };
+        const byTs = L.trigUs && R.trigUs ? (L.trigUs - R.trigUs) / 1e6 : null, byInc = L.inc !== null && R.inc !== null && L.inc !== undefined && R.inc !== undefined ? R.inc - L.inc : null;
+        // timestamps first; if they put the two fault inceptions more than 5 ms apart, align on the inception
+        if (byTs !== null && Math.abs(byTs) < 3600 && (byInc === null || Math.abs(byTs - byInc) <= 0.005)) return { off: byTs, how: 'timestamps' };
+        if (byInc !== null) return { off: byInc, how: byTs === null ? 'fault inception (no timestamps)' : 'fault inception (timestamps differ by ' + ((byTs - byInc) * 1000).toFixed(1) + ' ms)' };
+        return { off: byTs || 0, how: byTs !== null ? 'timestamps' : 'none' };
+    }
+    function paintRecTabs() {
+        const box = document.getElementById('recTabs'); if (!box) return; box.style.display = cfgData ? '' : 'none';
+        const info = recInfo();
+        box.querySelectorAll('button[data-tab]').forEach(b => {
+            const t = b.dataset.tab, i = info[t]; b.classList.toggle('active', t === recTab); b.classList.toggle('empty', !i);
+            b.title = (t === 'L' ? 'Local end' : 'Remote end') + (i ? `: ${i.name}` : ': click to open the remote record');
+        });
+    }
+    function recCarry() {
+        const f = timeUnit === 'ms' ? 1000 : 1, ch = charts.find(c => c && c.scales && c.scales.x);
+        return { c1: cursor1 === null || cursor1 === undefined ? null : cursor1 / f, c2: cursor2 === null || cursor2 === undefined ? null : cursor2 / f, zoom: ch ? [ch.scales.x.min / f, ch.scales.x.max / f] : null };
+    }
+    // cursors and zoom from the other tab, shifted by the offset (into the time of the tab now shown)
+    function recApplyCarry(carry, sign) {
+        if (!carry || !timeData || !timeData.length) return;
+        const f = timeUnit === 'ms' ? 1000 : 1, off = recOffset().off * sign, t0 = timeData[0], t1 = timeData[timeData.length - 1];
+        const cl = (v) => Math.max(t0, Math.min(t1, v));
+        if (carry.c1 !== null) cursor1 = cl((carry.c1 + off) * f); if (carry.c2 !== null) cursor2 = cl((carry.c2 + off) * f);
+        if (carry.zoom) { let a = cl((carry.zoom[0] + off) * f), b = cl((carry.zoom[1] + off) * f); if (b > a) charts.forEach(c => { if (c && c.options && c.options.scales && c.options.scales.x && !c.canvas.closest('#row-ImpedanceView')) { c.options.scales.x.min = a; c.options.scales.x.max = b; c.update('none'); } }); }
+        updateCursors(); if (typeof drawImpedanceView === 'function' && zvState.cards.length) drawImpedanceView();
+    }
+    function switchRecTab(t) {
+        if (!cfgData || t === recTab) return;
+        saveViewState();
+        const carry = recCarry(), from = recTab, shared = {}; FA_PARAMS.concat(['units']).forEach(k => { shared[k] = faState[k]; });
+        persistDbRequest('readonly', store => store.get(recKey(t))).then(record => {
+            if (!record || !record.cfg || !record.dat) { pendingRecTab = { t, carry, shared, at: Date.now() }; openFilePicker(); return; }
+            recTab = t; try { sessionStorage.setItem(REC_TAB_KEY, t); } catch (e) {}
+            let state = null; try { state = JSON.parse(sessionStorage.getItem(recStateKey(t)) || 'null'); } catch (e) {}
+            if (state && state.recordSavedAt !== record.savedAt) state = null;
+            if (state) { state.sections = state.sections || {}; state.sections.fa = Object.assign({}, state.sections.fa || {}, shared); state.scrollY = window.scrollY; }
+            filesLoaded = { cfg: record.cfg, dat: record.dat, baseName: record.baseName || 'analyzer_export', savedAt: record.savedAt };
+            if (record.fileHandle) lastFileHandle = record.fileHandle;
+            parseFiles(state);
+            if (!state) { Object.assign(faState, shared); filesLoaded.savedAt = record.savedAt; }
+            recApplyCarry(carry, from === 'L' ? 1 : -1); updateRecInfo(); saveViewState();
+        }).catch(err => console.warn('Could not switch record:', err));
+    }
+    document.getElementById('recTabs').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.tab) switchRecTab(b.dataset.tab); else if (b.id === 'recSyncBtn') openRecSync();
+    });
+    document.getElementById('fileInput').addEventListener('cancel', () => { pendingRecTab = null; });
+    function openRecSync() {
+        let m = document.getElementById('recSyncModal');
+        if (!m) {
+            m = document.createElement('div'); m.className = 'modal'; m.id = 'recSyncModal';
+            m.innerHTML = `<div class="modal-content" style="max-width:520px;">
+  <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Local / Remote synchronisation</h3><button class="close-btn" type="button">&times;</button></div>
+  <div class="fa-row"><span>Mode</span><select id="rs-mode"><option value="auto">Automatic (timestamps, checked by fault inception)</option><option value="manual">Manual offset</option></select></div>
+  <div class="fa-row"><span>Manual offset</span><span class="fa-num"><input type="number" step="0.1" id="rs-ms"><em>ms (remote time = local time + offset)</em></span></div>
+  <div class="fa-hint" id="rs-info"></div>
+</div>`;
+            document.body.appendChild(m);
+            m.querySelector('.close-btn').addEventListener('click', () => { m.style.display = 'none'; }); m.addEventListener('click', (e) => { if (e.target === m) m.style.display = 'none'; });
+            const upd = () => { const s = recSync(); s.mode = m.querySelector('#rs-mode').value; s.manualMs = parseFloat(m.querySelector('#rs-ms').value) || 0; sessSet(REC_SYNC_KEY, s); paintRecSync(); };
+            m.querySelector('#rs-mode').addEventListener('change', upd); m.querySelector('#rs-ms').addEventListener('input', upd);
+            // arrow keys nudge the offset by 0.1 ms (Shift: 1 ms)
+            m.querySelector('#rs-ms').addEventListener('keydown', (e) => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); const el = e.target, st = e.shiftKey ? 1 : 0.1; el.value = ((parseFloat(el.value) || 0) + (e.key === 'ArrowUp' ? st : -st)).toFixed(1); upd(); });
+        }
+        const s = recSync(); m.querySelector('#rs-mode').value = s.mode; m.querySelector('#rs-ms').value = s.manualMs;
+        paintRecSync(); m.style.display = 'flex';
+    }
+    function paintRecSync() {
+        const m = document.getElementById('recSyncModal'); if (!m) return; const info = recInfo(), o = recOffset(), s = recSync();
+        m.querySelector('#rs-ms').disabled = s.mode !== 'manual';
+        const line = (t) => { const i = info[t]; return i ? `${t === 'L' ? 'Local' : 'Remote'}: ${escapeHtml(i.name)}${i.inc !== null && i.inc !== undefined ? `, inception ${(i.inc * 1000).toFixed(2)} ms` : ''}` : `${t === 'L' ? 'Local' : 'Remote'}: not opened`; };
+        m.querySelector('#rs-info').innerHTML = `${line('L')}<br>${line('R')}<br><b>Offset ${(o.off * 1000).toFixed(2)} ms</b> (${o.how}). Switching tabs keeps the cursors and zoom at the same instant.`;
+    }
+    // ---- Two-ended fault location (Local and Remote tabs). Each end keeps a summary of its own Fault Analysis: the
+    // phase voltages and currents (primary, rms phasors) over its fault window, its fault time, pre-fault phasors and
+    // fault type. With both ends present the distance from the local end is found with:
+    //  - Synchronised: V_L1 - d z1 I_L1 = V_R1 - (len - d) z1 I_R1 (positive sequence, both ends at the same instant
+    //    through the sync offset; distributed line when B1 is set)
+    //  - Unsynchronised (Novosel / Girgis): the same with magnitudes only, so the angle between the two clocks drops out
+    //    (a quadratic in d)
+    //  - Negative-sequence: |I2L| / |I2R| = |(len - d) z1 + Z2R| / |d z1 + Z2L|, source impedances Z2 = -V2 / I2 at
+    //    each end; magnitudes only, not affected by load, zero-sequence mutual coupling or a sync error
+    // Currents are taken flowing into the line at each end.
+    const REC_END_KEY = (t) => 'comtradeAnalyzer.recEnd.' + t;
+    function recStoreEnd(r) {
+        if (!r || r.err || !r.endSum) return;
+        try { sessionStorage.setItem(REC_END_KEY(recTab), JSON.stringify(r.endSum)); } catch (e) {}
+    }
+    function recEnd(t) { return sessGet(REC_END_KEY(t), null); }
+    const cArr = (a) => cx(a[0], a[1]);
+    function twoEndCompute(rLocal) {
+        const L = recEnd('L'), R = recEnd('R'); if (!L || !R) return null;
+        const n = (k) => parseFloat(faState[k]), len = n('len'), R1 = n('R1'), X1 = n('X1'), B1 = n('B1');
+        if (!(len > 0 && isFinite(R1) && X1 > 0)) return { err: 'Enter the line length, R1 and X1.' };
+        // per-km values in primary ohms (secondary ones through the local end's VT/CT ratio)
+        const kP = faState.units === 'S' ? L.zr : 1, z1 = cx(R1 * kP, X1 * kP), b1 = B1 > 0 ? B1 * 1e-6 / kP : 0;
+        const off = recOffset().off;
+        // the remote sample nearest a local time
+        const remoteAt = (tL) => { const tR = tL + off; let best = -1, bd = Infinity; R.t.forEach((x, i) => { const d = Math.abs(x - tR); if (d < bd) { bd = d; best = i; } }); return best >= 0 && bd <= Math.max(R.dt, L.dt) ? best : -1; };
+        const seq1 = (P) => faSeq(P)[1], seq2 = (P) => faSeq(P)[2];
+        const end = (E, i) => ({ V: E.V[i].map(cArr), I: E.I[i].map(cArr) });
+        // remote phasors turned into the local time reference: the two records' time zeros are the offset apart
+        const rot = cx(Math.cos(2 * Math.PI * (cfgData.nominalFreq || 50) * off), Math.sin(2 * Math.PI * (cfgData.nominalFreq || 50) * off));
+        const sync = (a, b) => {
+            const VL = seq1(a.V), IL = seq1(a.I), VR = cMul(seq1(b.V), rot), IR = cMul(seq1(b.I), rot);
+            if (b1 > 0) {
+                const g = cSqrt(cMul(z1, cx(0, b1))), zc = cSqrt(cDiv(z1, cx(0, b1)));
+                const vf = (V, I, d) => cSub(cMul(V, cCosh(cScale(g, d))), cMul(cMul(zc, I), cSinh(cScale(g, d))));
+                const f = (d) => cAbs(cSub(vf(VL, IL, d), vf(VR, IR, len - d)));
+                let lo = 0, hi = len; for (let it = 0; it < 80; it++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (f(m1) < f(m2)) hi = m2; else lo = m1; }
+                return (lo + hi) / 2;
+            }
+            const d = cDiv(cAdd(cSub(VL, VR), cMul(cScale(z1, len), IR)), cMul(z1, cAdd(IL, IR)));
+            return d.r;
+        };
+        const unsync = (a, b) => {
+            if (b1 > 0) {
+                // distributed line: |V_F from the local end| = |V_F from the remote end|, sign change along the line
+                const g = cSqrt(cMul(z1, cx(0, b1))), zc = cSqrt(cDiv(z1, cx(0, b1))), VL = seq1(a.V), IL = seq1(a.I), VR = seq1(b.V), IR = seq1(b.I);
+                const vf = (V, I, d) => cSub(cMul(V, cCosh(cScale(g, d))), cMul(cMul(zc, I), cSinh(cScale(g, d))));
+                const f = (d) => cAbs(vf(VL, IL, d)) - cAbs(vf(VR, IR, len - d));
+                let best = NaN, pd = 0, pf = f(0);
+                for (let k = 1; k <= 200; k++) { const d = len * k / 200, fd = f(d); if (pf * fd <= 0) { let lo = pd, hi = d, fl = pf; for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2, fm = f(m); if (fl * fm <= 0) hi = m; else { lo = m; fl = fm; } } best = (lo + hi) / 2; break; } pd = d; pf = fd; }
+                if (isFinite(best)) return best;
+            }
+            // |A - d B| = |C + d D| with A = V_L1, B = z1 I_L1, C = V_R1 - len z1 I_R1, D = z1 I_R1
+            const A = seq1(a.V), Bv = cMul(z1, seq1(a.I)), C = cSub(seq1(b.V), cMul(cScale(z1, len), seq1(b.I))), D = cMul(z1, seq1(b.I));
+            const dot = (u, v) => u.r * v.r + u.i * v.i, qa = dot(Bv, Bv) - dot(D, D), qb = -2 * dot(A, Bv) - 2 * dot(C, D), qc = dot(A, A) - dot(C, C);
+            return quadRoot(qa, qb, qc, len);
+        };
+        const nseq = (a, b) => {
+            const I2L = seq2(a.I), I2R = seq2(b.I), V2L = seq2(a.V), V2R = seq2(b.V), mL = cAbs(I2L), mR = cAbs(I2R);
+            if (!(mL > 0.02 * cAbs(seq1(a.I)) && mR > 0.02 * cAbs(seq1(b.I)))) return NaN;   // no negative sequence (three-phase fault)
+            const ZL = cScale(cDiv(V2L, I2L), -1), ZR = cScale(cDiv(V2R, I2R), -1), k2 = (mL / mR) ** 2;
+            // |(len - d) z1 + ZR|^2 = k2 |d z1 + ZL|^2
+            const P = cAdd(cScale(z1, len), ZR), dot = (u, v) => u.r * v.r + u.i * v.i;
+            const qa = dot(z1, z1) * (1 - k2), qb = -2 * dot(P, z1) - 2 * k2 * dot(ZL, z1), qc = dot(P, P) - k2 * dot(ZL, ZL);
+            return quadRoot(qa, qb, qc, len);
+        };
+        // at the local fault time, and over the overlap of both fault windows (spread)
+        const iF = L.t.reduce((b, x, i) => Math.abs(x - L.tF) < Math.abs(L.t[b] - L.tF) ? i : b, 0), jF = remoteAt(L.t[iF]);
+        if (jF < 0) return { err: `The two fault windows do not overlap with the sync offset ${(off * 1000).toFixed(2)} ms. Check Sync (⇄).` };
+        const res = { off, how: recOffset().how, len, warn: [] };
+        if (L.type && R.type && L.type !== R.type) res.warn.push(`The ends see different fault types: local ${L.type}, remote ${R.type}.`);
+        const methods = [['sync', 'Synchronised (positive sequence)' + (b1 > 0 ? ', long line' : ''), sync], ['unsync', 'Unsynchronised (Novosel / Girgis)' + (b1 > 0 ? ', long line' : ''), unsync], ['nseq', 'Negative-sequence (magnitudes)', nseq]];
+        res.rows = methods.map(([id, name, fn]) => {
+            const d = fn(end(L, iF), end(R, jF)), ys = [];
+            L.t.forEach((t, i) => { const j = remoteAt(t); if (j >= 0) { const x = fn(end(L, i), end(R, j)); if (isFinite(x)) ys.push(x); } });
+            ys.sort((a, b) => a - b); const q = (f) => ys.length ? ys[Math.min(ys.length - 1, Math.round(f * (ys.length - 1)))] : NaN;
+            return { id, name, d, p10: q(0.1), p90: q(0.9), n: ys.length };
+        });
+        return res;
+    }
+    // the root of a d^2 + b d + c = 0 that lies on the line (or nearest to it)
+    function quadRoot(a, b, c, len) {
+        let roots;
+        if (Math.abs(a) < 1e-12 * (Math.abs(b) + Math.abs(c) + 1)) roots = Math.abs(b) > 0 ? [-c / b] : [];
+        else { const D = b * b - 4 * a * c; if (D < 0) roots = [-b / (2 * a)]; else { const s = Math.sqrt(D); roots = [(-b + s) / (2 * a), (-b - s) / (2 * a)]; } }
+        if (!roots.length) return NaN;
+        const dist = (x) => x < 0 ? -x : x > len ? x - len : 0;
+        return roots.reduce((p, x) => dist(x) < dist(p) ? x : p);
+    }
+    function twoEndHTML(rLocal) {
+        const L = recEnd('L'), R = recEnd('R'); if (!L && !R) return '';
+        if (!L || !R) return `<div class="fa-hint">Two-ended location: open the ${!R ? 'remote (R)' : 'local (L)'} record in its tab to add it.</div>`;
+        const t = twoEndCompute(rLocal); if (!t) return '';
+        if (t.err) return `<h4 class="fa-sub">Two-ended location</h4><div class="fa-warn">${t.err}</div>`;
+        const fmt = (x, d = 2) => isFinite(x) ? x.toFixed(d) : '--', fromR = recTab === 'R';
+        const rows = t.rows.map(r => `<tr><td style="text-align:left">${r.name}</td><td>${fmt(r.d)}</td><td>${fmt(100 * r.d / t.len, 1)}</td><td>${fmt(t.len - r.d)}</td><td>${isFinite(r.p10) ? fmt(r.p10) + ' … ' + fmt(r.p90) : '--'}</td></tr>`).join('');
+        return `<h4 class="fa-sub">Two-ended location</h4>
+<table class="stats-table fa-table fa-two"><thead><tr><th style="text-align:left">Method</th><th>From local (km)</th><th>%</th><th>From remote (km)</th><th>Range from local (km)</th></tr></thead><tbody>${rows}</tbody></table>
+${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hint">Local: ${escapeHtml(L.name)}, remote: ${escapeHtml(R.name)}. Sync offset ${(t.off * 1000).toFixed(2)} ms (${t.how}). Each end uses its own Fault Analysis settings (signals, timing); the line parameters are shared. Range: 10th to 90th percentile over the overlap of both fault windows.${fromR ? ' Shown from the remote tab: distances are still measured from the local end.' : ''}</div>`;
+    }
     function goHome() {
         persistDisabled = true;
-        try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
-        persistDbRequest('readwrite', store => store.delete(PERSIST_KEY)).catch(() => {}).finally(() => location.reload());
+        try { ['L', 'R'].forEach(t => sessionStorage.removeItem(recStateKey(t))); [REC_TAB_KEY, REC_INFO_KEY, REC_SYNC_KEY].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+        persistDbRequest('readwrite', store => { store.delete(recKey('R')); return store.delete(PERSIST_KEY); }).catch(() => {}).finally(() => location.reload());
     }
 
     window.addEventListener('pagehide', saveViewState);
@@ -5204,6 +5423,16 @@
         if ((/^rmd/.test(faState.impPG) || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD needs R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
         if (!r.main) return { err: 'No loop for this fault type.' };
+        // summary of this end for the two-ended location (primary values, over the fault window)
+        {
+            const va = cfgData.analogs[vg.g.indices[0]], ia = cfgData.analogs[ig.g.indices[0]];
+            const vr = viewS && va && va.primary > 0 && va.secondary > 0 ? va.primary / va.secondary : 1, ir = viewS && ia && ia.primary > 0 && ia.secondary > 0 ? ia.primary / ia.secondary : 1;
+            const f = timeUnit === 'ms' ? 1000 : 1, a0 = kA >= 0 ? kA : kF, b0 = kA >= 0 ? kB : kF, stp = Math.max(1, Math.ceil((b0 - a0 + 1) / 300)), S = { name: filesLoaded.baseName, type, tF: timeData[kF] / f, t: [], V: [], I: [], zr: zr / (viewS ? 1 : 1), dt: stp / cfgData.sampleRate };
+            S.zr = (va && va.primary > 0 && va.secondary > 0 ? va.primary / va.secondary : 1) / (ia && ia.primary > 0 && ia.secondary > 0 ? ia.primary / ia.secondary : 1);
+            const pr = (c, m) => [+(c.r * m).toPrecision(7), +(c.i * m).toPrecision(7)];
+            for (let k = a0; k <= b0; k += stp) { const F = at(k); S.t.push(timeData[k] / f); S.V.push(F.V.map(c => pr(c, vr))); S.I.push(F.I.map(c => pr(c, ir))); }
+            r.endSum = S;
+        }
         // distance over the fault window (the range of the result)
         r.series = [];
         if (r.hasParams && kA >= 0) {
@@ -5234,6 +5463,7 @@
         if (inSection) h += '<div class="fa-range-chart"><canvas></canvas></div>';
         const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt((l.Zraw || l.Z).r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
         h += `<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>`;
+        h += twoEndHTML(r);
         {
             const fac = [['k0', faPol(r.k0, 4)], ['k0M', r.hasMutual ? faPol(r.k0M, 4) : '--'], ['kr (RE/RL)', fmt(r.kr, 4)], ['kx (XE/XL)', fmt(r.kx, 4)], ['krM', fmt(r.krM, 4)], ['kxM', fmt(r.kxM, 4)]];
             const I = r.F.I, V = r.F.V, meas = [['IA', I[0]], ['IB', I[1]], ['IC', I[2]], ['IN (3I0)', r.IN], ['IN parallel', r.ipCh ? r.F.INp : null], ['VA', V[0]], ['VB', V[1]], ['VC', V[2]]];
@@ -5356,6 +5586,7 @@
                 m.querySelector('#fa-mut-state').textContent = faState.mutOn ? 'On' : 'Off'; m.querySelector('#fa-inv-state').textContent = faState.ipInv ? 'Inverted' : 'As recorded';
                 m.querySelector('#fa-mut-hint').textContent = r.err ? '' : faState.mutOn ? `Status: ${r.mutStatus}. Compensation is used only while IN / IN parallel is at least the set ratio.` : 'Off: the parallel line IN is not used.';
             }
+            recStoreEnd(r);
             if (sec) { paintFaultButtons(); if (showSec) drawFaultLocation(r); }
         });
     }
