@@ -239,6 +239,10 @@
         #row-TimeLine.tl-hidden > .pv-timeline { display: none; }
         #row-TimeLine.tl-hidden { position: static; box-shadow: none; }   /* hidden: back in its place after the analog charts, not pinned */
         .fold-collapsed > :not(.chart-header) { display: none !important; }
+        /* a hidden canvas keeps only its title and the eye icon */
+        .analysis-section.section-collapsed > .chart-header .section-tools > :not(.section-toggle),
+        #row-TimeLine.tl-hidden .tl-tools > :not(.tl-hide),
+        .chart-row.fold-collapsed > .chart-header .action-box > :not(.fold-btn) { display: none !important; }
         #row-TimeLine select { max-width: 70%; padding: 3px 6px; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .analysis-zone { gap: 10px; } #row-TimeLine { top: 0; } }
         @media print { .analysis-zone { display: block; } #row-TimeLine { display: none !important; } .chart-row.fold-collapsed { display: none !important; } }
@@ -287,9 +291,11 @@
         .fa-prow { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 230px)); gap: 8px 18px; align-items: center; font-size: 0.85em; }
         .fa-prow b { color: var(--text-muted); font-weight: 600; }
         .fa-par { display: grid; grid-template-columns: 46px 1fr 44px; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-muted); max-width: 260px; }
-        .fa-par input { width: 100%; min-width: 0; padding: 5px 6px; font-family: monospace, monospace; }
+        .fa-par input { width: 100%; min-width: 0; box-sizing: border-box; padding: 5px 6px; font-family: monospace, monospace; }
         .fa-sub { margin: 14px 0 6px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); }
         .stats-table.fa-two { width: auto; table-layout: auto; } .stats-table.fa-two th, .stats-table.fa-two td { width: auto; }
+        .fa-row.fa-off { opacity: 0.45; }
+        .fa-units .section-toggle-icon { padding: 3px 6px; }
         .rec-tabs { display: flex; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
         .rec-tabs button { border-radius: 0; box-shadow: none; padding: 6px 11px; background: var(--input-bg); color: var(--text-muted); transform: none; font-weight: bold; font-size: 0.85em; margin: 0; }
         .rec-tabs button.active { background: var(--primary-color); color: #fff; }
@@ -322,6 +328,7 @@
         .stats-table.fa-table th { text-align: center; font-family: inherit; }
         .stats-table.fa-table td:first-child { text-align: left; font-family: inherit; font-weight: bold; }
         .stats-table.fa-table td:last-child { font-family: inherit; }
+        .stats-table.fa-table.fa-table-2e td:last-child { font-family: monospace, monospace; }
         .stats-table.fa-table tr.fa-main td { background: rgba(220, 38, 38, 0.15); }
         .fa-timing { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.8em; color: var(--text-main); margin: 0 0 8px; }
         .fa-timing b { color: var(--text-muted); font-weight: 600; margin-right: 4px; }
@@ -483,6 +490,7 @@
             body.print-hide-digital #row-D { display: none !important; }
             body.print-hide-timing #row-SignalTiming { display: none !important; }
             body.print-hide-soe #row-Chronological-SOE { display: none !important; }
+            body.print-hide-pv #row-PhasorView, body.print-hide-hv #row-HarmonicView, body.print-hide-zv #row-ImpedanceView, body.print-hide-fl #row-FaultLocation { display: none !important; }
 
             /* Fix blank / near-blank pages: */
             /* 1. A flex body can stop some browsers from splitting the report across pages. */
@@ -955,6 +963,10 @@
             <div class="vis-item"><input type="checkbox" id="printOptDigital" checked><label for="printOptDigital">Digital Event Chart</label></div>
             <div class="vis-item"><input type="checkbox" id="printOptTiming" checked><label for="printOptTiming">Digital Signal Timing Table</label></div>
             <div class="vis-item"><input type="checkbox" id="printOptSoe" checked><label for="printOptSoe">Sequence of Events</label></div>
+            <div class="vis-item print-opt-sec" data-row="row-PhasorView"><input type="checkbox" id="printOptPhasor" checked><label for="printOptPhasor">Phasor View</label></div>
+            <div class="vis-item print-opt-sec" data-row="row-HarmonicView"><input type="checkbox" id="printOptHarmonic" checked><label for="printOptHarmonic">Harmonic View</label></div>
+            <div class="vis-item print-opt-sec" data-row="row-ImpedanceView"><input type="checkbox" id="printOptImpedance" checked><label for="printOptImpedance">Impedance Analysis</label></div>
+            <div class="vis-item print-opt-sec" data-row="row-FaultLocation"><input type="checkbox" id="printOptFaultLoc" checked><label for="printOptFaultLoc">Fault Location</label></div>
             <div style="display: flex; gap: 10px; margin-top: 20px;">
                 <button id="execPrintBtn" class="btn-default" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
@@ -1280,6 +1292,8 @@
     document.getElementById('faultAnalysisBtn').addEventListener('click', () => openFaultAnalysis());
     document.getElementById('printBtn').addEventListener('click', () => {
         if (!cfgData) { alert("Please load a COMTRADE file first."); return; }
+        // analysis sections: listed only when the record has them
+        document.querySelectorAll('#printModal .print-opt-sec').forEach(d => { d.style.display = document.getElementById(d.dataset.row) ? '' : 'none'; });
         document.getElementById('printModal').style.display = 'flex';
     });
 
@@ -1295,6 +1309,7 @@
         document.body.classList.toggle('print-hide-digital', hideDigital);
         document.body.classList.toggle('print-hide-timing', hideTiming);
         document.body.classList.toggle('print-hide-soe', hideSoe);
+        [['printOptPhasor', 'pv'], ['printOptHarmonic', 'hv'], ['printOptImpedance', 'zv'], ['printOptFaultLoc', 'fl']].forEach(([id, c]) => document.body.classList.toggle('print-hide-' + c, !document.getElementById(id).checked));
 
         document.getElementById('printModal').style.display = 'none';
         window.print();
@@ -1759,7 +1774,6 @@
     document.getElementById('openVisModalBtn').addEventListener('click', () => {
         if (!cfgData) { alert("Please load a COMTRADE file first."); return; }
         const body = document.getElementById('visModalBody'); body.innerHTML = '';
-        if (cfgData.numD > 0) { body.innerHTML += `<h4 style="margin:5px 0;">Digital Events</h4><div class="vis-item"><input type="checkbox" id="visDig" ${digitalVisible ? 'checked' : ''} onchange="toggleVisibility('row-D', 0, this.checked, true);"><label for="visDig">Show All Digital Events & SOE</label></div>`; }
         if (customGroups.length > 0) {
             let hasValidGroups = false;
             let groupHtml = `<div class="section-header"><h4 style="margin:0;">Custom Groups</h4><div><button onclick="toggleAllVis('groups', true)" class="btn-action btn-small">All</button><button onclick="toggleAllVis('groups', false)" class="btn-danger btn-small">None</button></div></div>`;
@@ -1801,7 +1815,7 @@
         reader.onload = (e) => {
             try {
                 const config = JSON.parse(e.target.result);
-                virtualSignals = config.virtualSignals || []; customGroups = config.customGroups || []; colorMap = config.colorMap || {}; digitalVisible = config.digitalVisible ?? true;
+                virtualSignals = config.virtualSignals || []; customGroups = config.customGroups || []; colorMap = config.colorMap || {}; digitalVisible = true;   // digital events are no longer in the Visibility list (fold the chart instead)
                 globalIsComplexMap = config.globalIsComplexMap || {};
                 if (config.hiddenAnalogs && cfgData) { config.hiddenAnalogs.forEach((h, i) => { if (cfgData.analogs[i]) cfgData.analogs[i].hidden = h; if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].hidden = h; }); }
                 if (config.deletedAnalogs && cfgData) { config.deletedAnalogs.forEach((d, i) => { if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].deleted = d; }); }
@@ -2126,7 +2140,7 @@
 
     function applyWorkspaceState(state) {
         virtualSignals = state.virtualSignals || []; customGroups = state.customGroups || []; colorMap = state.colorMap || {};
-        globalIsComplexMap = state.globalIsComplexMap || {}; digitalVisible = state.digitalVisible ?? true;
+        globalIsComplexMap = state.globalIsComplexMap || {}; digitalVisible = true;
         if (state.hiddenAnalogs) state.hiddenAnalogs.forEach((h, i) => { if (cfgData.analogs[i]) cfgData.analogs[i].hidden = h; if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].hidden = h; });
         if (state.deletedAnalogs) state.deletedAnalogs.forEach((d, i) => { if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].deleted = d; });
         if (state.triggerTimeStr) cfgData.triggerTimeStr = state.triggerTimeStr;
@@ -2206,9 +2220,10 @@
     function updateRecInfo() {
         if (!cfgData) return; const info = recInfo();
         let inc = null;
-        try { const c = faChannels(); const ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; const tm = ig ? faTiming(ig) : null; if (tm) inc = timeData[tm.kInc] / (timeUnit === 'ms' ? 1000 : 1); } catch (e) {}
+        let incPh = null;
+        try { const c = faChannels(); const ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; const tm = ig ? faTiming(ig) : null; if (tm) inc = timeData[tm.kInc] / (timeUnit === 'ms' ? 1000 : 1); if (ig) incPh = faPhaseInception(ig); } catch (e) {}
         try { recStoreEnd(faCompute()); } catch (e) {}
-        info[recTab] = { name: filesLoaded.baseName, station: cfgData.stationName, trigUs: parseComtradeTime(cfgData.triggerTimeStr), inc };
+        info[recTab] = { name: filesLoaded.baseName, station: cfgData.stationName, trigUs: parseComtradeTime(cfgData.triggerTimeStr), inc, incPh };
         sessSet(REC_INFO_KEY, info); paintRecTabs();
     }
     // the time offset in seconds: a time t on the local record is t + offset on the remote record
@@ -2216,8 +2231,14 @@
         const info = recInfo(), L = info.L, R = info.R, s = recSync();
         if (s.mode === 'manual') return { off: (+s.manualMs || 0) / 1000, how: 'manual' };
         if (!L || !R) return { off: 0, how: 'none' };
+        // automatic: the fault inception of the same phase at both ends (the phase that changes first at the local end)
+        if (s.mode !== 'ts' && L.incPh && R.incPh) {
+            const ph = [0, 1, 2].filter(p => L.incPh[p] !== null && R.incPh[p] !== null).sort((a, b) => L.incPh[a] - L.incPh[b]);
+            if (ph.length) return { off: R.incPh[ph[0]] - L.incPh[ph[0]], how: `fault inception, phase ${'ABC'[ph[0]]}` };
+        }
         const byTs = L.trigUs && R.trigUs ? (L.trigUs - R.trigUs) / 1e6 : null, byInc = L.inc !== null && R.inc !== null && L.inc !== undefined && R.inc !== undefined ? R.inc - L.inc : null;
         // timestamps first; if they put the two fault inceptions more than 5 ms apart, align on the inception
+        if (s.mode === 'ts' && byTs !== null) return { off: byTs, how: 'timestamps' };
         if (byTs !== null && Math.abs(byTs) < 3600 && (byInc === null || Math.abs(byTs - byInc) <= 0.005)) return { off: byTs, how: 'timestamps' };
         if (byInc !== null) return { off: byInc, how: byTs === null ? 'fault inception (no timestamps)' : 'fault inception (timestamps differ by ' + ((byTs - byInc) * 1000).toFixed(1) + ' ms)' };
         return { off: byTs || 0, how: byTs !== null ? 'timestamps' : 'none' };
@@ -2271,7 +2292,7 @@
             m = document.createElement('div'); m.className = 'modal'; m.id = 'recSyncModal';
             m.innerHTML = `<div class="modal-content" style="max-width:520px;">
   <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Local / Remote synchronisation</h3><button class="close-btn" type="button">&times;</button></div>
-  <div class="fa-row"><span>Mode</span><select id="rs-mode"><option value="auto">Automatic (timestamps, checked by fault inception)</option><option value="manual">Manual offset</option></select></div>
+  <div class="fa-row"><span>Mode</span><select id="rs-mode"><option value="auto">Automatic (fault inception, same phase)</option><option value="ts">CFG trigger timestamps</option><option value="manual">Manual offset</option></select></div>
   <div class="fa-row"><span>Manual offset</span><span class="fa-num"><input type="number" step="0.1" id="rs-ms"><em>ms (remote time = local time + offset)</em></span></div>
   <div class="fa-hint" id="rs-info"></div>
 </div>`;
@@ -2308,6 +2329,18 @@
     }
     function recEnd(t) { return sessGet(REC_END_KEY(t), null); }
     const cArr = (a) => cx(a[0], a[1]);
+    // the other end's phasors for the Fault Location tables: at this end's fault time (and its pre-fault phasors),
+    // turned into this end's time reference by the sync offset, in the ohms shown (secondary with that end's own ratios)
+    function recOtherEndPhasors(r) {
+        const other = recTab === 'L' ? 'R' : 'L', E = recEnd(other); if (!E || !E.t || !E.t.length || !r || r.kF < 0) return null;
+        const info = recInfo(); if (!info.L || !info.R) return null;
+        const sgn = recTab === 'L' ? 1 : -1, off = sgn * recOffset().off, w = 2 * Math.PI * (cfgData.nominalFreq || 50) * off, rot = cx(Math.cos(w), Math.sin(w));
+        const f = timeUnit === 'ms' ? 1000 : 1, tO = timeData[r.kF] / f + off; let best = -1, bd = Infinity; E.t.forEach((x, i) => { const d = Math.abs(x - tO); if (d < bd) { bd = d; best = i; } });
+        const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', kv = viewS ? 1 / (E.vt || 1) : 1, ki = viewS ? 1 / (E.ct || 1) : 1;
+        const conv = (list, k) => list.map(a => cScale(cMul(cArr(a), rot), k));
+        const pack = (V, I) => { const II = conv(I, ki); return { V: conv(V, kv), I: II, IN: cAdd(cAdd(II[0], II[1]), II[2]) }; };
+        return { tab: other, name: E.name, F: best >= 0 && bd <= Math.max(E.dt || 0, 1 / (cfgData.sampleRate || 1000)) * 2 ? pack(E.V[best], E.I[best]) : null, P: E.pre ? pack(E.pre.V, E.pre.I) : null };
+    }
     function twoEndCompute(rLocal) {
         const L = recEnd('L'), R = recEnd('R'); if (!L || !R) return null;
         const n = (k) => parseFloat(faState[k]), len = n('len'), R1 = n('R1'), X1 = n('X1'), B1 = n('B1');
@@ -4166,6 +4199,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     // order. The cursors are set on the shared Time Line above the sections (and on any analog chart).
     // and zoomed exactly as on the analog charts.
     const ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>', ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>', ICON_FIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/></svg>';
+    const ICON_DOWNLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
     const ICON_EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>', ICON_EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
     const pvState = { id: 'row-PhasorView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], sizes: {} };
     const hvState = { id: 'row-HarmonicView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false], heights: {}, tables: {} };   // show: C1, C2 (at least one on)
@@ -4252,7 +4286,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             card.el.style.display = visible ? '' : 'none'; if (visible) vis.push(card);
         });
         row.style.display = vis.length || state.sel ? 'flex' : 'none';
-        row.querySelectorAll(':scope > .pv-pick .pv-chip').forEach(b => b.classList.toggle('on', b.dataset.value ? !!state.sel && state.sel.has(b.dataset.value) : !state.sel));
+        // the chips of the signals shown are lit (All only while every chart is shown)
+        const shownSet = new Set(vis.map(c => c.title)), allShown = state.cards.every(c => shownSet.has(c.title) || (!state.sel && phasorCardHidden(c)));
+        row.querySelectorAll(':scope > .pv-pick .pv-chip').forEach(b => b.classList.toggle('on', b.dataset.value ? shownSet.has(b.dataset.value) : allShown && !state.sel));
         return state.collapsed ? [] : vis;
     }
     function reorderAnalysisCards() {
@@ -4260,7 +4296,13 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             if (!st.cards.length) return;
             sortByChartOrder(st.cards, c => c.key);
             const body = st.cards[0].el.parentElement; st.cards.forEach(c => body.appendChild(c.el));
+            // the Show chips follow the chart order too
+            const pick = document.querySelector(`#${st.id} > .pv-pick`);
+            if (pick) st.cards.forEach(c => { const b = [...pick.querySelectorAll('.pv-chip')].find(x => x.dataset.value === c.title); if (b) pick.appendChild(b); });
         });
+        // the Time Line signal list in the chart order
+        const sel = document.querySelector('#row-TimeLine select');
+        if (sel && tlState.list) { sortByChartOrder(tlState.list, c => c.key); tlState.list.forEach(c => { const o = [...sel.options].find(x => x.value === c.title); if (o) sel.appendChild(o); }); }
     }
     function phasorCardHidden(card) { const r = document.getElementById(card.rowId); return !r || r.style.display === 'none'; }
     function phasorColors(card) {
@@ -4280,7 +4322,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     const tlState = { sel: null, card: null, hidden: false };
     function createTimeLineRow(groupedChannels) {
         tlState.card = null;
-        const list = analysisCardList(groupedChannels, () => true); if (!list.length) return;
+        const list = analysisCardList(groupedChannels, () => true); if (!list.length) return; tlState.list = list;
         const row = document.createElement('div'); row.className = 'chart-row'; row.id = 'row-TimeLine';
         const header = document.createElement('div'); header.className = 'chart-header';
         header.innerHTML = '<h3 style="margin:0; color:var(--primary-color);">Time Line</h3>';
@@ -4557,7 +4599,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const t = el.querySelector('.pv-title'); t.classList.add('zv-title'); const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(tb); btns.appendChild(hb); t.appendChild(btns);
             const pc = document.createElement('div'); pc.className = 'zv-plot'; pc.style.height = (zvState.heights[card.title] || zvDefaultHeight()) + 'px';
             const cv = document.createElement('canvas'); pc.appendChild(cv);
-            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.innerHTML = ICON_FIT + '<span>Fit</span>'; fit.title = 'Fit the R-X plot to the points and zones. Drag to pan; double-click then drag to zoom to a box; drag on the R or X axis to zoom; pinch on a touch screen.';
+            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.innerHTML = ICON_FIT + '<span>Fit</span>'; fit.title = 'Fit the R-X plot to the points and zones (or double-click the plot). Left-drag: zoom to a box; right-drag: pan; drag on the R or X axis to zoom; pinch on a touch screen.';
             fit.addEventListener('click', () => { card.rxUser = false; drawImpedanceView(); }); pc.appendChild(fit);
             const box = document.createElement('div'); box.className = 'zv-box'; pc.appendChild(box); card.boxEl = box;
             addRxBoxZoom(card, pc, cv);
@@ -4580,11 +4622,14 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'section-toggle section-toggle-icon zv-rio-btn'; rb.innerHTML = ICON_UPLOAD;
             rb.title = zvState.rio ? `Relay zones from ${zvState.rio.name}. Click to import another OMICRON RIO file (or drop one on the page).` : 'Import an OMICRON RIO file to show the relay zones on the R-X plots (or drop one on the page)';
             rb.addEventListener('click', () => pickRioFile()); rio.appendChild(rb);
-            if (zvState.rio) {
-                const x = document.createElement('button'); x.type = 'button'; x.className = 'section-toggle section-toggle-icon zv-rio-btn'; x.innerHTML = ICON_TRASH; x.title = `Remove the relay zones (${zvState.rio.name})`;
-                x.addEventListener('click', () => { zvState.rio = null; rebuildImpedanceView(); saveViewState(); }); rio.appendChild(x);
+            // export (icon) and remove (icon) while zones are shown: manual zones from the zone builder and / or imported ones
+            {
+                const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'section-toggle section-toggle-icon zv-rio-btn zv-rio-export'; ex.innerHTML = ICON_DOWNLOAD;
+                ex.addEventListener('click', () => { if (zbHasZones()) exportZonesRio(); else exportImportedRio(); }); rio.appendChild(ex);
+                const x = document.createElement('button'); x.type = 'button'; x.className = 'section-toggle section-toggle-icon zv-rio-btn zv-rio-del'; x.innerHTML = ICON_TRASH;
+                x.addEventListener('click', () => { const had = !!zvState.rio; zvState.rio = null; zbState().show = false; if (had) rebuildImpedanceView(); else drawImpedanceView(); saveViewState(); }); rio.appendChild(x);
             }
-            tools.appendChild(rio);
+            tools.appendChild(rio); setTimeout(paintZvTools, 0);
             // C1 / C2 buttons: which cursor points and tables are shown; both on by default, one always stays on
             const cb = document.createElement('div'); cb.className = 'pv-pick hv-cur zv-cur';
             const paint = () => cb.querySelectorAll('.pv-chip').forEach((b, k) => b.classList.toggle('on', zvState.cur[k]));
@@ -4601,12 +4646,30 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         });
     }
     // RIO file: read, keep its zones, redraw
+    // manual zones are shown (zone builder on, a zone with a shape)
+    function zbHasZones() {
+        const zb = zbState(), c = zvState.cards && zvState.cards[0]; if (!zb.show || !c || !zb.zones.some(z => z.on)) return false;
+        const line = zbLine(faZRatio(c.vIdx[0], c.indices[0])); return !!line && zb.zones.some(z => z.on && (zbShape(z, 'PP', line) || zbShape(z, 'PG', line)));
+    }
+    // the imported RIO file, as it was read
+    function exportImportedRio() {
+        const r = zvState.rio; if (!r) return; if (!r.text) { alert('The imported file is not kept (too large); export from the zone builder instead.'); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.text], { type: 'text/plain' })); a.download = r.name || 'zones.rio'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    // the header icons follow the zones shown
+    function paintZvTools() {
+        const w = document.querySelector('#' + zvState.id + ' .zv-rio'); if (!w) return;
+        const manual = zbHasZones(), on = !!zvState.rio || manual, ex = w.querySelector('.zv-rio-export'), x = w.querySelector('.zv-rio-del');
+        [ex, x].forEach(b => { if (b) b.style.display = on ? '' : 'none'; });
+        if (ex) ex.title = manual ? 'Export the zones from the zone builder as an OMICRON RIO file' : zvState.rio ? `Export the imported relay zones (${zvState.rio.name})` : '';
+        if (x) x.title = 'Remove the zones from the R-X plots' + (zvState.rio ? ` (imported: ${zvState.rio.name})` : '') + (manual ? '. The zone builder keeps its zones: open Zones to show them again.' : '');
+    }
     function importRioFile(f) {
         if (!f) return; const rd = new FileReader();
         rd.onload = () => {
             const zones = parseRioZones(String(rd.result));
             if (!zones.length) { alert('No distance zones with a shape were found in this RIO file.'); return; }
-            zvState.rio = { name: f.name, zones: zones.slice(), primary: !!zones.primary, ratio: zones.ratio || 0 }; rebuildImpedanceView(); saveViewState();
+            zvState.rio = { name: f.name, zones: zones.slice(), primary: !!zones.primary, ratio: zones.ratio || 0, text: String(rd.result).length < 200000 ? String(rd.result) : '' }; rebuildImpedanceView(); saveViewState();
         };
         rd.readAsText(f);
     }
@@ -4716,7 +4779,14 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const zb = zbState(); if (!zb.show) return [];
         const viewS = document.querySelector('input[name="scalingMode"]:checked').value === 'S', zr = faZRatio(card.vIdx[0], card.indices[0]);
         const k = zb.units === 'S' ? (viewS ? 1 : zr) : (viewS ? 1 / zr : 1), line = zbLine(zr), out = [];
-        zb.zones.forEach(z => { if (!z.on) return; const P = zbShape(z, card.loop, line); if (!P) return; const pts = P.concat([P[0]]).map(p => [p[0] * k, p[1] * k]); out.push({ label: `${z.name || 'Zone'} (set)`, loop: card.loop === 'PP' ? 'LL' : 'LN', trip: true, pts, fit: pts, own: true }); });
+        zb.zones.forEach(z => { if (!z.on) return; const P = zbShape(z, card.loop, line); if (!P) return; const pts = P.concat([P[0]]).map(p => [p[0] * k, p[1] * k]); out.push({ label: z.name || 'Zone', loop: card.loop === 'PP' ? 'LL' : 'LN', trip: true, pts, fit: pts, own: true }); });
+        // load characteristic, dotted: load R at ±load angle on both sides, shown with or without zones it cuts
+        const LR = parseFloat(zb.loadR), LA = parseFloat(zb.loadA) * Math.PI / 180;
+        if (LR > 0 && LA > 0 && LA < Math.PI / 2) {
+            let ext = LR * 1.6; out.forEach(z => z.pts.forEach(p => { ext = Math.max(ext, Math.abs(p[0]) / k * 1.15); }));
+            const t = Math.tan(LA);
+            [1, -1].forEach(s => { const pts = [[s * ext, ext * t], [s * LR, LR * t], [s * LR, -LR * t], [s * ext, -ext * t]].map(p => [p[0] * k, p[1] * k]); out.push({ label: 'Load', loop: 'ALL', trip: false, pts, fit: pts.slice(1, 3), own: true, dash: [2, 3], color: '#8a94a6' }); });
+        }
         return out;
     }
     function openZoneBuilder() {
@@ -4727,8 +4797,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
   <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Zone Characteristics</h3><button class="close-btn" type="button">&times;</button></div>
   <section class="fa-box"><h4>Settings <span class="fa-units"><label><input type="radio" name="zb-units" value="P"> Primary</label><label><input type="radio" name="zb-units" value="S"> Secondary</label></span></h4>
     <div class="zb-shared">
-      <label class="fa-par"><span>Show on R-X</span><input type="checkbox" class="fa-switch" id="zb-show"></label>
-      <label class="fa-par"><span>4th quadrant</span><input type="number" step="any" id="zb-a4"><em>° (below R)</em></label>
+      <label class="fa-par"><span>4th quadrant</span><input type="number" step="any" id="zb-a4"><em>°</em></label>
       <label class="fa-par"><span>2nd quadrant</span><input type="number" step="any" id="zb-a2"><em>°</em></label>
       <label class="fa-par"><span>Load R</span><input type="number" step="any" id="zb-loadR" placeholder="none"><em>Ω</em></label>
       <label class="fa-par"><span>Load angle</span><input type="number" step="any" id="zb-loadA"><em>°</em></label>
@@ -4744,11 +4813,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             document.body.appendChild(m);
             const close = () => { m.style.display = 'none'; };
             m.querySelector('.close-btn').addEventListener('click', close); m.addEventListener('click', (e) => { if (e.target === m) close(); });
-            const apply = () => { saveViewState(); drawImpedanceView(); paintZbLine(); };
+            const apply = () => { zbState().show = true; saveViewState(); drawImpedanceView(); paintZbLine(); };
             m.addEventListener('input', (e) => {
                 const el = e.target, row = el.closest('tr[data-i]');
                 if (row) { const z = zbState().zones[+row.dataset.i], k = el.dataset.k; if (!z || !k) return; z[k] = el.type === 'checkbox' ? el.checked : el.value; }
-                else if (el.id === 'zb-show') zbState().show = el.checked;
                 else if (el.name === 'zb-units') zbState().units = el.value;
                 else if (el.id && el.id.startsWith('zb-')) zbState()[el.id.slice(3)] = el.value;
                 apply();
@@ -4761,9 +4829,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 else if (e.target.id === 'zb-export') exportZonesRio();
             });
         }
-        m.querySelector('#zb-show').checked = zb.show; ['a4', 'a2', 'loadR', 'loadA'].forEach(k => { m.querySelector('#zb-' + k).value = zb[k]; });
+        zb.show = true; ['a4', 'a2', 'loadR', 'loadA'].forEach(k => { m.querySelector('#zb-' + k).value = zb[k]; });
         m.querySelectorAll('input[name="zb-units"]').forEach(r => { r.checked = r.value === zb.units; });
-        fillZbTable(); paintZbLine(); m.style.display = 'flex';
+        fillZbTable(); paintZbLine(); m.style.display = 'flex'; drawImpedanceView();
     }
     function fillZbTable() {
         const m = document.getElementById('zbModal'); if (!m) return; const zr = zvState.cards[0] ? faZRatio(zvState.cards[0].vIdx[0], zvState.cards[0].indices[0]) : 1, line = zbLine(zr);
@@ -4771,7 +4839,8 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         m.querySelector('.zb-table tbody').innerHTML = zbState().zones.map((z, i) => `<tr data-i="${i}"><td><input type="checkbox" data-k="on" ${z.on ? 'checked' : ''}></td><td>${inp(z, 'name')}</td><td><select data-k="dir"><option value="F" ${z.dir !== 'R' ? 'selected' : ''}>Forward</option><option value="R" ${z.dir === 'R' ? 'selected' : ''}>Reverse</option></select></td><td>${inp(z, 'pct')}</td><td>${inp(z, 'ang', line ? line.ang.toFixed(2) : 'line')}</td><td>${inp(z, 'rpp', 'auto')}</td><td>${inp(z, 'rpg', 'auto')}</td><td>${inp(z, 'tilt')}</td><td><button type="button" class="section-toggle section-toggle-icon zb-del" title="Remove this zone">${ICON_TRASH}</button></td></tr>`).join('');
     }
     function paintZbLine() {
-        const m = document.getElementById('zbModal'); if (!m) return; const c = zvState.cards[0]; const zr = c ? faZRatio(c.vIdx[0], c.indices[0]) : 1, line = zbLine(zr), zb = zbState();
+        const m = document.getElementById('zbModal'); if (!m) return;
+        { const la = m.querySelector('#zb-loadA'), on = parseFloat(zbState().loadR) > 0; la.disabled = !on; la.closest('.fa-par').classList.toggle('fa-off', !on); } const c = zvState.cards[0]; const zr = c ? faZRatio(c.vIdx[0], c.indices[0]) : 1, line = zbLine(zr), zb = zbState();
         m.querySelector('#zb-line').textContent = line ? `Line Z1 = ${line.mag.toFixed(3)} Ω ∠ ${line.ang.toFixed(2)}° (${zb.units === 'P' ? 'primary' : 'secondary'}), from the Fault Analysis line parameters. VT/CT ratio ${zr.toFixed(4)}.` : 'Enter the line length, R1 and X1 in Fault Analysis (Settings) first: the reach is a percentage of the line impedance.';
     }
     // RIO file with the zones as polygons (LINE R, X, angle to the next corner), for both loop types
@@ -4796,24 +4865,29 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const base = (typeof recordBaseName === 'function' ? recordBaseName() : '') || 'zones';
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = base + '_zones.rio'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
-    // R-X plot zoom (R and X always at the same scale):
-    //  - double-click, then drag (or keep the second click pressed and drag): a box, zoomed to on release
+    // R-X plot mouse controls (R and X always at the same scale):
+    //  - left-drag in the plot: a box, zoomed to on release
+    //  - right-drag in the plot: pan
+    //  - double-click: fit (as the Fit button)
     //  - drag on the R or X axis: right / up zooms in, left / down zooms out, around the plot centre
+    //  The mouse wheel scrolls the page; on a touch screen one finger pans and two fingers pinch-zoom.
     function addRxBoxZoom(card, pc, cv) {
-        let lastUp = 0, lastX = 0, lastY = 0, armed = 0, hinted = null;
+        let hinted = null;
         const rel = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         const axisAt = (x, y) => { const a = card.rx && card.rx.chartArea; if (!a) return null; if (y > a.bottom + 2 && x >= a.left && x <= a.right) return 'x'; if (x < a.left - 2 && y >= a.top && y <= a.bottom) return 'y'; return null; };
-        cv.addEventListener('dblclick', () => { armed = Date.now(); cv.style.cursor = 'crosshair'; });
+        const inArea = (x, y) => { const a = card.rx && card.rx.chartArea; return !!a && x >= a.left && x <= a.right && y >= a.top && y <= a.bottom; };
+        cv.addEventListener('contextmenu', (e) => e.preventDefault());
+        cv.addEventListener('dblclick', (e) => { const [x, y] = rel(e); if (!inArea(x, y)) return; card.rxUser = false; card.aspect = 1; drawImpedanceView(); });
         cv.addEventListener('mousemove', (e) => {
             if (card.boxMode) return; const [x, y] = rel(e), z = axisAt(x, y);
             if (z) { cv.style.cursor = z === 'x' ? 'ew-resize' : 'ns-resize'; hinted = z; axisHint.textContent = z === 'x' ? 'Drag → zoom in · ← zoom out (R only; Fit restores the true shape)' : 'Drag ↑ zoom in · ↓ zoom out (X only; Fit restores the true shape)'; axisHint.style.display = 'block'; axisHint.style.left = (e.clientX + 14) + 'px'; axisHint.style.top = (e.clientY + 14) + 'px'; }
-            else if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = Date.now() - armed < 3000 ? 'crosshair' : ''; }
+            else if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = ''; }
         });
         cv.addEventListener('mouseleave', () => { if (hinted) { hinted = null; axisHint.style.display = 'none'; cv.style.cursor = ''; } });
         cv.addEventListener('pointerdown', (e) => {
-            if (!card.rx || e.button !== 0) return;
+            if (!card.rx || e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 2)) return;
             const [x, y] = rel(e), z = axisAt(x, y);
-            if (z) {
+            if (z && e.button === 0) {
                 // axis drag: the R axis zooms R only, the X axis X only, about the centre (Fit gives equal scales again)
                 e.preventDefault(); e.stopPropagation(); card.boxMode = true;
                 const sx = card.rx.scales.x, sy = card.rx.scales.y, cxv = (sx.min + sx.max) / 2, cyv = (sy.min + sy.max) / 2, w0 = sx.max - sx.min, h0 = sy.max - sy.min, p0 = z === 'x' ? e.clientX : e.clientY;
@@ -4822,10 +4896,23 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true);
                 return;
             }
-            const second = Date.now() - lastUp < 400 && Math.hypot(x - lastX, y - lastY) < 12, isArmed = Date.now() - armed < 3000;
-            if (!second && !isArmed) return;
-            armed = 0; card.boxMode = true; const drag = { x0: x, y0: y, x1: x, y1: y };
-            e.preventDefault(); e.stopPropagation();
+            if (!inArea(x, y)) return;
+            e.preventDefault(); e.stopPropagation(); card.boxMode = true;
+            if (e.button === 2) {
+                // pan: the view follows the mouse, at the scales now
+                const sx = card.rx.scales.x, sy = card.rx.scales.y, a = card.rx.chartArea, X0 = [sx.min, sx.max], Y0 = [sy.min, sy.max];
+                const kx = (X0[1] - X0[0]) / (a.right - a.left), ky = (Y0[1] - Y0[0]) / (a.bottom - a.top), p0 = [e.clientX, e.clientY];
+                cv.style.cursor = 'grabbing';
+                const move = (ev) => {
+                    let dx = -(ev.clientX - p0[0]) * kx, dy = (ev.clientY - p0[1]) * ky;
+                    dx = Math.max(-ZV_LIMIT - X0[0], Math.min(ZV_LIMIT - X0[1], dx)); dy = Math.max(-ZV_LIMIT - Y0[0], Math.min(ZV_LIMIT - Y0[1], dy));
+                    const o = card.rx.options; o.scales.x.min = X0[0] + dx; o.scales.x.max = X0[1] + dx; o.scales.y.min = Y0[0] + dy; o.scales.y.max = Y0[1] + dy; card.rxUser = true; card.rx.update('none');
+                };
+                const up = () => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); cv.style.cursor = ''; setTimeout(() => { card.boxMode = false; }, 0); };
+                window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true);
+                return;
+            }
+            const drag = { x0: x, y0: y, x1: x, y1: y };
             const move = (ev) => { [drag.x1, drag.y1] = rel(ev); const b = card.boxEl; b.style.display = 'block'; b.style.left = Math.min(drag.x0, drag.x1) + 'px'; b.style.top = Math.min(drag.y0, drag.y1) + 'px'; b.style.width = Math.abs(drag.x1 - drag.x0) + 'px'; b.style.height = Math.abs(drag.y1 - drag.y0) + 'px'; };
             const up = () => {
                 window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); card.boxEl.style.display = 'none'; cv.style.cursor = '';
@@ -4837,7 +4924,6 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             };
             window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true);
         }, true);
-        cv.addEventListener('pointerup', (e) => { [lastX, lastY] = rel(e); lastUp = Date.now(); });
     }
     function rebuildImpedanceView() {
         const old = document.getElementById(zvState.id); const next = old ? old.nextSibling : null;
@@ -4972,9 +5058,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         }
         const den = ir * ir + ii * ii; if (!(den > P.iMin * P.iMin)) return null;
         // RMD: impedance on the line angle, fault resistance removed with the polarising current
-        const rmdOn = kc.u1 && (loop.length === 3 ? faState.impPP === 'rmd' : /^rmd/.test(faState.impPG));
+        const rmdOn = kc.u1 && (loop.length === 3 ? faState.impPP === 'rmd' : faState.impPG === 'rmd');
         if (rmdOn) {
-            const Ip = zvPolCurrent(P, loop, k, loop.length !== 3 && faState.impPG === 'rmd0'), V = cx(vr, vi), Il = cx(ir, ii);
+            const ta = (parseFloat(loop.length === 3 ? faState.rmdAngPP : faState.rmdAngPG) || 0) * Math.PI / 180;
+            const Ip = cMul(zvPolCurrent(P, loop, k, loop.length !== 3 && faState.rmdRef === 'I0'), cx(Math.cos(ta), Math.sin(ta))), V = cx(vr, vi), Il = cx(ir, ii);
             const m = cMul(V, cConj(Ip)).i / cMul(cMul(kc.u1, Il), cConj(Ip)).i * P.zMult;
             const Z = cScale(kc.u1, m); return isFinite(Z.r) && isFinite(Z.i) ? [Z.r, Z.i] : null;
         }
@@ -5024,7 +5111,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     } };
     const ZV_LIMIT = 100;   // the R-X plots show at most ±100 Ω
     function drawImpedanceView() {
-        const vis = sectionVisibleCards(zvState); if (!vis.length) return;
+        paintZvTools(); const vis = sectionVisibleCards(zvState); if (!vis.length) return;
         const idx = [cursor1 !== null ? getIndexForTime(cursor1) : -1, cursor2 !== null ? getIndexForTime(cursor2) : -1], tms = [cursor1, cursor2];
         const txt = getTextColor(), grid = getGridColor(), CC = ['#ec4899', '#06b6d4'], show = zvState.cur;   // C1 / C2 buttons: which cursors are marked and listed (both by default)
         const [t0, t1] = zvTimeRange();
@@ -5050,9 +5137,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const zones = rioZones.map(z => Object.assign({ k: zk0 }, z)).concat(zbPlotZones(card).map(z => Object.assign({ k: 1 }, z)));
             const zoneCol = {}; let nCol = 0;
             zones.forEach(z => {
-                const col = zoneCol[z.label] || (zoneCol[z.label] = ZV_ZONE_COLORS[nCol++ % ZV_ZONE_COLORS.length]);
+                const col = z.color || zoneCol[z.label] || (zoneCol[z.label] = ZV_ZONE_COLORS[nCol++ % ZV_ZONE_COLORS.length]);
                 const zk = z.k;
-                datasets.push({ label: z.label, zone: true, raw: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: 1.6, borderDash: z.trip === false ? [5, 4] : [], pointRadius: 0, hidden: off.has(z.label) });
+                datasets.push({ label: z.label, zone: true, raw: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: z.dash ? 1.3 : 1.6, borderDash: z.dash || (z.trip === false ? [5, 4] : []), pointRadius: 0, hidden: off.has(z.label) });
             });
             [[0, 'circle'], [1, 'rectRot']].forEach(([c, ps]) => { if (show[c]) loops.forEach((lp, j) => {
                 const z = at[j][c]; if (!z) return;
@@ -5080,7 +5167,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                             }, labels: { boxWidth: 10, font: { size: 10 }, filter: (it, d) => { const ds = d.datasets[it.datasetIndex]; return !ds.marker && !(ds.zone && d.datasets.findIndex(x => x.zone && x.label === ds.label) !== it.datasetIndex); } } },
                             tooltip: { enabled: true, filter: (c) => !!c.dataset.marker, callbacks: { label: (c) => `${c.dataset.label}: R ${zvFmt(c.parsed.x)}, X ${zvFmt(c.parsed.y)} ${ohm}` } },
                             decimation: { enabled: false },
-                            zoom: { limits: { x: { min: -ZV_LIMIT, max: ZV_LIMIT }, y: { min: -ZV_LIMIT, max: ZV_LIMIT } }, zoom: { wheel: { enabled: false }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } }, pan: { enabled: true, mode: 'xy', onPanStart: () => !card.boxMode, onPanComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } } } },
+                            zoom: { limits: { x: { min: -ZV_LIMIT, max: ZV_LIMIT }, y: { min: -ZV_LIMIT, max: ZV_LIMIT } }, zoom: { wheel: { enabled: false }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } }, pan: { enabled: true, mode: 'xy', onPanStart: ({ event }) => !card.boxMode && !(event && event.pointerType === 'mouse'), onPanComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } } } },
                         scales: { x: { type: 'linear', title: { display: true, text: 'R' } }, y: { type: 'linear', title: { display: true, text: 'X' }, afterFit: (s) => { s.width = 64; } } } }
                 });
             } else card.rx.data.datasets = datasets;
@@ -5142,11 +5229,12 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     // phasors are taken where the loop impedance is steadiest (or at C2), the pre-fault phasors one cycle before the
     // inception (or at C1, or from the first cycle of the record).
     const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
-        mutOn: false, mutRatio: '80', ipInv: false, locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
+        mutOn: false, mutRatio: '80', ipInv: false, rmdRef: 'I2', rmdAngPP: '0', rmdAngPG: '0', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
     const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)', nstakagi: 'Negative-sequence Takagi (I2)', llreact: 'Long-line reactance (uses B1, B0)', lltakagi: 'Long-line Takagi (uses B1, B0)' };
     const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)', rmd: 'RMD (reactance, fault angle corrected by I2)' };
-    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected by I2)', rmd0: 'RMD (reactance, fault angle corrected by I0)' };
+    const FA_RMD_REF = { I2: 'I2 (negative sequence)', I0: 'I0 (zero sequence)' };
+    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected)' };
     const FA_AT = { auto: 'Auto (steadiest part of the fault)', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_PRE = { auto: 'Auto (one cycle before inception)', start: 'First cycle of the record', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_TYPES = ['auto', 'AG', 'BG', 'CG', 'AB', 'BC', 'CA', 'ABG', 'BCG', 'CAG', 'ABC'];
@@ -5154,7 +5242,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     function faNormalize() {
         if (!FA_AT[faState.at]) faState.at = 'auto';
         if (!FA_PRE[faState.pre]) faState.pre = 'auto';
+        if (faState.impPG === 'rmd0') { faState.impPG = 'rmd'; faState.rmdRef = 'I0'; }   // 1.23.0 kept I0 as its own list entry
         if (!FA_IMP_PG[faState.impPG]) faState.impPG = faState.impPG === 'krkxm' ? 'krkx' : 'k0';
+        if (!FA_RMD_REF[faState.rmdRef]) faState.rmdRef = 'I2';
         if (!FA_IMP_PP[faState.impPP]) faState.impPP = 'loop';
         faState.ipInv = !!faState.ipInv;
         if (!FA_TYPES.includes(faState.type)) faState.type = 'auto';
@@ -5213,6 +5303,20 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         }
         faTimingCache = { key, src, res };
         return res;
+    }
+    // fault inception of each phase (seconds; null where the phase does not change), with the threshold of faTiming
+    function faPhaseInception(ig) {
+        const n = timeData.length, N = Math.max(4, Math.round(cfgData.sampleRate / cfgData.nominalFreq)), src = ig.g.indices.map(i => signalData[i]), f = timeUnit === 'ms' ? 1000 : 1;
+        const d = src.map(a => { const x = new Float64Array(n); for (let k = N; k < n; k++) x[k] = Math.abs(a[k] - a[k - N]); return x; });
+        let pre = 0, peak = 0; d.forEach(x => { for (let k = N; k < Math.min(n, 2 * N); k++) pre = Math.max(pre, x[k]); for (let k = N; k < n; k++) peak = Math.max(peak, x[k]); });
+        if (!(peak > 0)) return [null, null, null];
+        const thr = Math.max(4 * pre, 0.08 * peak);
+        return d.map(x => {
+            let k0 = -1; for (let k = 2 * N; k < n - 2; k++) if (x[k] > thr && x[k + 1] > thr) { k0 = k; break; }
+            if (k0 < 0) return null;
+            while (k0 > 2 * N && x[k0 - 1] > Math.max(2 * pre, 0.25 * thr)) k0--;
+            return timeData[k0] / f;
+        });
     }
     // fault type from the superimposed (fault minus pre-fault) currents: the phase-phase changes pick the phases,
     // the change of the residual current (and the zero-sequence voltage) decides ground
@@ -5350,7 +5454,8 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const A = cx(-0.5, Math.sqrt(3) / 2), A2 = cx(-0.5, -Math.sqrt(3) / 2);
             const I2a = cScale(cAdd(cAdd(I[0], cMul(A2, I[1])), cMul(A, I[2])), 1 / 3), I2ph = [I2a, cMul(A, I2a), cMul(A2, I2a)];
             const rmdOK = isFinite(Z1.r) && Z1.i > 0, u1 = rmdOK ? cScale(Z1, 1 / cAbs(Z1)) : cx(1, 0);
-            const rmd = (Vl, Il, Ip) => { const m = cMul(Vl, cConj(Ip)).i / cMul(cMul(u1, Il), cConj(Ip)).i; return cScale(u1, m); };
+            // the polarising current can be turned by a further compensation angle (degrees, PP and PG set apart)
+            const rmd = (Vl, Il, Ip, angDeg) => { const t = (parseFloat(angDeg) || 0) * Math.PI / 180; Ip = cMul(Ip, cx(Math.cos(t), Math.sin(t))); const m = cMul(Vl, cConj(Ip)).i / cMul(cMul(u1, Il), cConj(Ip)).i; return cScale(u1, m); };
             const locate = (Vl, Il, dIl, Zl, method, lp) => {
                 if (!r.hasParams) return NaN;
                 if (method === 'react') return Zl.i / Z1.i;
@@ -5369,13 +5474,13 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                     const det = A.r * B.r + A.i * B.i; Zl = cx((Vl.r * B.r + Vl.i * B.i) / det, (A.r * Vl.i - A.i * Vl.r) / det);
                 } else Zl = cDiv(Vl, Il);
                 const Zraw = Zl;
-                if (/^rmd/.test(faState.impPG) && rmdOK) Zl = rmd(Vl, Il, faState.impPG === 'rmd0' ? cScale(IN, 1 / 3) : I2ph[a]);
+                if (faState.impPG === 'rmd' && rmdOK) Zl = rmd(Vl, Il, faState.rmdRef === 'I0' ? cScale(IN, 1 / 3) : I2ph[a], faState.rmdAngPG);
                 const IlPre = cAdd(P.I[a], cAdd(cMul(r.k0, P.IN), useM ? cMul(r.k0M, P.INp) : cx(0, 0)));
                 out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG, [a]), method: faState.locPG });
             });
             if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
                 const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zraw = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
-                const Zl = faState.impPP === 'rmd' && rmdOK ? rmd(Vl, Il, cSub(I2ph[a], I2ph[b])) : Zraw;
+                const Zl = faState.impPP === 'rmd' && rmdOK ? rmd(Vl, Il, cSub(I2ph[a], I2ph[b]), faState.rmdAngPP) : Zraw;
                 out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP, [a, b]), method: faState.locPP });
             });
             const pp = out.filter(l => !/G/.test(l.name));
@@ -5391,7 +5496,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         if (r.auto) {
             const kT = kF >= 0 ? kF : Math.min(kB, Math.round((kA + Math.min(kB, kA + 2 * N)) / 2));
             const F = at(kT); type = faDetectType(F.I, P.I, F.V, P.V);
-            if (!type) return { err: 'No clear change in the currents at the fault time. Move the fault time into the fault or choose the fault type.' };
+            if (!type) return { err: 'The fault type could not be decided from the currents at the fault time. Choose it here, or move the fault time into the fault.', needType: true };
         }
         r.type = type;
         // parallel line effect: on when switched on, a parallel-line IN is chosen and IN / IN parallel is at least the set ratio
@@ -5420,7 +5525,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         if (r.useM && !r.hasMutual) r.warn.push('Mutual compensation is on but R0M and X0M are empty.');
         if (/^ll/.test(faState.locPG + ' ' + faState.locPP) && r.useM) r.warn.push('The long-line methods do not model mutual coupling.');
         if ((/^ll/.test(faState.locPG) || /^ll/.test(faState.locPP)) && !(parseFloat(faState.B1) > 0)) r.warn.push('Long-line method without B1: the line is taken as lumped.');
-        if ((/^rmd/.test(faState.impPG) || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD needs R1 and X1 for the line angle; the plain loop impedance is shown.');
+        if ((faState.impPG === 'rmd' || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD needs R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
         if (!r.main) return { err: 'No loop for this fault type.' };
         // summary of this end for the two-ended location (primary values, over the fault window)
@@ -5431,6 +5536,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             S.zr = (va && va.primary > 0 && va.secondary > 0 ? va.primary / va.secondary : 1) / (ia && ia.primary > 0 && ia.secondary > 0 ? ia.primary / ia.secondary : 1);
             const pr = (c, m) => [+(c.r * m).toPrecision(7), +(c.i * m).toPrecision(7)];
             for (let k = a0; k <= b0; k += stp) { const F = at(k); S.t.push(timeData[k] / f); S.V.push(F.V.map(c => pr(c, vr))); S.I.push(F.I.map(c => pr(c, ir))); }
+            // pre-fault phasors and this end's VT and CT ratios, for the other end's phasor tables
+            if (P && P.V && P.I) S.pre = { V: P.V.map(c => pr(c, vr)), I: P.I.map(c => pr(c, ir)) };
+            S.vt = va && va.primary > 0 && va.secondary > 0 ? va.primary / va.secondary : 1; S.ct = ia && ia.primary > 0 && ia.secondary > 0 ? ia.primary / ia.secondary : 1;
             r.endSum = S;
         }
         // distance over the fault window (the range of the result)
@@ -5445,7 +5553,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
 
     // ---- results (pop-up and Fault Location section)
     function faResultHTML(r, inSection) {
-        if (r.err) return `<div class="fa-warn">${r.err}</div>`;
+        if (r.err) return `<div class="fa-warn">${r.err}</div>` + (r.needType ? `<div class="fa-row fa-type-row"><span>Fault type</span><select class="fa-type-pick">${FA_TYPES.filter(t => t !== 'auto').map(t => `<option value="${t}">${t}</option>`).join('')}</select></div>` : '');
         const fmt = (x, d = 3) => isFinite(x) ? x.toFixed(d) : '--', len = r.len, pct = (d) => 100 * d / len, ohm = r.ohm;
         const inLine = (d) => isFinite(d) && d >= 0 && d <= len, main = r.main, tu = timeUnit, T = (k) => k >= 0 ? (+timeData[k]).toFixed(3) : '--';
         const tm = r.timing, dur = tm ? (timeData[tm.kClr] - timeData[tm.kInc]) * (tu === 's' ? 1000 : 1) : NaN;
@@ -5464,23 +5572,30 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt((l.Zraw || l.Z).r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
         h += `<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>`;
         h += twoEndHTML(r);
-        {
+        if (inSection) {
             const fac = [['k0', faPol(r.k0, 4)], ['k0M', r.hasMutual ? faPol(r.k0M, 4) : '--'], ['kr (RE/RL)', fmt(r.kr, 4)], ['kx (XE/XL)', fmt(r.kx, 4)], ['krM', fmt(r.krM, 4)], ['kxM', fmt(r.kxM, 4)]];
             const I = r.F.I, V = r.F.V, meas = [['IA', I[0]], ['IB', I[1]], ['IC', I[2]], ['IN (3I0)', r.IN], ['IN parallel', r.ipCh ? r.F.INp : null], ['VA', V[0]], ['VB', V[1]], ['VC', V[2]]];
             const kA = (x, u) => cAbs(x) >= 1e3 ? faPol(cScale(x, 1e-3), 3, ' k' + u) : faPol(x, 2, ' ' + u);
-            const ph = (title, list) => `<table class="stats-table fa-table"><thead><tr><th colspan="2">${title}</th></tr></thead><tbody>${list.map(([a, x]) => `<tr><td>${a}</td><td>${x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--'}</td></tr>`).join('')}</tbody></table>`;
-            let extra = '';
+            // with the other end loaded (Tabbed View), the Fault Location section adds its phasors in a second column
+            const oe = inSection ? recOtherEndPhasors(r) : null, val = (a, x) => x ? kA(x, a[0] === 'V' ? 'V' : 'A') : '--';
+            const ph = (title, list, rem) => oe
+                ? `<table class="stats-table fa-table fa-table-2e"><thead><tr><th>${title}</th><th>${recTab === 'L' ? 'Local' : 'Remote'}</th><th title="${escapeHtml(oe.name || '')}">${oe.tab === 'L' ? 'Local' : 'Remote'}</th></tr></thead><tbody>${list.map(([a, x], i) => `<tr><td>${a}</td><td>${val(a, x)}</td><td>${rem ? val(a, rem[i]) : '--'}</td></tr>`).join('')}</tbody></table>`
+                : `<table class="stats-table fa-table"><thead><tr><th colspan="2">${title}</th></tr></thead><tbody>${list.map(([a, x]) => `<tr><td>${a}</td><td>${val(a, x)}</td></tr>`).join('')}</tbody></table>`;
+            const remList = (S) => S ? [S.I[0], S.I[1], S.I[2], S.IN, null, S.V[0], S.V[1], S.V[2]] : null;
+            let extra = '', lpTab = '';
             if (inSection) {
                 // Fault Location section: also the pre-fault phasors and the line parameters
                 const Ip = r.P.I, Vp = r.P.V, pre = [['IA', Ip[0]], ['IB', Ip[1]], ['IC', Ip[2]], ['IN (3I0)', r.P.IN], ['IN parallel', r.ipCh ? r.P.INp : null], ['VA', Vp[0]], ['VB', Vp[1]], ['VC', Vp[2]]];
-                const v = (k) => faState[k] === '' || faState[k] === undefined ? '--' : escapeHtml(String(faState[k])), uk = faState.units === 'S' ? 'Ω sec/km' : 'Ω pri/km';
+                const v = (k) => faState[k] === '' || faState[k] === undefined ? '--' : faNum(faState[k]), uk = faState.units === 'S' ? 'Ω sec/km' : 'Ω pri/km';
                 const lp = [['Length', `${v('len')} km`], ['R1, X1', `${v('R1')}, ${v('X1')} ${uk}`], ['R0, X0', `${v('R0')}, ${v('X0')} ${uk}`], ['R0M, X0M', `${v('R0M')}, ${v('X0M')} ${uk}`], ['B1, B0', `${v('B1')}, ${v('B0')} µS/km`],
                     ['Line Z1', r.hasParams ? `${faPol(cScale(r.Z1, len), 3)} ${ohm}` : '--'], ['Line Z0', r.hasParams ? `${faPol(cScale(r.Z0, len), 3)} ${ohm}` : '--'], ['Line Z0M', r.hasParams && r.hasMutual ? `${faPol(cScale(r.Z0M, len), 3)} ${ohm}` : '--'], ['VT/CT ratio', fmt(r.zr, 4)]];
-                extra = ph('Pre-fault phasors (rms)', pre) + `<table class="stats-table fa-table"><thead><tr><th colspan="2">Line parameter summary</th></tr></thead><tbody>${lp.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
+                extra = ph('Pre-fault phasors (rms)', pre, remList(oe && oe.P));
+                lpTab = `<table class="stats-table fa-table"><thead><tr><th colspan="2">Line parameter summary</th></tr></thead><tbody>${lp.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
             }
+            // order: line parameter summary, residual compensation, pre-fault phasors, fault phasors
             h += `<div class="fa-cols${inSection ? ' fa-cols4' : ''}">
-  <table class="stats-table fa-table"><thead><tr><th colspan="2">Residual compensation</th></tr></thead><tbody>${fac.map(([a, b]) => `<tr><td>${a}</td><td>${r.hasParams ? b : '--'}</td></tr>`).join('')}</tbody></table>
-  ${ph(inSection ? 'Fault phasors (rms)' : 'Phasors at the fault (rms)', meas)}${extra}
+  ${lpTab}<table class="stats-table fa-table"><thead><tr><th colspan="2">Residual compensation</th></tr></thead><tbody>${fac.map(([a, b]) => `<tr><td>${a}</td><td>${r.hasParams ? b : '--'}</td></tr>`).join('')}</tbody></table>
+  ${extra}${ph(inSection ? 'Fault phasors (rms)' : 'Phasors at the fault (rms)', meas, remList(oe && oe.F))}
 </div>`;
         }
         if (r.hasParams) h += `<div class="fa-hint">Line Z1 = ${faPol(cScale(r.Z1, len), 3)} ${ohm}, Z0 = ${faPol(cScale(r.Z0, len), 3)} ${ohm} for ${len} km. Distance range: 10th to 90th percentile of the distance over the fault window (from one window after inception to clearing). Rf est. = R loop − distance × R1. Line charging (B1, B0) is used by the long-line methods only.</div>`;
@@ -5523,8 +5638,11 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
       ${row('Location, phase-ground', 'locPG', opt(FA_LOC))}
       ${row('Impedance, phase-phase', 'impPP', opt(FA_IMP_PP))}
       ${row('Impedance, phase-ground', 'impPG', opt(FA_IMP_PG))}
+      ${row('RMD ref., phase-ground', 'rmdRef', opt(FA_RMD_REF))}
+      <div class="fa-row"><span>RMD angle, phase-phase</span><span class="fa-num"><input type="number" step="any" id="fa-rmdAngPP"><em>° extra compensation</em></span></div>
+      <div class="fa-row"><span>RMD angle, phase-ground</span><span class="fa-num"><input type="number" step="any" id="fa-rmdAngPG"><em>° extra compensation</em></span></div>
     </section>
-    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label></span></h4>
+    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-import" title="Import line parameters from a JSON file">${ICON_UPLOAD}</button><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-export" title="Export the line parameters as a JSON file">${ICON_DOWNLOAD}</button></span></h4>
       <div class="fa-params">
         ${par('len', 'Length', 'km')}
         <div class="fa-prow"><b>Positive</b>${par('R1', 'R1', 'Ω/km')}${par('X1', 'X1', 'Ω/km')}${par('B1', 'B1', 'µS/km', 'optional')}</div>
@@ -5546,6 +5664,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 if ((faState.v && faState.v !== zvState.v) || (faState.i && faState.i !== zvState.i)) rebuildImpedanceView(); else drawImpedanceView();
             };
             m.querySelectorAll('select, input').forEach(el => { el.addEventListener('change', live); if (el.type === 'number') el.addEventListener('input', live); });
+            m.addEventListener('change', (e) => { if (e.target.type === 'number') fixLeadingZero(e.target); paintFaDeps(); });
+            m.querySelector('#fa-lp-export').addEventListener('click', exportLineParams);
+            m.querySelector('#fa-lp-import').addEventListener('click', importLineParams);
         }
         // fill the signal lists for the record that is open now
         const c = faChannels(), fill = (id, list, val, none) => {
@@ -5554,18 +5675,59 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         };
         fill('#fa-v', c.V.map(x => x.g.name), faState.v || zvState.v); fill('#fa-i', c.A.map(x => x.g.name), faState.i || zvState.i);
         fill('#fa-ip', c.N.map(x => cleanChName(x.i)), faState.ip, 'None');
-        ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
+        ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG', 'rmdRef', 'rmdAngPP', 'rmdAngPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
         FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
         m.querySelector('#fa-mutOn').checked = faState.mutOn; m.querySelector('#fa-ipInv').checked = faState.ipInv; m.querySelector('#fa-mutRatio').value = faState.mutRatio;
         m.querySelectorAll('input[name="fa-units"]').forEach(r => { r.checked = r.value === faState.units; });
-        readFaultForm();
+        readFaultForm(); paintFaDeps();
         m.style.display = 'flex';
         refreshFaultResults();
     }
+    // ".5" is shown as "0.5" (also "-.5" as "-0.5")
+    function fixLeadingZero(el) { const v = String(el.value || '').trim(); if (/^-?\./.test(v)) el.value = v.replace(/^(-?)\./, '$10.'); }
+    // everywhere in the app (Fault Analysis, zone builder, sync offset, ...)
+    document.addEventListener('change', (e) => { const el = e.target; if (el && el.tagName === 'INPUT' && el.type === 'number') fixLeadingZero(el); }, true);
+    const faNum = (v) => { const x = parseFloat(v); return isFinite(x) ? String(x) : '--'; };
+    // switches and fields that depend on another setting are greyed out while that setting is off
+    function paintFaDeps() {
+        const m = document.getElementById('faultModal'); if (!m) return; const g = (k) => m.querySelector('#fa-' + k);
+        const hasIp = !!g('ip').value, mutOn = g('mutOn').checked;
+        const set = (k, on) => { const el = g(k); if (!el) return; el.disabled = !on; const row = el.closest('.fa-row'); if (row) row.classList.toggle('fa-off', !on); };
+        set('mutOn', hasIp); set('ipInv', hasIp && mutOn); set('mutRatio', hasIp && mutOn);
+        set('rmdRef', g('impPG').value === 'rmd'); set('rmdAngPG', g('impPG').value === 'rmd'); set('rmdAngPP', g('impPP').value === 'rmd');
+    }
+    // line parameters to and from a JSON file
+    const FA_LP_KEYS = ['units'].concat(FA_PARAMS);
+    function exportLineParams() {
+        readFaultForm(); const o = { type: 'ComtradeAnalyzer line parameters', version: 1 }; FA_LP_KEYS.forEach(k => { o[k] = k === 'units' ? faState.units : (faState[k] === '' ? null : parseFloat(faState[k])); });
+        const blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' }), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = (filesLoaded.baseName || 'line') + '_line.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function importLineParams() {
+        const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.json,application/json';
+        fi.addEventListener('change', () => {
+            const f = fi.files && fi.files[0]; if (!f) return; const rd = new FileReader();
+            rd.onload = () => {
+                let o; try { o = JSON.parse(String(rd.result)); } catch (e) { alert('This is not a JSON file.'); return; }
+                if (!o || typeof o !== 'object' || !FA_PARAMS.some(k => k in o)) { alert('No line parameters were found in this file.'); return; }
+                if (o.units === 'P' || o.units === 'S') faState.units = o.units;
+                FA_PARAMS.forEach(k => { if (k in o) faState[k] = o[k] === null || o[k] === undefined || !isFinite(parseFloat(o[k])) ? '' : String(parseFloat(o[k])); });
+                saveViewState(); openFaultAnalysis(); drawImpedanceView();
+            };
+            rd.readAsText(f);
+        });
+        fi.click();
+    }
+    // the fault type picked where the automatic detection could not decide
+    document.addEventListener('change', (e) => {
+        const s = e.target.closest && e.target.closest('.fa-type-pick'); if (!s) return;
+        faState.type = s.value; const m = document.getElementById('faultModal'); if (m && m.querySelector('#fa-type')) m.querySelector('#fa-type').value = s.value;
+        saveViewState(); refreshFaultResults();
+    });
     function readFaultForm() {
         const m = document.getElementById('faultModal'); if (!m) return; const g = (k) => m.querySelector('#fa-' + k);
         faState.v = g('v').value || null; faState.i = g('i').value || null; faState.ip = g('ip').value || '';
-        ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG'].forEach(k => { faState[k] = g(k).value; });
+        ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG', 'rmdRef', 'rmdAngPP', 'rmdAngPG'].forEach(k => { faState[k] = g(k).value; });
         FA_PARAMS.forEach(k => { faState[k] = g(k).value; });
         faState.mutOn = g('mutOn').checked; faState.mutRatio = g('mutRatio').value; faState.ipInv = g('ipInv').checked;
         const r = m.querySelector('input[name="fa-units"]:checked'); faState.units = r ? r.value : 'P';

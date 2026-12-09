@@ -2,6 +2,38 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.32.0] - 2026-12-09
+
+### Added
+- Print: Phasor View, Harmonic View, Impedance Analysis and Fault Location can each be left out of the printed report (sheet 38). A section is listed only when the record has it.
+
+### Changed
+- When a canvas is hidden (crossed-eye icon or fold), its other header buttons are hidden too; they come back with it (sheet 27/28, 30.19).
+- Visibility chips on Phasor and Harmonic View light up for the signals shown, "All" only while every one is shown, and the chips and the Time Line list follow the chart order (sheet 27/28).
+- Digital events are no longer in the Visibility list (sheet 37); the digital chart is hidden with its own fold icon.
+
+## [1.31.0] - 2026-12-09
+
+### Changed
+- R-X plots, mouse: left-drag zooms to a box, right-drag pans, double-click fits (as the Fit button). The double-click-then-drag box is gone. The wheel still scrolls the page, axis drag still zooms one axis, touch still pans and pinches (sheet 30.15).
+- Zone builder: zone names are shown without "(set)", "(below R)" removed, the "Show on R-X" switch removed (zones are always shown), Load angle greyed out while Load R is empty, units no longer overlap their fields (sheet 29.17, 30.17).
+- The load characteristic (load R at ±load angle, both sides) is drawn as a dotted line whenever Load R is set, also where it does not cut a zone (sheet 30.17d/e).
+- Impedance Analysis header: one trash icon removes the imported RIO zones and hides the zone builder zones (opening Zones shows them again); a new export icon saves the zones shown as a RIO file (zone builder zones, or the imported file as read) (sheet 30.17g/h, 30.18).
+
+## [1.30.0] - 2026-12-09
+
+### Added
+- Fault Analysis: RMD impedance for phase-ground with a choice of reference (I2 or I0), and an extra angle for phase-phase and phase-ground RMD; Impedance Analysis uses the same settings, so both give the same loop impedance (sheet 29.9).
+- Line parameters export and import as a JSON file (icons in the Line parameters header) (sheet 29.18).
+- When the fault type cannot be decided automatically, the result shows a fault type list to choose it (sheet 29.19).
+- Fault Location tables, in the order Line parameter summary, Residual compensation, Pre-fault phasors, Fault phasors. With both tabs open, the phasor tables show the other end beside this end, at the same instant through the sync offset (sheet 32).
+- Sync: automatic mode now aligns the fault inception of the same phase at both ends (the phase that changes first at the local end), falling back to the CFG timestamps; "Timestamps" and "Manual" are separate choices (sheet 36).
+
+### Changed
+- Settings that depend on another one are greyed out while it is off (mutual compensation without a parallel IN, RMD fields while RMD is not chosen) (sheet 29.17).
+- Numbers typed as ".5" are shown as "0.5" in every number field (sheet 29.16).
+- The Fault Analysis pop-up no longer repeats the residual and phasor tables; they are in the Fault Location section.
+
 ## [1.29.0] - 2026-12-09
 
 ### Added
