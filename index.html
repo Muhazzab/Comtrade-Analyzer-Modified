@@ -278,6 +278,33 @@
         .hv-bars .hv-resizer { bottom: -6px; } .pv-card:hover .hv-resizer { background-color: rgba(14, 165, 233, 0.1); }
         .pv-chip.hv-tbtn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         .modal-content.fa-modal { max-width: 980px; width: 95%; }
+        /* Help: the user guide pop-up (table of contents on the left) and the small ? beside each panel title */
+        #helpModal { z-index: 1100; }
+        .modal-content.help-modal { max-width: 1100px; width: 95%; height: 88vh; max-height: 88vh; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+        .help-modal > .modal-header { padding: 12px 16px 10px; margin: 0; }
+        .help-wrap { display: flex; flex: 1 1 auto; min-height: 0; }
+        .help-toc { width: 230px; flex: none; overflow-y: auto; border-right: 1px solid var(--border-color); padding: 6px 0; font-size: 0.88em; }
+        .help-toc a { display: block; padding: 5px 14px; color: var(--text-main); text-decoration: none; cursor: pointer; border-left: 3px solid transparent; }
+        .help-toc a.sub { padding-left: 28px; color: var(--text-muted); }
+        .help-toc a:hover { background: var(--input-bg); }
+        .help-toc a.active { border-left-color: var(--primary-color); color: var(--primary-color); background: rgba(14,165,233,0.1); }
+        .help-body { flex: 1 1 auto; overflow-y: auto; padding: 4px 24px 40vh; line-height: 1.55; font-size: 0.92em; color: var(--text-main); }
+        .help-body h2 { color: var(--primary-color); margin: 22px 0 8px; font-size: 1.3em; border-bottom: 1px solid var(--border-color); padding-bottom: 4px; }
+        .help-body h3 { margin: 18px 0 6px; font-size: 1.08em; }
+        .help-body dt { font-weight: 600; margin-top: 8px; }
+        .help-body dd { margin: 2px 0 0 18px; }
+        .help-body ul { padding-left: 20px; }
+        .help-body li { margin: 3px 0; }
+        .help-body a[data-go] { color: var(--primary-color); cursor: pointer; text-decoration: underline; }
+        .help-body code { background: var(--input-bg); padding: 0 4px; border-radius: 3px; }
+        .help-f { display: block; font-family: Consolas, 'Courier New', monospace; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 4px; padding: 8px 12px; margin: 8px 0; white-space: pre-wrap; font-size: 0.95em; }
+        .help-body section.help-flash { animation: helpFlash 1.2s ease-out; }
+        @keyframes helpFlash { from { background: rgba(14,165,233,0.18); } to { background: transparent; } }
+        .help-q, .help-q-demo { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border-color); color: var(--text-muted); background: transparent; font-size: 12px; font-weight: 700; line-height: 1; padding: 0; margin-left: 8px; vertical-align: middle; cursor: pointer; flex: none; box-shadow: none; font-family: inherit; }
+        .help-q:hover { color: var(--primary-color); border-color: var(--primary-color); }
+        #helpBtn { font-weight: 700; font-size: 16px; }
+        @media screen and (max-width: 768px) { .help-wrap { flex-direction: column; } .help-toc { width: auto; max-height: 26vh; border-right: 0; border-bottom: 1px solid var(--border-color); } .help-body { padding: 4px 14px 40vh; } .modal-content.help-modal { height: 90vh; max-height: 90vh; } }
+        @media print { .help-q, #helpBtn, #helpModal { display: none !important; } }
         .fa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .fa-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: var(--table-bg); }
         .fa-box.fa-wide { grid-column: 1 / -1; }
@@ -696,6 +723,7 @@
             <div class="t2-display" id="headerTime2">T2: <input type="text" inputmode="decimal" class="cursor-time-input" id="t2Input" value="--" title="Type a time for cursor C2 and press Enter" autocomplete="off" spellcheck="false"> <span class="cursor-time-unit">--</span></div>
             <div class="delta-display" id="headerDeltaTime">&Delta;T: --</div>
         </div>
+        <button id="helpBtn" class="theme-btn" type="button" title="Help and user guide">?</button>
         <button id="themeToggleBtn" class="theme-btn" title="Toggle Light/Dark Theme">
             <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
             <svg id="themeIconMoon" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
@@ -984,6 +1012,327 @@
     <div class="modal-content">
         <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Visibility Controls</h3><button class="close-btn" onclick="document.getElementById('visModal').style.display='none'">&times;</button></div>
         <div class="modal-body" id="visModalBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Help (user guide). Opened by the ? in the header (whole guide) or by the ? beside a panel title (that panel's part). -->
+<div class="modal" id="helpModal">
+    <div class="modal-content help-modal">
+        <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Help &amp; User Guide</h3><button class="close-btn" onclick="document.getElementById('helpModal').style.display='none'">&times;</button></div>
+        <div class="help-wrap">
+            <nav class="help-toc" id="helpToc"></nav>
+            <div class="help-body" id="helpBody">
+
+<section id="help-start" data-toc="Getting started">
+<h2>Getting started</h2>
+<p>The analyzer reads IEEE / IEC COMTRADE fault records (C37.111 1991, 1999 and 2013) entirely in your browser; nothing is uploaded.</p>
+<ul>
+<li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
+<li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
+<li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
+<li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
+<li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
+</ul>
+<p>A typical fault study: open the record &rarr; check that the three-phase groups are right (<i>Group Signals</i>) &rarr; place C1 before the fault and C2 in the fault &rarr; read the value tables and the Phasor View &rarr; open <i>Fault Analysis</i>, enter the line parameters &rarr; read the fault type, the distance and the R-X locus against the zones.</p>
+</section>
+
+<section id="help-header" data-toc="Header settings">
+<h2>Header settings</h2>
+<p>These settings change how every value in the app is calculated.</p>
+<dl>
+<dt>Scale P / S</dt><dd>Show <b>P</b>rimary or <b>S</b>econdary values. Conversion uses the primary and secondary ratios in the CFG of each channel. Impedances follow: &Omega; pri = &Omega; sec &times; (VT ratio / CT ratio).</dd>
+<dt>Methodology</dt><dd><b>Relay (Causal)</b>: each RMS or phasor value is calculated from the window that <i>ends</i> at the sample, as a relay does in real time (the value lags the waveform by one window). <b>Centered</b>: the window is centred on the sample (half before, half after), so steps line up with the waveform; useful for post-fault timing studies.</dd>
+<dt>AFC Source</dt><dd>Adaptive frequency compensation. <b>Fixed (Nominal)</b> uses the CFG nominal frequency. Choosing a signal (normally a voltage) tracks the real frequency from its positive-going zero crossings (one-cycle moving average, limited to 10 &ndash; 120 Hz); the RMS / DFT window length and the phasor reference then follow that frequency, so phasors don't rotate during off-nominal frequency. The tracked frequency is also shown as the <i>AFC Frequency</i> trace.</dd>
+<dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
+<dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
+<dt>Ref Angle</dt><dd><b>Abs (0&deg;)</b> shows angles against a fixed rotating reference. Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible.</dd>
+</dl>
+<h3>Calculations</h3>
+<span class="help-f">RMS = &radic;( &Sigma; x[k]&sup2; / N )     over N = samples per cycle &times; RMS Win
+Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   over N = samples per cycle &times; FFT Win
+&theta;[k] = 2&pi; &int; f dt   (f = nominal, or the AFC tracked frequency)</span>
+<p>The phasor magnitude is an RMS value of the fundamental. Instantaneous values are the raw scaled samples (a&middot;x + b from the CFG).</p>
+</section>
+
+<section id="help-tools" data-toc="Toolbar buttons">
+<h2>Toolbar buttons</h2>
+<dl>
+<dt>Home</dt><dd>Closes the record (after asking) and returns to the start page.</dd>
+<dt>Group Signals</dt><dd>Builds a three-phase group from three signals (red, yellow, blue). Groups are drawn on one chart and are the input for sequence components, power, the Phasor / Harmonic / Impedance views and Fault Analysis. Groups are found automatically from channel names when the record opens.</dd>
+<dt>Create Transformed Trace</dt><dd>Turns an analog trace into a complex (phasor) trace, or a complex trace back into an analog one, so it can be used in phasor math.</dd>
+<dt>Create Scaled Trace</dt><dd>Multiplies a signal, or each signal of a group, by a factor (for example to correct a CT polarity with &minus;1).</dd>
+<dt>Create Math Trace</dt><dd>Complex phasor math between two signals, see <a data-go="math">Math traces</a>.</dd>
+<dt>Sequence Components</dt><dd>Adds the zero, positive and negative sequence traces of a three-phase group, see <a data-go="seq">Sequence components</a>.</dd>
+<dt>Fault Analysis</dt><dd>Fault type, fault timing, impedance and distance to fault, see <a data-go="fault">Fault Analysis</a>.</dd>
+<dt>Views &amp; Visibility</dt><dd>Shows or hides each chart, group and section.</dd>
+<dt>Adjust Trigger Time</dt><dd>Replaces the trigger date and time (DD/MM/YYYY,HH:mm:ss.ffffff), for example to correct a relay clock. The time axis stays relative to the trigger; absolute times (SOE, export) use the new value.</dd>
+<dt>Print to PDF</dt><dd>Prints the chosen parts (analog traces, digital chart, Signal Timing, SOE, Phasor, Harmonic, Impedance, Fault Location) in the order they have on the page, with a summary page of the record and settings.</dd>
+<dt>Export COMTRADE</dt><dd>Writes a new record (1991, 1999 or 2013 CFG+DAT, or 2013 CFF; ASCII or BINARY) with the chosen analog and digital channels, including math traces, in primary or secondary values.</dd>
+<dt>Save / Load Configuration</dt><dd>Saves the groups, math traces, colours and view settings to a JSON file, to apply again to this or a similar record (Load, or drop the JSON on the page).</dd>
+<dt>Box Zoom / Reset Zoom</dt><dd>Box Zoom: drag a rectangle on any chart to zoom the time axis (Esc cancels). Reset Zoom shows the whole record.</dd>
+<dt>L / R and &#8644;</dt><dd>Tabbed view for a local and a remote record, see <a data-go="tabs">Two-ended analysis</a>.</dd>
+<dt>T1, T2, &Delta;T</dt><dd>Cursor times. Type a time into T1 or T2 and press Enter to move the cursor there; &Delta;T = T2 &minus; T1.</dd>
+<dt>Sun / moon</dt><dd>Light or dark theme.</dd>
+</dl>
+</section>
+
+<section id="help-group" data-toc="Group signals" class="help-sub">
+<h3>Group signals</h3>
+<p>Choose a name and the three phase signals in the order A, B, C. Many calculations assume this order: sequence components use a = 1&ang;120&deg;, and the fault loops are AB, BC, CA and AG, BG, CG. A wrong order or polarity gives wrong sequence values and a wrong fault type. Fix a reversed CT with a scaled trace (&times; &minus;1) and group the scaled traces.</p>
+</section>
+
+<section id="help-transform" data-toc="Transformed trace" class="help-sub">
+<h3>Transformed trace</h3>
+<p><b>Analog &rarr; Complex</b> stores the fundamental phasor (DFT with the current FFT window and methodology) of the signal at every sample. <b>Complex &rarr; Analog</b> makes a sampled waveform from a complex trace again. The new name gets (C) or (A).</p>
+</section>
+
+<section id="help-scale" data-toc="Scaled trace" class="help-sub">
+<h3>Scaled trace</h3>
+<p>New trace = source &times; multiplier. For a group, each of its three signals is scaled and a new group is made with the given prefix.</p>
+</section>
+
+<section id="help-math" data-toc="Math traces" class="help-sub">
+<h3>Math traces (Complex Phasor Math)</h3>
+<p>Result = (A &times; m<sub>A</sub>&ang;&phi;<sub>A</sub>) &lt;op&gt; (B &times; m<sub>B</sub>&ang;&phi;<sub>B</sub>). Each input can be scaled by a magnitude and turned by an angle first.</p>
+<ul>
+<li><b>+ and &minus;</b> with 0&deg; or 180&deg; angles work sample by sample on the waveforms (result type A); with other angles, or with result type C, they work on phasors.</li>
+<li><b>&times; and /</b> always work on phasors (complex multiplication and division); they ask for the unit of the result.</li>
+<li><b>Power:</b> S = V &middot; I* (P = Re S, Q = Im S).</li>
+<li><b>3&Phi; Pwr:</b> from a voltage group and a current group. Type A: p(t) = v<sub>a</sub>i<sub>a</sub> + v<sub>b</sub>i<sub>b</sub> + v<sub>c</sub>i<sub>c</sub>. Type C: S = &Sigma; V<sub>x</sub>I<sub>x</sub>* (P + jQ), always in primary values.</li>
+</ul>
+<p>Result type <b>A</b> is a waveform; type <b>C</b> is a phasor trace whose waveform is drawn from the phasor. Math traces can be wiped (deleted) from their chart; traces that depend on them are named first.</p>
+</section>
+
+<section id="help-seq" data-toc="Sequence components" class="help-sub">
+<h3>Sequence components</h3>
+<span class="help-f">a = 1&ang;120&deg;
+X0 = (Xa + Xb + Xc) / 3
+X1 = (Xa + a&middot;Xb + a&sup2;&middot;Xc) / 3
+X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
+<p>Calculated from the phasors of the chosen group (current FFT window, methodology and AFC). 3I0 = Ia + Ib + Ic is the residual current IN.</p>
+</section>
+
+<section id="help-vis" data-toc="Views &amp; visibility" class="help-sub">
+<h3>Views &amp; visibility</h3>
+<p>Tick or untick groups and signals (All / None buttons per list) to show or hide their charts. Hidden signals stay in the record and in the calculations; they are only not drawn. The eye icon on a chart hides it too.</p>
+</section>
+
+<section id="help-print" data-toc="Print to PDF" class="help-sub">
+<h3>Print to PDF</h3>
+<p>Choose the parts to print; the list follows the order of the page. Use the browser's <i>Save as PDF</i> printer. The digital chart is split over as many pages as it needs (about 31 signals a page). Folded (hidden) sections are not printed.</p>
+</section>
+
+<section id="help-export" data-toc="Export COMTRADE" class="help-sub">
+<h3>Export COMTRADE</h3>
+<p>Pick the version, the data format and the analog and digital channels (All / None). The file name is the record name. 2013 adds the time code and time-quality lines; CFF puts the CFG and DAT parts in one file.</p>
+</section>
+
+<section id="help-trigger" data-toc="Adjust trigger time" class="help-sub">
+<h3>Adjust trigger time</h3>
+<p>Shows the trigger time from the CFG and lets you type a new one in DD/MM/YYYY,HH:mm:ss.ffffff. Useful when the relay clock was wrong, or to line two records up by hand.</p>
+</section>
+
+<section id="help-charts" data-toc="Charts, cursors &amp; tables">
+<h2>Charts, cursors and value tables</h2>
+<h3>Charts</h3>
+<ul>
+<li>One chart per signal or group; all time axes are linked (zoom and pan move them together). The black dashed line is the trigger (t = 0); hover on it to see the absolute trigger time.</li>
+<li><b>Mouse (desktop):</b> left click sets C1, right click sets C2, drag a cursor line to move it, left-drag draws a zoom box, right-drag pans. On the time axis drag right to zoom in and left to zoom out (all charts follow); on a value axis drag up or down (this chart only); double-click an axis to reset it. The mouse wheel scrolls the page. Hover a moment to read every value at that time (the nearest trace is highlighted).</li>
+<li><b>Touch:</b> tap moves the cursor chosen with the C1 / C2 switch, pinch zooms, horizontal swipe pans; vertical swipes scroll the page.</li>
+<li><b>Chart header:</b> colour picker, title, show / hide values table, hide signal, wipe (delete) a math trace. The grip (&#8942;&#8942;) drags the chart to a new place; the order is kept. Drag the bottom edge of a chart to make it taller.</li>
+</ul>
+<h3>Value tables</h3>
+<p>Beside each chart: one row per signal with values at C1, at C2 and C1 &minus; C2.</p>
+<dl>
+<dt>Inst</dt><dd>Instantaneous sample value at the cursor.</dd>
+<dt>RMS</dt><dd>True RMS over the RMS window (includes harmonics and DC).</dd>
+<dt>Fund Mag @ Phase Ang</dt><dd>Fundamental phasor (DFT, RMS value) and its angle against the Ref Angle.</dd>
+<dt>C1 &minus; C2</dt><dd>Instantaneous and RMS values are subtracted as numbers; phasors are subtracted as vectors (so it is the superimposed, fault minus pre-fault, phasor when C1 is pre-fault and C2 in the fault).</dd>
+</dl>
+</section>
+
+<section id="help-timeline" data-toc="Time Line">
+<h2>Time Line</h2>
+<p>One small chart pinned under the header while you scroll through the analysis sections, so you can move the cursors while looking at phasors, harmonics or impedances. Choose the signal in the drop-down (only charts that are shown are listed). The eye icon folds the chart away and unpins it. It is not printed.</p>
+</section>
+
+<section id="help-phasor" data-toc="Phasor View">
+<h2>Phasor View</h2>
+<p>A phasor diagram for each three-phase group: two circles, one at C1 and one at C2, with the time of each cursor. Arrows are the fundamental phasors at that cursor, drawn against the Ref Angle. Use <b>Show</b> to choose the diagrams, the eye on a card to hide it, and the handle under a card to resize it. Move the cursors (or use the Time Line) to watch the phasors change through the fault.</p>
+<p>Reading a fault: the faulted phase current grows and swings towards lagging the voltage by about the line angle; the faulted phase voltage collapses. For a phase-ground fault, 3I0 and I2 appear; for a phase-phase fault only I2.</p>
+</section>
+
+<section id="help-harmonic" data-toc="Harmonic View">
+<h2>Harmonic View</h2>
+<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic. The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
+<span class="help-f">H<sub>h</sub> = (&radic;2 / N) | &Sigma; x[k]&middot;e<sup>&minus;j h &theta;[k]</sup> |      h = 1 &hellip; 31 (or up to half the sample rate)
+DC = &Sigma; x[k] / N
+THD = &radic;( &Sigma;<sub>h&ge;2</sub> H<sub>h</sub>&sup2; ) / H<sub>1</sub> &times; 100 %</span>
+<p>Uses: inrush (high 2nd harmonic, &gt; 15&ndash;20 % I2/I1), over-excitation (5th), CT saturation (DC and even harmonics), arcing faults.</p>
+</section>
+
+<section id="help-impedance" data-toc="Impedance Analysis">
+<h2>Impedance Analysis</h2>
+<p>Two R-X diagrams: <b>Phase-Phase</b> (AB, BC, CA) and <b>Phase-Ground</b> (AG, BG, CG). Each loop is drawn as its impedance locus over the time range of the charts (zoom the charts to choose the range), with points at C1 and C2. The table gives Z, angle, R and X at both cursors. Values are in primary or secondary ohms as the Scale setting.</p>
+<span class="help-f">Phase-phase:   Z<sub>AB</sub> = (Va &minus; Vb) / (Ia &minus; Ib)
+Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])       IN = Ia + Ib + Ic</span>
+<p>The voltage and current groups, k0, mutual compensation and the impedance method (k0, kr/kx, RMD, SARC) come from the <a data-go="fault">Fault Analysis</a> settings, see <a data-go="formulas">Calculations</a>. Before line parameters are entered, the phase-ground loop is uncompensated.</p>
+<h3>Using the R-X plot</h3>
+<ul>
+<li>Left-drag: zoom to a box. Right-drag: pan. Drag on the R or X axis: zoom. Double-click or <b>Fit</b>: fit to the loci and zones. Pinch on a touch screen. R and X always have the same scale, so angles are true.</li>
+<li>Click a loop name in the legend to hide or show it. Drag the bottom edge to resize. <b>Table</b> shows or hides the table.</li>
+<li><b>Import RIO</b> (or drop a <code>.rio</code> on the page): draws the zones of a relay test file (Omicron RIO: LINE, LINEP, ARC, ARCP, CIRCLE, MHO, LENS; FAULTLOOP LN / LL / ALL). Secondary zones are converted with the VT/CT ratios of the RIO. Export puts the imported file back out; the bin removes the zones.</li>
+<li><b>Zones</b> opens the zone builder.</li>
+</ul>
+</section>
+
+<section id="help-zones" data-toc="Zone builder" class="help-sub">
+<h3>Zone builder</h3>
+<p>Makes quadrilateral distance zones from the line parameters and draws them on both R-X plots; they can be exported as a RIO file for a test set.</p>
+<ul>
+<li>Per zone: on/off, name, direction (Forward / Reverse), reach in % of the line impedance, R reach PP and PG (&Omega;; empty = the zone reach impedance), angle (empty = line angle) and top-line tilt.</li>
+<li>Shape: top line through the reach point (tilted by the tilt angle), right side at the characteristic angle through R reach, left side at half the R reach, 4th-quadrant line (default 15&deg; below the R axis) and 2nd-quadrant line (default 115&deg;). Reverse zones are the forward shape turned by 180&deg;.</li>
+<li><b>Load encroachment:</b> with Load R and Load angle set, the area beyond &plusmn;Load R within &plusmn;Load angle is cut out (dotted load lines). Load angle is used only when Load R is set.</li>
+</ul>
+</section>
+
+<section id="help-fault" data-toc="Fault Analysis">
+<h2>Fault Analysis</h2>
+<p>The Fault Analysis pop-up holds the settings; results update live in the pop-up and in the <a data-go="location">Fault Location</a> section. It needs a three-phase voltage group and a three-phase current group.</p>
+</section>
+
+<section id="help-fa-signals" data-toc="Line signals &amp; parameters" class="help-sub">
+<h3>Line signals and line parameters</h3>
+<ul>
+<li><b>Line voltage / Line current:</b> the three-phase groups of the protected line.</li>
+<li><b>Line parameters</b> per km, primary or secondary ohms: length, R1, X1, B1, R0, X0, B0 and the zero-sequence mutual impedance R0M, X0M to a parallel line. B1 and B0 (&micro;S/km) are used only by the long-line methods. Export / import the parameters as JSON with the icons.</li>
+<li>Derived factors (shown in the Fault Location section):</li>
+</ul>
+<span class="help-f">k0  = (Z0 &minus; Z1) / (3&middot;Z1)          k0M = Z0M / (3&middot;Z1)
+kr  = RE/RL = (R0 &minus; R1) / (3&middot;R1)    kx = XE/XL = (X0 &minus; X1) / (3&middot;X1)</span>
+</section>
+
+<section id="help-fa-timing" data-toc="Fault timing &amp; type" class="help-sub">
+<h3>Fault timing and fault type</h3>
+<ul>
+<li><b>Inception:</b> the first sample where the one-cycle change of any phase current, |i[k] &minus; i[k&minus;N]|, rises clearly above its pre-fault level (above 4&times; the first cycle and 8 % of the largest change), moved back to where the change starts.</li>
+<li><b>Clearing:</b> where the one-cycle RMS of the largest phase falls back below half way between pre-fault and fault level.</li>
+<li><b>Fault at:</b> <i>Auto</i> takes the middle of the steadiest part of the fault (the span of one cycle, or a fifth of the fault if longer, in which the main loop impedance changes least), starting one phasor window after inception and ending before clearing. Or C1 / C2.</li>
+<li><b>Pre-fault at:</b> <i>Auto</i> = one cycle before inception; or the first cycle of the record; or C1 / C2.</li>
+<li><b>Fault type</b> <i>Auto</i> uses the superimposed currents &Delta;I = I<sub>fault</sub> &minus; I<sub>pre</sub>. Ground is decided by &Delta;I0 against &Delta;I2 (no &Delta;I0 in a phase-phase fault). For ground faults the angle of &Delta;I0 / &Delta;I2 gives the sector (near 0&deg;: AG or BCG, +120&deg;: BG or CAG, &minus;120&deg;: CG or ABG) and the phase current changes decide one phase or two. Otherwise the phase-pair changes |&Delta;Ia &minus; &Delta;Ib| etc. pick the phases; three about equal changes = ABC. If it can't decide, choose the type in the list shown.</li>
+</ul>
+</section>
+
+<section id="help-fa-parallel" data-toc="Parallel line effect" class="help-sub">
+<h3>Parallel line effect (mutual compensation)</h3>
+<p>On a double-circuit line, the zero-sequence current of the parallel line (INp) induces a voltage in the faulted line. With the switch on, a parallel line IN channel chosen (invert it if its CT points the other way) and R0M / X0M set, the ground loops add k0M&middot;INp to the loop current.</p>
+<p>The compensation is used only while |IN| / |INp| &times; 100 is at least the set ratio (default 80 %). This blocks it for faults on the parallel line, where it would make the healthy line over-reach (as relays do). The status line shows if it is active or blocked.</p>
+</section>
+
+<section id="help-fa-algorithms" data-toc="Algorithms" class="help-sub">
+<h3>Algorithms</h3>
+<p><b>Impedance, phase-ground:</b></p>
+<dl>
+<dt>k0 compensated</dt><dd>Z = V<sub>a</sub> / (I<sub>a</sub> + k0&middot;IN + k0M&middot;INp), with complex k0.</dd>
+<dt>kr, kx (RE/RL, XE/XL)</dt><dd>As Siemens relays: R and X found separately from V = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&middot;IN + kxM&middot;INp) (two real equations, two unknowns).</dd>
+<dt>RMD</dt><dd>Siemens-style reactance method: the impedance is put on the line angle and fault resistance is removed with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle).</dd>
+<dt>SARC</dt><dd>MiCOM-style: the k0 loop impedance is split into the line part (on the line angle) and the rest; the rest (fault resistance seen with the compensated current) is referred to the phase current. X is kept.</dd>
+</dl>
+<p><b>Impedance, phase-phase:</b> plain loop V<sub>LL</sub> / I<sub>LL</sub>, or RMD with I2<sub>a</sub> &minus; I2<sub>b</sub> as polarising current.</p>
+<p><b>Location (distance to fault)</b>, single-ended, d in km:</p>
+<dl>
+<dt>Reactance</dt><dd>d = X<sub>loop</sub> / X1. Correct for a solid fault; fault resistance with infeed from the other end adds an error.</dd>
+<dt>Impedance magnitude</dt><dd>d = |Z<sub>loop</sub>| / |Z1|. Simple but sensitive to fault resistance.</dd>
+<dt>Takagi</dt><dd>Uses the superimposed loop current &Delta;I<sub>loop</sub> (fault minus pre-fault) as the reference for the fault current, which removes the effect of load flow.</dd>
+<dt>Modified Takagi</dt><dd>As Takagi with the residual current IN (3I0) as reference; better for ground faults on loaded lines where pre-fault data are poor.</dd>
+<dt>Negative-sequence Takagi</dt><dd>Reference = the loop's negative-sequence current I2; not affected by load or zero-sequence mutual coupling.</dd>
+<dt>Long-line reactance / Takagi</dt><dd>Distributed-parameter line (uses B1, B0): the measured sequence voltages and currents are carried along the line, V(d) = V&middot;cosh &gamma;d &minus; Zc&middot;I&middot;sinh &gamma;d, I(d) = I&middot;cosh &gamma;d &minus; V/Zc&middot;sinh &gamma;d (&gamma; = &radic;(z&middot;y), Zc = &radic;(z/y)). The fault is where the loop voltage is in phase with the polarising current; found by bisection. Use on long lines (&gt; 150 km) where line charging matters. Mutual coupling is not modelled.</dd>
+</dl>
+<span class="help-f">Takagi type:  d = Im(V<sub>loop</sub> &middot; I<sub>ref</sub>*) / Im(Z1 &middot; I<sub>loop</sub> &middot; I<sub>ref</sub>*)
+I<sub>ref</sub> = &Delta;I<sub>loop</sub> (Takagi), IN (modified Takagi), I2 of the loop (negative-sequence Takagi)</span>
+</section>
+
+<section id="help-fa-results" data-toc="Results" class="help-sub">
+<h3>Results</h3>
+<ul>
+<li><b>Fault type</b> (detected or selected), <b>distance</b> in km and % of the line for the main loop (for multi-phase faults the phase-phase loop with the smallest impedance), <b>distance range</b> (10th to 90th percentile of the distance over the fault window, plus median and full range; a wide range means an evolving fault or a poor window), loop impedance.</li>
+<li>Inception, clearing, duration, fault and pre-fault times, mutual status, warnings.</li>
+<li>Per-loop table: R, X, Z, distance, % and <b>Rf est. = R<sub>loop</sub> &minus; d&middot;R1</b> (fault resistance estimate).</li>
+<li>Two-ended results when a remote record is open, see <a data-go="tabs">Two-ended analysis</a>.</li>
+</ul>
+</section>
+
+<section id="help-location" data-toc="Fault Location section">
+<h2>Fault Location section</h2>
+<p>The page version of the Fault Analysis results, printed with the report. <b>C1 / C2</b> buttons: with C1 on, the pre-fault time is cursor C1; with C2 on, the fault time is cursor C2 (off: automatic). <b>Settings</b> opens the Fault Analysis pop-up.</p>
+<ul>
+<li>Distance-versus-time chart over the fault window, with the chosen fault time; a flat line means a steady, trustworthy result.</li>
+<li>Tables: Line Parameter Summary, Residual Compensation (k0, k0M, kr, kx, krM, kxM), Pre-Fault Phasors and Fault Phasors (IA, IB, IC, IN, IN parallel, VA, VB, VC). With a remote record loaded, the phasor tables add a Remote column (Local is always first).</li>
+<li>Two-ended result row with a drop-down to choose the method (default: best).</li>
+</ul>
+</section>
+
+<section id="help-tabs" data-toc="Two-ended analysis (L/R)">
+<h2>Two-ended analysis (L / R tabs)</h2>
+<p>The <b>L</b> and <b>R</b> tabs hold a local and a remote record of the same line. Click <b>R</b> to open the remote record (its start page shows until a record is opened; click L to go back). Each tab keeps its own signals, groups and settings; the cursors and zoom are shared, and the line parameters and the two-ended method choice are shared.</p>
+<h3>Synchronisation (&#8644;)</h3>
+<ul>
+<li><b>Automatic:</b> lines the two records up on the fault inception of the same phase (the phase that changes first at the local end).</li>
+<li><b>CFG trigger timestamps:</b> uses the trigger times of both CFGs (for GPS-synchronised relays).</li>
+<li><b>Manual offset:</b> a time offset in ms that you type.</li>
+</ul>
+<p>The remote phasors are taken at the same (shifted) time as the local ones and turned to the local time reference.</p>
+<h3>Two-ended methods</h3>
+<dl>
+<dt>Synchronised, positive sequence</dt><dd>V1 at the fault seen from both ends is equal: V<sub>L1</sub> &minus; d&middot;z1&middot;I<sub>L1</sub> = V<sub>R1</sub> &minus; (len &minus; d)&middot;z1&middot;I<sub>R1</sub>, so d = Re[(V<sub>L1</sub> &minus; V<sub>R1</sub> + len&middot;z1&middot;I<sub>R1</sub>) / (z1&middot;(I<sub>L1</sub> + I<sub>R1</sub>))]. Needs good time alignment. With B1 set, the long-line version.</dd>
+<dt>Unsynchronised, positive sequence (Novosel / Girgis)</dt><dd>Uses magnitudes only, |V<sub>L1</sub> &minus; d&middot;z1&middot;I<sub>L1</sub>| = |V<sub>R1</sub> &minus; (len &minus; d)&middot;z1&middot;I<sub>R1</sub>|, so the angle between the records doesn't matter (quadratic in d).</dd>
+<dt>Synchronised, negative sequence (SEL)</dt><dd>As the first method with the negative-sequence quantities (complex, least squares); not affected by load, zero-sequence mutual coupling or fault resistance. Not for three-phase faults.</dd>
+<dt>Unsynchronised, negative sequence</dt><dd>Magnitude form with the negative-sequence networks: |(len &minus; d)&middot;z1 + Z<sub>R</sub>|&sup2; = k&sup2;&middot;|d&middot;z1 + Z<sub>L</sub>|&sup2;, with the source impedances Z = &minus;V2/I2 and k = |I2<sub>L</sub>/I2<sub>R</sub>|.</dd>
+<dt>Unsynchronised, zero sequence</dt><dd>The same with the zero-sequence networks (ground faults; needs R0, X0; affected by mutual coupling).</dd>
+<dt>Synchronised, fault loop with both-end I2</dt><dd>Local fault loop with the total fault current I2<sub>L</sub> + I2<sub>R</sub> as reference (Takagi type).</dd>
+</dl>
+<p><b>Best</b> (&#9733;): the result that is on the line, steady over the overlap of both fault windows (small p90 &minus; p10 spread) and closest to the median of the other methods; zero sequence, and lumped methods when B1 is set, get a small handicap.</p>
+</section>
+
+<section id="help-digital" data-toc="Digital Event Chart">
+<h2>Digital Event Chart</h2>
+<p>All digital (status) channels as bars against the same time axis as the analog charts. Click a signal to select it (bold; also highlighted in Signal Timing). Filters: <b>A</b> = active signals only (has a 1), <b>I</b> = inactive only (always 0), <b>&Delta;</b> = signals that change state. The eye icon folds the chart. Hover a name for the full name.</p>
+</section>
+
+<section id="help-timing" data-toc="Signal Timing">
+<h2>Signal Timing</h2>
+<p>One row per digital signal that changes: the time (ms, relative to the trigger) and new state of each change, and &Delta;t between consecutive changes. Use it for relay operating times: trip &minus; fault inception, breaker open &minus; trip, reclose dead time.</p>
+</section>
+
+<section id="help-soe" data-toc="Sequence of Events">
+<h2>Sequence of Events</h2>
+<p>All digital changes in time order with absolute time (trigger time + offset), time to trigger and state. Filters show only HIGH or only LOW events; a click on a row selects that signal on the Digital Event Chart. <b>Export</b> writes the list to Excel (XLSX).</p>
+</section>
+
+<section id="help-formulas" data-toc="Calculations (reference)">
+<h2>Calculations reference</h2>
+<h3>Impedance with mutual compensation</h3>
+<span class="help-f">I<sub>loop</sub> = Ia + k0&middot;IN + k0M&middot;INp               (k0M&middot;INp only when mutual is active)
+Z<sub>AG</sub>   = Va / I<sub>loop</sub>
+kr/kx: Va = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&middot;IN + kxM&middot;INp)</span>
+<h3>RMD (reactance method, Siemens)</h3>
+<span class="help-f">u1 = Z1 / |Z1|   (unit vector on the line angle &phi;)
+m  = Im(V<sub>loop</sub> &middot; I<sub>p</sub>*) / Im(u1 &middot; I<sub>loop</sub> &middot; I<sub>p</sub>*)
+Z  = m &middot; u1      &rArr;  X = m&middot;sin &phi;,  R = X&middot;cot &phi;
+I<sub>p</sub> = I2 of the faulted phase (or I0), turned by the compensation angle; PP loops: I2a &minus; I2b</span>
+<p>The fault resistance drops out because its voltage drop is in phase with I<sub>p</sub>. The R shown is the line part on the line angle (relays such as SIGRA add their own fault-resistance term).</p>
+<h3>SARC (MiCOM)</h3>
+<span class="help-f">Zm = V<sub>a</sub> / I<sub>loop</sub>     (k0 loop)
+R<sub>line</sub> = Xm &middot; R1/X1
+R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub> / I<sub>a</sub>|,   X = Xm</span>
+<h3>Fault resistance estimate</h3>
+<span class="help-f">Rf est. = R<sub>loop</sub> &minus; d &middot; R1     (R1 per km, d in km)</span>
+<h3>Primary and secondary ohms</h3>
+<span class="help-f">Z<sub>pri</sub> = Z<sub>sec</sub> &times; (VT ratio / CT ratio)</span>
+</section>
+
+            </div>
+        </div>
     </div>
 </div>
 
@@ -2522,6 +2871,67 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const m = open[open.length - 1]; if (!m) return;
         const x = m.querySelector('.close-btn'); if (x) x.click(); else m.style.display = 'none';
     });
+
+    // ---- Help: the user guide pop-up. openHelp(topic) opens it at that part; the ? beside each panel title
+    // (added below as the panels are built) opens its own part, the ? in the header the whole guide.
+    const HELP_SPOTS = [
+        ['#triggerModal .modal-header h3', 'trigger'], ['#groupModal .modal-header h3', 'group'], ['#transformModal .modal-header h3', 'transform'],
+        ['#scaleModal .modal-header h3', 'scale'], ['#mathModal .modal-header h3', 'math'], ['#seqModal .modal-header h3', 'seq'],
+        ['#printModal .modal-header h3', 'print'], ['#visModal .modal-header h3', 'vis'], ['#exportModal .modal-header h3', 'export'],
+        ['#faultModal .modal-header h3', 'fault'], ['#zbModal .modal-header h3', 'zones'], ['#recSyncModal .modal-header h3', 'tabs'],
+        ['#row-TimeLine > .chart-header h3', 'timeline'], ['#row-PhasorView > .chart-header h3', 'phasor'], ['#row-HarmonicView > .chart-header h3', 'harmonic'],
+        ['#row-ImpedanceView > .chart-header h3', 'impedance'], ['#row-FaultLocation > .chart-header h3', 'location'],
+        ['#row-D .chart-header h3', 'digital'], ['#row-SignalTiming .chart-header h3', 'timing'], ['#row-Chronological-SOE .chart-header h3', 'soe']
+    ];
+    // Fault Analysis pop-up: one ? on each of its panels
+    const HELP_FA_BOXES = { 'Line Signals': 'fa-signals', 'Fault Timing': 'fa-timing', 'Parallel Line Effect': 'fa-parallel', 'Algorithms': 'fa-algorithms', 'Line parameters': 'fa-signals' };
+    function helpIcon(topic) { const b = document.createElement('button'); b.type = 'button'; b.className = 'help-q'; b.dataset.help = topic; b.textContent = '?'; b.title = 'Help for this panel'; return b; }
+    function addHelpIcons() {
+        HELP_SPOTS.forEach(([sel, topic]) => document.querySelectorAll(sel).forEach(h => { if (!h.querySelector('.help-q')) h.appendChild(helpIcon(topic)); }));
+        document.querySelectorAll('#faultModal .fa-box > h4').forEach(h => {
+            if (h.querySelector('.help-q')) return; const k = Object.keys(HELP_FA_BOXES).find(t => h.textContent.trim().startsWith(t)); if (k) h.appendChild(helpIcon(HELP_FA_BOXES[k]));
+        });
+        // charts and value tables: one ? on the first analog chart or group chart of the page
+        const first = document.querySelector('#workspaceContainer .chart-row[id^="row-A-"] .chart-title-box, #workspaceContainer .chart-row[id^="row-G-"] .chart-title-box');
+        document.querySelectorAll('.help-q[data-help="charts"]').forEach(b => { if (b.parentNode !== first) b.remove(); });
+        if (first && !first.querySelector('.help-q[data-help="charts"]')) first.appendChild(helpIcon('charts'));
+    }
+    let helpIconsQueued = false;
+    new MutationObserver(() => { if (helpIconsQueued) return; helpIconsQueued = true; requestAnimationFrame(() => { helpIconsQueued = false; addHelpIcons(); }); }).observe(document.body, { childList: true, subtree: true });
+    function buildHelpToc() {
+        const toc = document.getElementById('helpToc'); if (!toc || toc.childElementCount) return;
+        document.querySelectorAll('#helpBody > section').forEach(s => {
+            const a = document.createElement('a'); a.textContent = s.dataset.toc || s.id; a.dataset.go = s.id.replace(/^help-/, '');
+            if (s.classList.contains('help-sub')) a.classList.add('sub'); toc.appendChild(a);
+        });
+    }
+    function paintHelpToc() {
+        const body = document.getElementById('helpBody'), top = body.getBoundingClientRect().top + 8; let cur = null;
+        body.querySelectorAll(':scope > section').forEach(s => { if (s.getBoundingClientRect().top <= top) cur = s.id; });
+        if (!cur) { const f = body.querySelector(':scope > section'); cur = f && f.id; }
+        document.querySelectorAll('#helpToc a').forEach(a => a.classList.toggle('active', 'help-' + a.dataset.go === cur));
+    }
+    function helpGoTo(topic) {
+        const body = document.getElementById('helpBody'), s = topic && document.getElementById('help-' + topic);
+        body.scrollTop = s ? s.offsetTop - body.offsetTop - 4 : 0;
+        if (s) { s.classList.remove('help-flash'); void s.offsetWidth; s.classList.add('help-flash'); }
+        paintHelpToc();
+    }
+    function openHelp(topic) {
+        const m = document.getElementById('helpModal'); buildHelpToc();
+        document.body.appendChild(m);   // last in the page, so it sits over any open pop-up and Escape closes it first
+        m.style.display = 'flex'; helpGoTo(topic);
+    }
+    document.getElementById('helpBody').addEventListener('scroll', paintHelpToc, { passive: true });
+    document.getElementById('helpModal').addEventListener('click', (e) => {
+        const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); helpGoTo(a.dataset.go); return; }
+        if (e.target.id === 'helpModal') e.currentTarget.style.display = 'none';
+    });
+    document.getElementById('helpBtn').addEventListener('click', () => openHelp(null));
+    // capture phase: a ? inside a header must not also fold, select or drag what the header does on a click
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => document.addEventListener(ev, (e) => { if (e.target.closest && e.target.closest('.help-q')) e.stopPropagation(); }, true));
+    document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.help-q'); if (!b) return; e.preventDefault(); e.stopPropagation(); openHelp(b.dataset.help); }, true);
+    addHelpIcons();
 
     // Unit pop-up for * and / math: copy the typed unit into the Math dialog and add the signal.
     function submitRequiredUnit() {

@@ -2,6 +2,13 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.35.0] - 2026-12-11
+
+### Added
+- Help and user guide inside the app. A **?** button in the header opens the whole guide; a small **?** beside the title of each major panel opens the guide at that panel's part: the first analog chart (charts, cursors and value tables), Time Line, Phasor View, Harmonic View, Impedance Analysis, Fault Location, Digital Event Chart, Signal Timing, Sequence of Events, and the pop-ups (Group Signals, Transform, Scale, Math, Sequence Components, Views & Visibility, Adjust Trigger Time, Print, Export, Zone Characteristics, Local / Remote synchronisation, Fault Analysis with one ? on each of its panels).
+- The guide has a table of contents that follows the reading position and covers every header setting and tool button, mouse and touch controls, and the main calculations: RMS and DFT phasors, causal and centred windows, frequency tracking, reference angle, sequence components, harmonics and THD, phase-phase and phase-ground loop impedance with k0, kr/kx and mutual compensation, RMD, SARC, fault inception, clearing and type detection, the single-ended location methods (reactance, impedance, Takagi, modified and negative-sequence Takagi, long line), fault resistance estimate, zone builder and RIO import, and the two-ended methods with the best pick.
+- Escape or × closes the guide (it opens over any other pop-up). The ? icons are not printed.
+
 ## [1.34.0] - 2026-12-10
 
 ### Added
