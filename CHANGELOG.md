@@ -2,6 +2,18 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.33.0] - 2026-12-10
+
+### Added
+- Two-ended location: three more methods. Synchronised negative sequence (SEL type, complex, least squares), unsynchronised zero sequence (magnitudes, ground faults), and synchronised fault loop with the fault current from both ends (I2L + I2R, Takagi type). The best result is picked automatically: on the line, steadiest over the fault window and closest to the other methods; the zero-sequence method and, when B1 is set, the lumped methods get a small handicap. The Fault Location section shows only one method, chosen from a drop-down that defaults to the best result (kept on refresh and shared by both tabs); the Fault Analysis pop-up still lists all of them, with the best marked ★ (sheet 29.21).
+- R with no remote record now shows a home view for the R tab ("Remote End (R): Drop Files Here"): drop or browse the remote CFG and DAT, or press L to go back. The local record is kept as it is (sheet 36.1).
+
+### Changed
+- Fault Location tables: "(rms)" removed from the titles, headers capitalised, Local always in the first column and Remote in the second whichever tab is open, the remote end's parallel line IN shown, line parameters with 3 decimals, voltage and current magnitudes with 3 decimals (angles 2, compensation factors 4) (sheet 32).
+- Time Line list: offers only the signals whose charts are shown, in the chart order (sheet 31.4).
+- Time axes: only the regular ticks are labelled (no labels at the zoom edges), with no decimals unless the tick step needs them, also after the two records are synchronised (sheet 36.6).
+- Print options are listed in the order of the canvases on the page (sheet 38).
+
 ## [1.32.0] - 2026-12-09
 
 ### Added
