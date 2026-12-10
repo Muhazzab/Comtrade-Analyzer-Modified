@@ -2,6 +2,13 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.36.0] - 2026-12-11
+
+### Added
+- Automatic fault summary: a card at the top right when a record is opened (not on a refresh or a tab switch). It shows the fault type, inception, clearing and duration, the largest fault current (and IN for ground faults) with the load current, the faulted phase voltage as % of pre-fault, the loop impedance, the distance and Rf estimate once line parameters are entered, and the first trip and breaker-open digital signals (by channel name) timed from inception. Buttons: Fault Analysis (full results) and Copy (as text); × closes it. Not printed.
+- Tooltips on the controls that had none: header settings, trace colour and group name, Phasor / Harmonic / Impedance Show chips, harmonic window, every field and button of the Group, Transform, Scale, Math, Sequence, Trigger, Print, Export, Home, Fault Analysis, Zone builder and synchronisation pop-ups (radio and check box labels show the same tip).
+- Help: Getting started describes the fault summary.
+
 ## [1.35.1] - 2026-12-11
 
 ### Fixed

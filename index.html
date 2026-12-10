@@ -305,6 +305,22 @@
         #helpBtn { font-weight: 700; font-size: 16px; }
         @media screen and (max-width: 768px) { .help-wrap { flex-direction: column; } .help-toc { width: auto; max-height: 26vh; border-right: 0; border-bottom: 1px solid var(--border-color); } .help-body { padding: 4px 14px 40vh; } .modal-content.help-modal { height: 90vh; max-height: 90vh; } }
         @media print { .help-q, #helpBtn, #helpModal { display: none !important; } }
+        /* automatic fault summary: a card at the top right after a record is opened */
+        #faultSummary { position: fixed; top: 84px; right: 16px; z-index: 950; width: 360px; max-width: calc(100vw - 32px); background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); border-left: 4px solid #dc2626; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 0.86em; animation: fsIn 0.25s ease-out; }
+        #faultSummary.fs-none { border-left-color: #10b981; }
+        @keyframes fsIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+        #faultSummary .fs-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 12px; border-bottom: 1px solid var(--border-color); }
+        #faultSummary .fs-head b { font-size: 1.05em; }
+        #faultSummary .fs-head .close-btn { font-size: 1.4em; line-height: 1; padding: 0 4px; }
+        #faultSummary .fs-type { font-size: 1.6em; font-weight: 700; color: #dc2626; margin-right: 8px; }
+        #faultSummary table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+        #faultSummary td { padding: 3px 12px; vertical-align: top; border: 0; }
+        #faultSummary td:first-child { color: var(--text-muted); white-space: nowrap; width: 1%; }
+        #faultSummary .fs-note { padding: 2px 12px 6px; color: var(--text-muted); }
+        #faultSummary .fs-btns { display: flex; gap: 8px; padding: 6px 12px 10px; }
+        #faultSummary .fs-btns button { flex: 1; padding: 6px 8px; font-size: 0.95em; }
+        @media screen and (max-width: 768px) { #faultSummary { top: 8px; right: 8px; left: 8px; width: auto; max-width: none; } }
+        @media print { #faultSummary { display: none !important; } }
         .fa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .fa-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: var(--table-bg); }
         .fa-box.fa-wide { grid-column: 1 / -1; }
@@ -1030,6 +1046,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
+<li><b>Fault summary:</b> when a record is opened, a card at the top right gives the fault type, inception and clearing times, fault current, faulted voltage, loop impedance, distance (once the line parameters are entered in Fault Analysis) and the first trip and breaker-open signals (found by channel name), timed from inception. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -2361,6 +2378,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     }
 
     function parseFiles(restoreState = null) {
+        hideFaultSummary();
         digitalSelectedCh = null;
         const cfgLines = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, ''));
         const firstLineParts = cfgLines[0].split(','); 
@@ -2425,6 +2443,8 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         }
         updateRecInfo();
         if (pend) recApplyCarry(pend.carry, pend.t === 'R' ? 1 : -1);
+        // a newly opened record (not a refresh or a tab switch): the automatic fault summary at the top right
+        if (!restoreState) setTimeout(showFaultSummary, 200);
     }
 
     // ---- Session persistence: keep the open record across a browser refresh only ----
@@ -2897,7 +2917,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         if (first && !first.querySelector('.help-q[data-help="charts"]')) first.appendChild(helpIcon('charts'));
     }
     let helpIconsQueued = false;
-    new MutationObserver(() => { if (helpIconsQueued) return; helpIconsQueued = true; requestAnimationFrame(() => { helpIconsQueued = false; addHelpIcons(); }); }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(() => { if (helpIconsQueued) return; helpIconsQueued = true; requestAnimationFrame(() => { helpIconsQueued = false; addHelpIcons(); applyTooltips(); }); }).observe(document.body, { childList: true, subtree: true });
     function buildHelpToc() {
         const toc = document.getElementById('helpToc'); if (!toc || toc.childElementCount) return;
         document.querySelectorAll('#helpBody > section').forEach(s => {
@@ -2932,6 +2952,121 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => document.addEventListener(ev, (e) => { if (e.target.closest && e.target.closest('.help-q')) e.stopPropagation(); }, true));
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.help-q'); if (!b) return; e.preventDefault(); e.stopPropagation(); openHelp(b.dataset.help); }, true);
     addHelpIcons();
+
+    // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
+    // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
+    function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
+    function faultSummaryData() {
+        let r; try { r = faCompute(); } catch (e) { return null; }
+        if (!r || (r.err && !r.needType && /group/i.test(r.err))) return null;   // no three-phase V and I groups: nothing to say
+        const tu = timeUnit, msF = tu === 'ms' ? 1 : 1000, rows = [], text = [];
+        const add = (k, v) => { rows.push([k, v]); text.push(k + ': ' + v.replace(/<[^>]+>/g, '')); };
+        if (r.err) return { none: true, title: r.needType ? 'Fault found, type not clear' : 'No fault detected', note: r.err, rows, text: [r.err] };
+        const tm = r.timing, T = (k) => (timeData[k] * msF).toFixed(1) + ' ms';
+        const unit = r.viewS ? 'sec' : 'pri', fI = (x) => x >= 1e3 ? (x / 1e3).toFixed(2) + ' kA' : x.toFixed(1) + ' A', fV = (x) => x >= 1e3 ? (x / 1e3).toFixed(2) + ' kV' : x.toFixed(1) + ' V';
+        const phs = r.type.replace('G', '').split('').map(p => 'ABC'.indexOf(p));
+        add('Inception', tm ? T(tm.kInc) : 'not found');
+        if (tm) add('Clearing', tm.cleared ? `${T(tm.kClr)} (duration ${((timeData[tm.kClr] - timeData[tm.kInc]) * msF).toFixed(1)} ms)` : 'not in the record');
+        const I = r.F.I.map(cAbs), Ip = r.P.I.map(cAbs), V = r.F.V.map(cAbs), Vp = r.P.V.map(cAbs);
+        const iMax = phs.reduce((a, b) => I[b] > I[a] ? b : a, phs[0]);
+        add('Fault current', `I${'ABC'[iMax]} ${fI(I[iMax])}${/G$/.test(r.type) ? ', IN ' + fI(cAbs(r.IN)) : ''} (load ${fI(Math.max(...Ip))}, ${unit})`);
+        const vMin = phs.reduce((a, b) => V[b] < V[a] ? b : a, phs[0]);
+        add('Faulted voltage', `V${'ABC'[vMin]} ${fV(V[vMin])}` + (Vp[vMin] > 0 ? ` (${(100 * V[vMin] / Vp[vMin]).toFixed(0)} % of pre-fault)` : ''));
+        if (r.hasParams && isFinite(r.main.d)) {
+            const inLine = r.main.d >= 0 && r.main.d <= r.len;
+            add('Distance', `<b>${r.main.d.toFixed(2)} km</b> (${(100 * r.main.d / r.len).toFixed(1)} % of ${r.len} km, ${r.main.name}${inLine ? '' : ', outside the line'})`);
+            add('Loop impedance', `${faPol(r.main.Z, 2)} Ω ${unit}, Rf est. ${((r.main.Zraw || r.main.Z).r - r.main.d * r.Z1.r).toFixed(2)} Ω`);
+        } else {
+            // no line parameters: no k0, so a ground loop is shown uncompensated (V / I of the phase)
+            const g = r.main.name.length === 2 && r.main.name[1] === 'G', a = 'ABC'.indexOf(r.main.name[0]), Z = isFinite(r.main.Z.r) ? r.main.Z : g ? cDiv(r.F.V[a], r.F.I[a]) : r.main.Z;
+            add('Loop impedance', `${faPol(Z, 2)} Ω ${unit} (${r.main.name}${g && Z !== r.main.Z ? ', no k0' : ''})`);
+        }
+        // protection: the first trip and the first breaker-open signal that pick up (by channel name)
+        if (cfgData.digitals && cfgData.digitals.length && tm) {
+            const tInc = timeData[tm.kInc], first = (re, not) => {
+                let best = null;
+                cfgData.digitals.forEach((d, ch) => {
+                    const nm = d.name || '', arr = digitalData[ch]; if (!re.test(nm) || (not && not.test(nm)) || !arr) return;
+                    for (let k = Math.max(1, tm.kInc - 1); k < arr.length; k++) if (arr[k] === 1 && arr[k - 1] === 0) { if (!best || k < best.k) best = { k, nm }; break; }
+                });
+                return best;
+            };
+            const trip = first(/trip|trp/i, /block|blk|recv|rx\b|fail/i), cb = first(/(cb|52|brk|breaker|bkr).*(open|opn|off)|open/i, /close|cls|trip|cmd/i);
+            if (trip) add('Trip', `${((timeData[trip.k] - tInc) * msF).toFixed(1)} ms after inception (${escapeHtml(trip.nm.trim())})`);
+            if (cb) add('Breaker open', `${((timeData[cb.k] - tInc) * msF).toFixed(1)} ms after inception (${escapeHtml(cb.nm.trim())})`);
+        }
+        return { r, title: (filesLoaded.baseName || 'Record'), rows, text, note: r.hasParams ? '' : 'Enter the line parameters in Fault Analysis for the distance to fault.' };
+    }
+    function showFaultSummary() {
+        hideFaultSummary(); if (!cfgData || !filesLoaded.dat) return;
+        const s = faultSummaryData(); if (!s) return;
+        const el = document.createElement('div'); el.id = 'faultSummary'; if (s.none) el.className = 'fs-none';
+        el.innerHTML = `<div class="fs-head"><span>${s.none ? '' : `<span class="fs-type">${s.r.type}</span>`}<b>${s.none ? s.title : 'Fault summary'}</b></span><button type="button" class="close-btn" title="Close the summary">&times;</button></div>`
+            + (s.none ? '' : `<div class="fs-note" style="padding-top:6px">${escapeHtml(s.title)} · ${s.r.auto ? 'type detected' : 'type set in Fault Analysis'}</div>`)
+            + (s.rows.length ? `<table>${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : '')
+            + (s.note ? `<div class="fs-note">${escapeHtml(s.note)}</div>` : '')
+            + `<div class="fs-btns"><button type="button" class="btn-fault" data-fs="fa" title="Open Fault Analysis with the full results and settings">Fault Analysis</button>${s.none ? '' : '<button type="button" class="btn-default" data-fs="copy" title="Copy this summary as text">Copy</button>'}</div>`;
+        el.addEventListener('click', (e) => {
+            const b = e.target.closest('button'); if (!b) return;
+            if (b.classList.contains('close-btn')) { hideFaultSummary(); return; }
+            if (b.dataset.fs === 'fa') { hideFaultSummary(); document.getElementById('faultAnalysisBtn').click(); }
+            if (b.dataset.fs === 'copy') {
+                const txt = [`Fault summary - ${s.title}`, `Fault type: ${s.r.type}`].concat(s.text).join('\n');
+                (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }).catch(() => { b.textContent = 'Copy failed'; });
+            }
+        });
+        document.body.appendChild(el);
+    }
+
+    // ---- Tooltips for controls that have none (set once each, as the controls are built)
+    const TIPS = {
+        '#calcMethodSelect': 'Relay (Causal): each value from the window ending at the sample, as a relay sees it. Centered: window centred on the sample.',
+        '#afcSourceSelect': 'Frequency tracking: Fixed uses the nominal frequency; a signal tracks the real frequency from its zero crossings',
+        '#rmsWindowSelect': 'RMS window length in cycles (value tables)', '#fftWindowSelect': 'DFT window length in cycles for every phasor',
+        '#refAngleSelect': 'Angle reference: absolute, or a channel at cursor C1 (both cursors measured from it)',
+        '.color-picker': 'Trace colour', '.group-title-input': 'Group name (click to rename)',
+        '#row-HarmonicView select': 'Harmonic window length (longer separates harmonics better)',
+        '#existingTriggerDisplay': 'Trigger time in the CFG', '#newTriggerInput': 'New trigger time, DD/MM/YYYY,HH:mm:ss.ffffff',
+        '#applyTriggerTimeBtn': 'Use the new trigger time for absolute times (SOE, export)',
+        '#gNameInput': 'Name of the new three-phase group', '#gSig1': 'Phase A signal (red)', '#gSig2': 'Phase B signal (yellow)', '#gSig3': 'Phase C signal (blue)', '#saveGroupBtn': 'Create the group and draw its signals on one chart',
+        '#tSig1': 'Signal to transform', '#tTypeA': 'Make a sampled waveform', '#tTypeC': 'Make a phasor (complex) trace', '#tNameInput': 'Name of the new trace', '#saveTransformBtn': 'Create the transformed trace',
+        '#scaleTargetSelect': 'Signal or group to scale', '#scaleMultiplier': 'Multiplier (for example -1 to reverse a CT)', '#scaleNameInput': 'Name, or name prefix for a group', '#saveScaleBtn': 'Create the scaled trace(s)',
+        '#mOpAdd': 'A + B', '#mOpSub': 'A − B', '#mOpMul': 'A × B (phasors)', '#mOpDiv': 'A / B (phasors)', '#mOpPow': 'Power S = V · I*', '#mOp3P': 'Three-phase power from a voltage group and a current group',
+        '#mTypeA': 'Result as a sampled waveform', '#mTypeC': 'Result as a phasor (complex) trace', '#mNameInput': 'Name of the result', '#mUnitInput': 'Unit of the result',
+        '#mSig1': 'Signal A', '#mSig2': 'Signal B', '#saveMathBtn': 'Create the math trace', '#unitRequiredInput': 'Unit of the result', '#unitRequiredOkBtn': 'Create the math trace with this unit',
+        '#seqGroupSelect': 'Three-phase group for the zero, positive and negative sequence traces', '#saveSeqBtn': 'Create the sequence traces',
+        '#execPrintBtn': 'Open the print dialog with the ticked parts', '#expVersion': 'COMTRADE version of the exported file', '#expFormat': 'Data file format', '#expDigitals': 'Also export the digital channels', '#runExportBtn': 'Write the files',
+        '#saveAndHomeBtn': 'Save the configuration as JSON, then close the record', '#confirmHomeBtn': 'Close the record without saving',
+        '#fa-v': 'Three-phase voltage group of the line', '#fa-i': 'Three-phase current group of the line', '#fa-type': 'Fault type: detected automatically, or set by hand',
+        '#fa-at': 'Time at which the fault values are taken', '#fa-pre': 'Time at which the pre-fault values are taken (for Takagi and fault type)',
+        '#fa-ip': 'Residual current (IN) of the parallel line, for mutual compensation', '#fa-mutOn': 'Use mutual (parallel line) compensation in the ground loops',
+        '#fa-ipInv': 'Reverse the parallel line IN (its CT points the other way)', '#fa-mutRatio': 'Use the compensation only while IN / IN parallel × 100 is at least this',
+        '#fa-locPP': 'Distance method for the phase-phase loops', '#fa-locPG': 'Distance method for the phase-ground loops',
+        '#fa-impPP': 'Impedance method for the phase-phase loops', '#fa-impPG': 'Impedance method for the phase-ground loops',
+        '#fa-rmdRef': 'Polarising current of the RMD phase-ground loops', '#fa-rmdAngPP': 'Extra angle of the RMD polarising current, phase-phase', '#fa-rmdAngPG': 'Extra angle of the RMD polarising current, phase-ground',
+        'input[name="fa-units"][value="P"]': 'Line parameters in primary ohms', 'input[name="fa-units"][value="S"]': 'Line parameters in secondary ohms',
+        '#fa-len': 'Line length (km)', '#fa-R1': 'Positive-sequence resistance per km', '#fa-X1': 'Positive-sequence reactance per km', '#fa-B1': 'Positive-sequence susceptance per km (long-line methods only)',
+        '#fa-R0': 'Zero-sequence resistance per km', '#fa-X0': 'Zero-sequence reactance per km', '#fa-B0': 'Zero-sequence susceptance per km (long-line methods only)',
+        '#fa-R0M': 'Zero-sequence mutual resistance to the parallel line per km', '#fa-X0M': 'Zero-sequence mutual reactance to the parallel line per km',
+        '#zb-a4': 'Angle of the 4th-quadrant line below the R axis', '#zb-a2': 'Angle of the 2nd-quadrant line', '#zb-loadR': 'Load encroachment resistance (empty: no load cut-out)', '#zb-loadA': 'Load encroachment angle (used only with Load R)',
+        '#zb-add': 'Add a zone', '#zb-reset': 'Go back to the four default zones', '#zb-export': 'Export the zones as an Omicron RIO file',
+        '#rs-mode': 'How the remote record is lined up with the local one', '#rs-ms': 'Manual time offset of the remote record (ms)'
+    };
+    function applyTooltips() {
+        Object.entries(TIPS).forEach(([sel, tip]) => document.querySelectorAll(sel).forEach(el => { if (!el.title) el.title = tip; }));
+        // radio and check boxes: the label shows the same tooltip
+        document.querySelectorAll('input[title]').forEach(el => { const l = el.id && document.querySelector(`label[for="${el.id}"]`); if (l && !l.title) l.title = el.title; });
+        // section chips: All, or one diagram
+        document.querySelectorAll('.pv-pick .pv-chip:not([title])').forEach(b => { b.title = b.dataset.value === '' ? 'Show every diagram' : b.dataset.value !== undefined ? 'Show or hide ' + b.textContent + ' (several can be chosen)' : b.textContent; });
+        // zone builder table: each cell's control gets its column heading
+        document.querySelectorAll('#zbModal table').forEach(t => { const th = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => td.querySelectorAll('input:not([title]), select:not([title]), button:not([title])').forEach(el => { if (th[i]) el.title = th[i]; else if (el.type === 'checkbox') el.title = 'Zone on / off'; }))); });
+        // any other unlabelled field in a pop-up: the text in front of it
+        document.querySelectorAll('.modal .modal-field select:not([title]), .modal .modal-field input:not([title]), .modal .fa-par input:not([title]), .modal .fa-row select:not([title])').forEach(el => {
+            const host = el.closest('.modal-field, .fa-par, .fa-row'), l = host && host.querySelector('label, span'); if (l && l.textContent.trim()) el.title = l.textContent.trim().replace(/:$/, '');
+        });
+    }
+    applyTooltips();
+
 
     // Unit pop-up for * and / math: copy the typed unit into the Math dialog and add the signal.
     function submitRequiredUnit() {
