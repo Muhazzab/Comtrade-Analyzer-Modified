@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.35.1] - 2026-12-11
+
+### Fixed
+- Fault Analysis, Line parameters: the import and export icons are swapped (import now shows the down arrow, export the up arrow), as Nahid asked.
+
 ## [1.35.0] - 2026-12-11
 
 ### Added

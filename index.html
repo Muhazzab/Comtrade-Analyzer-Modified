@@ -6150,7 +6150,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
       <div class="fa-row"><span>RMD angle, phase-phase</span><span class="fa-num"><input type="number" step="any" id="fa-rmdAngPP"><em>° extra compensation</em></span></div>
       <div class="fa-row"><span>RMD angle, phase-ground</span><span class="fa-num"><input type="number" step="any" id="fa-rmdAngPG"><em>° extra compensation</em></span></div>
     </section>
-    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-import" title="Import line parameters from a JSON file">${ICON_UPLOAD}</button><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-export" title="Export the line parameters as a JSON file">${ICON_DOWNLOAD}</button></span></h4>
+    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-import" title="Import line parameters from a JSON file">${ICON_DOWNLOAD}</button><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-export" title="Export the line parameters as a JSON file">${ICON_UPLOAD}</button></span></h4>
       <div class="fa-params">
         ${par('len', 'Length', 'km')}
         <div class="fa-prow"><b>Positive</b>${par('R1', 'R1', 'Ω/km')}${par('X1', 'X1', 'Ω/km')}${par('B1', 'B1', 'µS/km', 'optional')}</div>
