@@ -5152,7 +5152,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const m = cMul(V, cConj(Ip)).i / cMul(cMul(kc.u1, Il), cConj(Ip)).i * P.zMult;
             const Z = cScale(kc.u1, m); return isFinite(Z.r) && isFinite(Z.i) ? [Z.r, Z.i] : null;
         }
-        const R = (vr * ir + vi * ii) / den * P.zMult, X = (vi * ir - vr * ii) / den * P.zMult;
+        let R = (vr * ir + vi * ii) / den * P.zMult; const X = (vi * ir - vr * ii) / den * P.zMult;
+        // SARC (phase-ground): the resistance beyond the line part referred to the phase current, X kept
+        if (loop.length !== 3 && faState.impPG === 'sarc' && kc.u1) { const a = loop[1], f = Math.sqrt(den) / Math.hypot(P.I[a].r[k], P.I[a].i[k]), Rl = X * kc.u1.r / kc.u1.i; if (isFinite(f)) R = Rl + (R - Rl) * f; }
         return isFinite(R) && isFinite(X) ? [R, X] : null;
     }
     // residual compensation for the phase-ground loops from the Fault Analysis line parameters (none while they are empty)
@@ -5321,7 +5323,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)', nstakagi: 'Negative-sequence Takagi (I2)', llreact: 'Long-line reactance (uses B1, B0)', lltakagi: 'Long-line Takagi (uses B1, B0)' };
     const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)', rmd: 'RMD (reactance, fault angle corrected by I2)' };
     const FA_RMD_REF = { I2: 'I2 (negative sequence)', I0: 'I0 (zero sequence)' };
-    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected)' };
+    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected)', sarc: 'SARC (fault resistance referred to the phase current)' };
     const FA_AT = { auto: 'Auto (steadiest part of the fault)', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_PRE = { auto: 'Auto (one cycle before inception)', start: 'First cycle of the record', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_TYPES = ['auto', 'AG', 'BG', 'CG', 'AB', 'BC', 'CA', 'ABG', 'BCG', 'CAG', 'ABC'];
@@ -5543,6 +5545,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const rmdOK = isFinite(Z1.r) && Z1.i > 0, u1 = rmdOK ? cScale(Z1, 1 / cAbs(Z1)) : cx(1, 0);
             // the polarising current can be turned by a further compensation angle (degrees, PP and PG set apart)
             const rmd = (Vl, Il, Ip, angDeg) => { const t = (parseFloat(angDeg) || 0) * Math.PI / 180; Ip = cMul(Ip, cx(Math.cos(t), Math.sin(t))); const m = cMul(Vl, cConj(Ip)).i / cMul(cMul(u1, Il), cConj(Ip)).i; return cScale(u1, m); };
+            // SARC: the k0 loop impedance split into the line part (on the line angle) and the rest (fault resistance seen
+            // with the compensated current); the rest is referred to the phase current by |I_comp / I_phase| (a real
+            // factor, so X is kept; the compensated current includes the parallel line term when mutual compensation is on)
+            const sarc = (Zm, Il, Iph) => { const f = cAbs(Il) / cAbs(Iph), Rl = Zm.i * Z1.r / Z1.i; return isFinite(f) ? cx(Rl + (Zm.r - Rl) * f, Zm.i) : Zm; };
             const locate = (Vl, Il, dIl, Zl, method, lp) => {
                 if (!r.hasParams) return NaN;
                 if (method === 'react') return Zl.i / Z1.i;
@@ -5562,6 +5568,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 } else Zl = cDiv(Vl, Il);
                 const Zraw = Zl;
                 if (faState.impPG === 'rmd' && rmdOK) Zl = rmd(Vl, Il, faState.rmdRef === 'I0' ? cScale(IN, 1 / 3) : I2ph[a], faState.rmdAngPG);
+                if (faState.impPG === 'sarc' && rmdOK) Zl = sarc(Zl, Il, I[a]);
                 const IlPre = cAdd(P.I[a], cAdd(cMul(r.k0, P.IN), useM ? cMul(r.k0M, P.INp) : cx(0, 0)));
                 out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG, [a]), method: faState.locPG });
             });
@@ -5612,7 +5619,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         if (r.useM && !r.hasMutual) r.warn.push('Mutual compensation is on but R0M and X0M are empty.');
         if (/^ll/.test(faState.locPG + ' ' + faState.locPP) && r.useM) r.warn.push('The long-line methods do not model mutual coupling.');
         if ((/^ll/.test(faState.locPG) || /^ll/.test(faState.locPP)) && !(parseFloat(faState.B1) > 0)) r.warn.push('Long-line method without B1: the line is taken as lumped.');
-        if ((faState.impPG === 'rmd' || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD needs R1 and X1 for the line angle; the plain loop impedance is shown.');
+        if ((faState.impPG === 'rmd' || faState.impPG === 'sarc' || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD and SARC need R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
         if (!r.main) return { err: 'No loop for this fault type.' };
         // summary of this end for the two-ended location (primary values, over the fault window)

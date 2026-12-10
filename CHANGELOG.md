@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.34.0] - 2026-12-10
+
+### Added
+- Fault Analysis and Impedance Analysis: SARC impedance for phase-ground loops (Impedance, phase-ground list). The k0 loop impedance is split into the line part on the line angle (R = X·R1/X1) and the remaining resistance, which is referred to the phase current by |I_comp / I_phase|. It is a real factor, so X (and the reactance distance) stays the same as the k0 loop, and the compensated current includes the parallel line term while mutual compensation is active. Checked against Nahid's Impedance Calculator v3 with these two corrections.
+
 ## [1.33.0] - 2026-12-10
 
 ### Added
