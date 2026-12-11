@@ -765,7 +765,7 @@
     <span><b>Comtrade Analyzer</b> v<span id="aboutVersion"></span></span>
     <span>Released <span id="aboutDate"></span></span>
     <span>Author: <b>Rajnarayan Karmaker</b></span>
-    <span>Contributors: <b>Muhammad Nahid Hasan</b>, <b>Muhazza Al Amin</b></span>
+    <span>Contributors: <b>Muhammad Nahid Hasan</b>, <b>Muhazzab Al-Amin</b></span>
 </footer>
 
 <!-- Modal: Missing Companion File Warning -->
@@ -2967,7 +2967,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.37.0', APP_RELEASE = '11 Dec 2026';
+    const APP_VERSION = '1.37.1', APP_RELEASE = '11 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {

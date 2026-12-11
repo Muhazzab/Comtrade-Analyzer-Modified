@@ -2,10 +2,15 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.37.1] - 2026-12-11
+
+### Fixed
+- About footer: contributor name corrected to Muhazzab Al-Amin.
+
 ## [1.37.0] - 2026-12-11
 
 ### Added
-- About footer at the bottom of the page: version number, release date, Author: Rajnarayan Karmaker, Contributors: Muhammad Nahid Hasan, Muhazza Al Amin. The version and date are set in APP_VERSION / APP_RELEASE in index.html (update them with each release). On phones it sits above the cursor bar; not printed.
+- About footer at the bottom of the page: version number, release date, Author: Rajnarayan Karmaker, Contributors: Muhammad Nahid Hasan, Muhazzab Al-Amin. The version and date are set in APP_VERSION / APP_RELEASE in index.html (update them with each release). On phones it sits above the cursor bar; not printed.
 
 ## [1.36.0] - 2026-12-11
 
