@@ -2,6 +2,24 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.37.0] - 2026-12-11
+
+### Added
+- Menu bar above the toolbar (sheet SN 45): File (open, save configuration, export, print, close), View (show or hide Phasor, Harmonic, Impedance, Fault Location, Digital, Signal Timing, SOE with a tick when shown; signals and groups; reset zoom; theme), Tools (group, transformed, scaled and math traces, sequence components, trigger time, box zoom), Analysis (Fault Analysis, fault summary, zone characteristics, remote record, L/R synchronisation; transformer fault analysis shown as planned) and Help (user guide, calculations, About). Each item runs the same action as its toolbar button; items that need a record are greyed out until one is open. Sticky on desktop; the toolbar, Time Line and pop-ups sit below it.
+- L/R synchronisation button (SN 42): disabled until both records are open; green for automatic sync (fault inception or timestamps), amber for a manual offset; a short status pop-up shows the mode and offset whenever the synchronisation result changes.
+- Fault summary times (SN 47): relay time (inception to trip signal), CB time (trip to breaker-open signal, or to the end of the fault current, marked *) and fault clearing time in one line; signal names in the tooltips.
+- Print layout (SN 25.5): each analog chart prints full width with its value tables side by side underneath; a three-phase group chart gets a page of its own and single-signal charts go two to a page.
+
+### Changed
+- RMD phase-ground R (SN 29.9e): R = X·cot φ + RF, with RF = Im(V·(Z1·I)*) / Im(3I2·(Z1·I)*) (I = compensated loop current, fault current always 3I2 as SIGRA). Matches the Impedance Calculator / SIGRA reactance-method values exactly (11.215 + j4.354 Ω on its AN example). Fault Analysis and Impedance Analysis give the same values. Phase-phase RMD R is unchanged (X·cot φ).
+- Distance to fault no longer changes with the impedance method (SN 29.24): reactance and impedance-magnitude location, the main loop and the automatic fault time use the compensated loop (k0, or kr/kx when chosen); RMD and SARC change only the impedance shown.
+- Mutual coupling (SN 29.22): no more warnings when mutual compensation is on without R0M/X0M, or with a long-line method; the compensation is simply not applied where it does not exist.
+- Line parameters panel (SN 29.23) and zone builder settings (SN 30.20): the P/S switch looks like the one in the header, and the switch and icons sit at the right of the panel title.
+- Icons in place of button texts (SN 30.20, 32.8, 44): Zones, Settings (gear), Fit and both Table buttons.
+- Import and export icons (SN 40): export is the up arrow and import the down arrow everywhere (RIO import/export, Export COMTRADE, SOE export to Excel, line parameters).
+- Fault Location C1 / C2 buttons (SN 32.9, 36.8) are shared by the L and R tabs, and the Remote column shows the other end's pre-fault and fault phasors at the same instants (each end keeps a coarse whole-record phasor series for this).
+- Help updated for all of the above.
+
 ## [1.36.0] - 2026-12-11
 
 ### Added

@@ -41,6 +41,26 @@
         .header-center { display: flex; gap: 6px; align-items: center; justify-content: center; flex: 1; min-width: max-content; padding: 0 10px; }
         .header-right { display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex: 1; min-width: max-content; }
 
+        /* Menu bar above the toolbar: File, View, Tools, Analysis, Help (each item runs the same action as its toolbar button) */
+        .menu-bar { position: sticky; top: 0; z-index: 102; height: 28px; box-sizing: border-box; display: flex; align-items: stretch; gap: 2px; padding: 0 8px; background: var(--bg-color); border-bottom: 1px solid var(--border-color); font-size: 0.84em; user-select: none; }
+        .mb-menu { position: relative; display: flex; }
+        .mb-top { background: transparent !important; color: var(--text-main) !important; border: 0 !important; box-shadow: none !important; padding: 0 10px !important; border-radius: 4px !important; font-size: 1em; transform: none !important; cursor: pointer; }
+        .mb-top:hover, .mb-menu.open .mb-top { background: var(--input-bg) !important; }
+        .mb-drop { display: none; position: absolute; top: 100%; left: 0; min-width: 240px; background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); padding: 4px 0; z-index: 1001; }
+        .mb-menu.open .mb-drop { display: block; }
+        .mb-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent !important; color: var(--text-main) !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 6px 14px 6px 10px !important; font-size: 1em; transform: none !important; cursor: pointer; white-space: nowrap; }
+        .mb-item:hover:not(:disabled) { background: var(--input-bg) !important; }
+        .mb-item:disabled { opacity: 0.4; cursor: default; }
+        .mb-item .mb-chk { width: 14px; text-align: center; color: var(--primary-color); font-weight: 700; flex: none; }
+        .mb-item em { margin-left: auto; padding-left: 18px; font-style: normal; color: var(--text-muted); font-size: 0.9em; }
+        .mb-sep { height: 1px; background: var(--border-color); margin: 4px 0; }
+        .menu-bar ~ .control-panel { top: 28px; }
+        @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
+            .menu-bar { position: static; height: 34px; overflow-x: auto; padding: 0 4px; }
+            .mb-drop { position: fixed; top: 34px; left: 8px; right: 8px; min-width: 0; max-height: 75vh; overflow-y: auto; }
+            .mb-item { padding: 10px 14px 10px 10px !important; }
+        }
+        @media print { .menu-bar { display: none !important; } }
         .control-group { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
         .control-group label { font-size: 0.65em; color: var(--text-muted); text-transform: uppercase; font-weight: 600; line-height: 1; white-space: nowrap; }
         
@@ -234,7 +254,7 @@
         .zv-table-wrap[style*="display: none"] { display: none; }
         /* Analysis area: the shared Time Line stays pinned under the toolbar while Phasor, Harmonic and Impedance scroll past, up to the digital chart */
         .analysis-zone { display: flex; flex-direction: column; gap: 15px; }
-        #row-TimeLine { position: sticky; top: 75px; z-index: 60; flex-direction: column; gap: 4px; box-shadow: 0 4px 8px -2px rgba(0,0,0,0.25); }
+        #row-TimeLine { position: sticky; top: 103px; z-index: 60; flex-direction: column; gap: 4px; box-shadow: 0 4px 8px -2px rgba(0,0,0,0.25); }
         #row-TimeLine .chart-header { margin-bottom: 0; }
         #row-TimeLine .tl-tools { display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: flex-end; flex: 1 1 auto; }
         #row-TimeLine.tl-hidden > .pv-timeline { display: none; }
@@ -306,7 +326,7 @@
         @media screen and (max-width: 768px) { .help-wrap { flex-direction: column; } .help-toc { width: auto; max-height: 26vh; border-right: 0; border-bottom: 1px solid var(--border-color); } .help-body { padding: 4px 14px 40vh; } .modal-content.help-modal { height: 90vh; max-height: 90vh; } }
         @media print { .help-q, #helpBtn, #helpModal { display: none !important; } }
         /* automatic fault summary: a card at the top right after a record is opened */
-        #faultSummary { position: fixed; top: 84px; right: 16px; z-index: 950; width: 360px; max-width: calc(100vw - 32px); background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); border-left: 4px solid #dc2626; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 0.86em; animation: fsIn 0.25s ease-out; }
+        #faultSummary { position: fixed; top: 112px; right: 16px; z-index: 950; width: 360px; max-width: calc(100vw - 32px); background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); border-left: 4px solid #dc2626; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 0.86em; animation: fsIn 0.25s ease-out; }
         #faultSummary.fs-none { border-left-color: #10b981; }
         @keyframes fsIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
         #faultSummary .fs-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 12px; border-bottom: 1px solid var(--border-color); }
@@ -326,11 +346,16 @@
         .about-footer b { color: var(--text-main); font-weight: 600; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .about-footer { margin-bottom: calc(64px + env(safe-area-inset-bottom)); padding: 8px 12px; } }
         @media print { .about-footer { display: none !important; } }
+        .about-footer.help-flash { animation: helpFlash 1.2s ease-out; }
         .fa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .fa-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: var(--table-bg); }
         .fa-box.fa-wide { grid-column: 1 / -1; }
-        .fa-box h4 { margin: 0 0 8px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .fa-units { display: inline-flex; gap: 12px; text-transform: none; letter-spacing: 0; color: var(--text-main); font-weight: normal; font-size: 1.05em; }
+        .fa-box h4 { margin: 0 0 8px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); display: flex; justify-content: flex-start; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .fa-box h4 .fa-units { margin-left: auto; }
+        .pv-chip.chip-icon { display: inline-flex; align-items: center; justify-content: center; padding: 3px 7px; line-height: 0; }
+        .pv-chip.chip-icon svg { width: 15px; height: 15px; }
+        .fa-units .toggle-container label { padding: 4px 9px; }
+        .fa-units { display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; color: var(--text-main); font-weight: normal; font-size: 1.05em; }
         .fa-units label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
         .fa-row { display: grid; grid-template-columns: 175px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.85em; color: var(--text-muted); }
         .fa-row > span:first-child { white-space: nowrap; }
@@ -350,6 +375,15 @@
         .rec-tabs button { border-radius: 0; box-shadow: none; padding: 6px 11px; background: var(--input-bg); color: var(--text-muted); transform: none; font-weight: bold; font-size: 0.85em; margin: 0; }
         .rec-tabs button.active { background: var(--primary-color); color: #fff; }
         .rec-tabs button.empty:not(.active) { opacity: 0.55; }
+        .rec-tabs #recSyncBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .rec-tabs #recSyncBtn.sync-auto { background: #10b981; color: #fff; }
+        .rec-tabs #recSyncBtn.sync-manual { background: #f59e0b; color: #fff; }
+        #appToast { position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 960; background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); border-left: 4px solid var(--primary-color); border-radius: 8px; padding: 8px 14px; font-size: 0.85em; box-shadow: 0 8px 24px rgba(0,0,0,0.4); cursor: pointer; max-width: 90vw; transition: opacity 0.4s; animation: fsIn 0.25s ease-out; }
+        #appToast span { color: var(--text-muted); }
+        #appToast.toast-auto { border-left-color: #10b981; } #appToast.toast-manual { border-left-color: #f59e0b; }
+        #appToast.toast-out { opacity: 0; }
+        @media screen and (max-width: 768px) { #appToast { top: 8px; } }
+        @media print { #appToast { display: none !important; } }
         @media print { .rec-tabs { display: none !important; } }
         .zb-modal > .fa-box { margin-bottom: 12px; }
         .zb-shared { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
@@ -487,6 +521,14 @@
 			}
             
             #digital-cursor-table-container { display: none !important; }
+            /* stacked layout: chart on top, its value tables side by side underneath; page breaks set by preparePrintLayout */
+            body.print-stack .chart-row[id^="row-A-"], body.print-stack .chart-row[id^="row-G-"] { flex-direction: column !important; margin-bottom: 10px; }
+            body.print-stack .chart-row[id^="row-A-"] .canvas-section, body.print-stack .chart-row[id^="row-G-"] .canvas-section { width: 100% !important; }
+            body.print-stack .chart-row[id^="row-A-"] .table-section, body.print-stack .chart-row[id^="row-G-"] .table-section { width: 100% !important; min-width: 0 !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 8px; height: auto !important; max-height: none !important; overflow: visible !important; }
+            body.print-stack .chart-row[id^="row-A-"] .table-section > div:not(.action-box), body.print-stack .chart-row[id^="row-G-"] .table-section > div:not(.action-box) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; gap: 8px !important; width: 100% !important; max-height: none !important; overflow: visible !important; padding-right: 0 !important; }
+            body.print-stack .chart-row[id^="row-A-"] .table-section table, body.print-stack .chart-row[id^="row-G-"] .table-section table { width: 100% !important; margin: 0 !important; }
+            body.print-stack .chart-row[id^="row-A-"] .table-section > .action-box, body.print-stack .chart-row[id^="row-G-"] .table-section > .action-box { display: none !important; }
+            body.print-stack .chart-row.print-break-after { break-after: page !important; page-break-after: always !important; }
 			
 			#row-D {
 				display: block !important; 
@@ -698,6 +740,56 @@
     </div>
 </div>
 
+<nav class="menu-bar" id="menuBar" aria-label="Menu">
+    <div class="mb-menu"><button type="button" class="mb-top">File</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-act="open" data-free="1"><span class="mb-chk"></span>Open record or configuration…</button>
+        <button type="button" class="mb-item" data-click="saveConfigBtn"><span class="mb-chk"></span>Save configuration</button>
+        <button type="button" class="mb-item" data-click="openExportModalBtn"><span class="mb-chk"></span>Export COMTRADE…</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-click="printBtn"><span class="mb-chk"></span>Print to PDF…</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-click="homeBtn"><span class="mb-chk"></span>Close record (Home)</button>
+    </div></div>
+    <div class="mb-menu"><button type="button" class="mb-top">View</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-sec="row-PhasorView"><span class="mb-chk"></span>Phasor View</button>
+        <button type="button" class="mb-item" data-sec="row-HarmonicView"><span class="mb-chk"></span>Harmonic View</button>
+        <button type="button" class="mb-item" data-sec="row-ImpedanceView"><span class="mb-chk"></span>Impedance Analysis</button>
+        <button type="button" class="mb-item" data-sec="row-FaultLocation"><span class="mb-chk"></span>Fault Location</button>
+        <button type="button" class="mb-item" data-sec="row-D"><span class="mb-chk"></span>Digital Event Chart</button>
+        <button type="button" class="mb-item" data-sec="row-SignalTiming"><span class="mb-chk"></span>Signal Timing</button>
+        <button type="button" class="mb-item" data-sec="row-Chronological-SOE"><span class="mb-chk"></span>Sequence of Events</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-click="openVisModalBtn"><span class="mb-chk"></span>Signals and groups…</button>
+        <button type="button" class="mb-item" data-click="resetZoomBtn"><span class="mb-chk"></span>Reset zoom</button>
+        <button type="button" class="mb-item" data-click="themeToggleBtn" data-free="1"><span class="mb-chk"></span>Light / dark theme</button>
+    </div></div>
+    <div class="mb-menu"><button type="button" class="mb-top">Tools</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-click="openGroupModalBtn"><span class="mb-chk"></span>Group signals…</button>
+        <button type="button" class="mb-item" data-click="openTransformModalBtn"><span class="mb-chk"></span>Transformed trace…</button>
+        <button type="button" class="mb-item" data-click="openScaleModalBtn"><span class="mb-chk"></span>Scaled trace…</button>
+        <button type="button" class="mb-item" data-click="openMathModalBtn"><span class="mb-chk"></span>Math trace…</button>
+        <button type="button" class="mb-item" data-click="openSeqModalBtn"><span class="mb-chk"></span>Sequence components…</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-click="openTriggerModalBtn"><span class="mb-chk"></span>Adjust trigger time…</button>
+        <button type="button" class="mb-item" data-click="boxZoomBtn"><span class="mb-chk"></span>Box zoom<em>Esc cancels</em></button>
+    </div></div>
+    <div class="mb-menu"><button type="button" class="mb-top">Analysis</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-click="faultAnalysisBtn"><span class="mb-chk"></span>Fault Analysis…</button>
+        <button type="button" class="mb-item" data-act="summary"><span class="mb-chk"></span>Fault summary</button>
+        <button type="button" class="mb-item" data-act="zones"><span class="mb-chk"></span>Zone characteristics…</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-act="remote"><span class="mb-chk"></span>Remote end record (R)</button>
+        <button type="button" class="mb-item" data-click="recSyncBtn"><span class="mb-chk"></span>Local / remote synchronisation…</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" disabled data-never="1" title="Planned: see the design notes"><span class="mb-chk"></span>Transformer fault analysis<em>planned</em></button>
+    </div></div>
+    <div class="mb-menu"><button type="button" class="mb-top">Help</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-act="help" data-free="1"><span class="mb-chk"></span>User guide</button>
+        <button type="button" class="mb-item" data-act="helpcalc" data-free="1"><span class="mb-chk"></span>Calculations reference</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-act="about" data-free="1"><span class="mb-chk"></span>About</button>
+    </div></div>
+</nav>
 <div class="control-panel">
     <div class="header-left">
         <div class="control-group">
@@ -727,7 +819,7 @@
         <button id="openVisModalBtn" class="btn-view tool-btn" title="Views & Visibility"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
         <button id="openTriggerModalBtn" class="btn-config tool-btn" title="Adjust Trigger Time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></button>
         <button id="printBtn" class="btn-default tool-btn" title="Print to PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
-        <button id="openExportModalBtn" class="btn-export tool-btn" title="Export COMTRADE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
+        <button id="openExportModalBtn" class="btn-export tool-btn" title="Export COMTRADE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></button>
         <button id="saveConfigBtn" class="btn-config tool-btn" title="Save Configuration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button>
         <button id="loadConfigBtn" class="btn-config tool-btn" title="Load Configuration" onclick="openFilePicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></button>
         <button id="boxZoomBtn" class="btn-default tool-btn" title="Box Zoom (Esc to cancel)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="11" cy="11" r="3"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
@@ -1057,7 +1149,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
-<li><b>Fault summary:</b> when a record is opened, a card at the top right gives the fault type, inception and clearing times, fault current, faulted voltage, loop impedance, distance (once the line parameters are entered in Fault Analysis) and the first trip and breaker-open signals (found by channel name), timed from inception. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it.</li>
+<li><b>Fault summary:</b> when a record is opened, a card at the top right gives the fault type, inception and clearing times, fault current, faulted voltage, loop impedance, distance (once the line parameters are entered in Fault Analysis) and the first trip and breaker-open signals (found by channel name), timed from inception. <b>Times</b>: relay (inception to trip), CB (trip to breaker open, or to the end of the fault current, marked *) and fault clearing (inception to the end of the fault current); hover a time for its signal name. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -1082,8 +1174,9 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 <p>The phasor magnitude is an RMS value of the fundamental. Instantaneous values are the raw scaled samples (a&middot;x + b from the CFG).</p>
 </section>
 
-<section id="help-tools" data-toc="Toolbar buttons">
-<h2>Toolbar buttons</h2>
+<section id="help-tools" data-toc="Menu bar &amp; toolbar">
+<h2>Menu bar and toolbar</h2>
+<p>The <b>menu bar</b> at the top holds every action of the toolbar in words: <b>File</b> (open, save configuration, export, print, close), <b>View</b> (show or hide each section, ticked when shown; signals and groups; reset zoom; theme), <b>Tools</b> (groups, traces, math, sequence components, trigger time, box zoom), <b>Analysis</b> (Fault Analysis, fault summary, zone characteristics, remote record and synchronisation) and <b>Help</b> (this guide, the calculations, About). Items that need a record are greyed out until one is open.</p>
 <dl>
 <dt>Home</dt><dd>Closes the record (after asking) and returns to the start page.</dd>
 <dt>Group Signals</dt><dd>Builds a three-phase group from three signals (red, yellow, blue). Groups are drawn on one chart and are the input for sequence components, power, the Phasor / Harmonic / Impedance views and Fault Analysis. Groups are found automatically from channel names when the record opens.</dd>
@@ -1094,11 +1187,11 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 <dt>Fault Analysis</dt><dd>Fault type, fault timing, impedance and distance to fault, see <a data-go="fault">Fault Analysis</a>.</dd>
 <dt>Views &amp; Visibility</dt><dd>Shows or hides each chart, group and section.</dd>
 <dt>Adjust Trigger Time</dt><dd>Replaces the trigger date and time (DD/MM/YYYY,HH:mm:ss.ffffff), for example to correct a relay clock. The time axis stays relative to the trigger; absolute times (SOE, export) use the new value.</dd>
-<dt>Print to PDF</dt><dd>Prints the chosen parts (analog traces, digital chart, Signal Timing, SOE, Phasor, Harmonic, Impedance, Fault Location) in the order they have on the page, with a summary page of the record and settings.</dd>
+<dt>Print to PDF</dt><dd>Prints the chosen parts (analog traces, digital chart, Signal Timing, SOE, Phasor, Harmonic, Impedance, Fault Location) in the order they have on the page, with a summary page of the record and settings. Each chart prints full width with its value tables side by side underneath: a three-phase group chart on a page of its own, single-signal charts two to a page.</dd>
 <dt>Export COMTRADE</dt><dd>Writes a new record (1991, 1999 or 2013 CFG+DAT, or 2013 CFF; ASCII or BINARY) with the chosen analog and digital channels, including math traces, in primary or secondary values.</dd>
 <dt>Save / Load Configuration</dt><dd>Saves the groups, math traces, colours and view settings to a JSON file, to apply again to this or a similar record (Load, or drop the JSON on the page).</dd>
 <dt>Box Zoom / Reset Zoom</dt><dd>Box Zoom: drag a rectangle on any chart to zoom the time axis (Esc cancels). Reset Zoom shows the whole record.</dd>
-<dt>L / R and &#8644;</dt><dd>Tabbed view for a local and a remote record, see <a data-go="tabs">Two-ended analysis</a>.</dd>
+<dt>L / R and &#8644;</dt><dd>Tabbed view for a local and a remote record, see <a data-go="tabs">Two-ended analysis</a>. &#8644; is active once both records are open: green = automatic synchronisation, amber = manual offset.</dd>
 <dt>T1, T2, &Delta;T</dt><dd>Cursor times. Type a time into T1 or T2 and press Enter to move the cursor there; &Delta;T = T2 &minus; T1.</dd>
 <dt>Sun / moon</dt><dd>Light or dark theme.</dd>
 </dl>
@@ -1263,10 +1356,11 @@ kr  = RE/RL = (R0 &minus; R1) / (3&middot;R1)    kx = XE/XL = (X0 &minus; X1) / 
 <dl>
 <dt>k0 compensated</dt><dd>Z = V<sub>a</sub> / (I<sub>a</sub> + k0&middot;IN + k0M&middot;INp), with complex k0.</dd>
 <dt>kr, kx (RE/RL, XE/XL)</dt><dd>As Siemens relays: R and X found separately from V = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&middot;IN + kxM&middot;INp) (two real equations, two unknowns).</dd>
-<dt>RMD</dt><dd>Siemens-style reactance method: the impedance is put on the line angle and fault resistance is removed with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle).</dd>
+<dt>RMD</dt><dd>Siemens-style reactance method: X is found with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle), so fault resistance does not change it. R = X&middot;cot &phi; + R<sub>F</sub>, where R<sub>F</sub> is the fault resistance referred to the loop current (always with 3I2 as the fault current, as SIGRA). Phase-phase loops give R = X&middot;cot &phi;.</dd>
 <dt>SARC</dt><dd>MiCOM-style: the k0 loop impedance is split into the line part (on the line angle) and the rest; the rest (fault resistance seen with the compensated current) is referred to the phase current. X is kept.</dd>
 </dl>
 <p><b>Impedance, phase-phase:</b> plain loop V<sub>LL</sub> / I<sub>LL</sub>, or RMD with I2<sub>a</sub> &minus; I2<sub>b</sub> as polarising current.</p>
+<p>The impedance method changes only the impedance shown (tables, R-X plots). The distance always uses the compensated loop (k0, or kr/kx when chosen), so choosing RMD or SARC does not move the fault. The RMD-type distance is the <i>Negative-sequence Takagi</i> location method (the same formula).</p>
 <p><b>Location (distance to fault)</b>, single-ended, d in km:</p>
 <dl>
 <dt>Reactance</dt><dd>d = X<sub>loop</sub> / X1. Correct for a solid fault; fault resistance with infeed from the other end adds an error.</dd>
@@ -1297,6 +1391,7 @@ I<sub>ref</sub> = &Delta;I<sub>loop</sub> (Takagi), IN (modified Takagi), I2 of 
 <li>Distance-versus-time chart over the fault window, with the chosen fault time; a flat line means a steady, trustworthy result.</li>
 <li>Tables: Line Parameter Summary, Residual Compensation (k0, k0M, kr, kx, krM, kxM), Pre-Fault Phasors and Fault Phasors (IA, IB, IC, IN, IN parallel, VA, VB, VC). With a remote record loaded, the phasor tables add a Remote column (Local is always first).</li>
 <li>Two-ended result row with a drop-down to choose the method (default: best).</li>
+<li>The C1 / C2 buttons are the same in the L and R tabs, and the Remote column shows the other end's phasors at the same instants (through the sync offset).</li>
 </ul>
 </section>
 
@@ -1346,9 +1441,10 @@ kr/kx: Va = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&m
 <h3>RMD (reactance method, Siemens)</h3>
 <span class="help-f">u1 = Z1 / |Z1|   (unit vector on the line angle &phi;)
 m  = Im(V<sub>loop</sub> &middot; I<sub>p</sub>*) / Im(u1 &middot; I<sub>loop</sub> &middot; I<sub>p</sub>*)
-Z  = m &middot; u1      &rArr;  X = m&middot;sin &phi;,  R = X&middot;cot &phi;
-I<sub>p</sub> = I2 of the faulted phase (or I0), turned by the compensation angle; PP loops: I2a &minus; I2b</span>
-<p>The fault resistance drops out because its voltage drop is in phase with I<sub>p</sub>. The R shown is the line part on the line angle (relays such as SIGRA add their own fault-resistance term).</p>
+X  = m&middot;sin &phi;
+R  = X&middot;cot &phi; + R<sub>F</sub>,   R<sub>F</sub> = Im(V<sub>loop</sub> &middot; (Z1&middot;I<sub>loop</sub>)*) / Im(3I2 &middot; (Z1&middot;I<sub>loop</sub>)*)     (phase-ground)
+I<sub>p</sub> = I2 of the faulted phase (or I0), turned by the compensation angle; PP loops: I2a &minus; I2b, R = X&middot;cot &phi;</span>
+<p>X is free of fault resistance because the fault-resistance drop is in phase with I<sub>p</sub>. R<sub>F</sub> is the fault resistance as seen in the loop, found the same way with the loop current as reference; this matches SIGRA and the Impedance Calculator.</p>
 <h3>SARC (MiCOM)</h3>
 <span class="help-f">Zm = V<sub>a</sub> / I<sub>loop</sub>     (k0 loop)
 R<sub>line</sub> = Xm &middot; R1/X1
@@ -1488,6 +1584,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     }
 
     // Charts taller than this (screen px) are drawn shorter for printing so each fits on a page.
+    const PRINT_STACK_W = 1000, PRINT_GROUP_H = 430, PRINT_SINGLE_H = 125;   // stacked print layout: chart width and heights (A4 landscape)
     const PRINT_MAX_CHART_PX = 480, PRINT_MIN_CHART_PX = 150, PRINT_TALL_TABLES_PX = 600, PRINT_EST_CANVAS_W = 655;
     function refreshDigitalChart() { const d = charts.find(c => c.canvas && c.canvas.closest('#row-D')); if (d) { d.options.scales.y.position = digitalNamesOnRight() ? 'right' : 'left'; d.update('none'); } }
     function preparePrintLayout() {
@@ -1501,26 +1598,22 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             const tables = row.querySelector('.table-section');
             row.classList.toggle('print-tall', !!tables && tables.getBoundingClientRect().height > PRINT_TALL_TABLES_PX);
         });
-        // Make each analog/group chart end level with the value tables beside it (rows whose tables are
-        // too tall for that keep their own chart height and print the tables underneath).
-        charts.forEach(chart => {
-            const cont = chart.canvas && chart.canvas.parentElement; const row = cont && cont.closest('.chart-row');
-            if (!row || row.id === 'row-D' || !/^row-[AG]-/.test(row.id) || row.classList.contains('print-tall') || row.style.display === 'none') return;
-            const tables = row.querySelector('.table-section'); if (!tables) return;
-            const target = Math.round(tables.getBoundingClientRect().bottom - cont.getBoundingClientRect().top);
-            const h = Math.max(PRINT_MIN_CHART_PX, Math.min(PRINT_MAX_CHART_PX, target));
-            // Redraw the chart at about its printed width (A4 landscape) and the matching height; print CSS
-            // then scales it to the page width keeping that shape.
-            if (cont.dataset.printOrigHeight === undefined) cont.dataset.printOrigHeight = cont.style.height;
-            cont.dataset.printOrigWidth = cont.style.width;
-            cont.style.width = PRINT_EST_CANVAS_W + 'px'; cont.style.height = h + 'px'; chart.resize();
-            // A single short table: stretch its rows so the table ends level with the (minimum-height) chart
-            const tbls = tables.querySelectorAll('table');
-            if (target < h && tbls.length === 1) {
-                const tb = tbls[0];
-                tb.dataset.printOrigTableHeight = tb.style.height;
-                tb.style.height = Math.round(tb.getBoundingClientRect().height + (h - target)) + 'px';
+        // Page layout (Nahid's design): every chart prints full width with its value tables side by side underneath;
+        // a three-phase group chart gets a page of its own, single-signal charts go two to a page.
+        document.body.classList.add('print-stack');
+        const rows = [...document.querySelectorAll('.chart-row')].filter(r => /^row-[AG]-/.test(r.id) && r.style.display !== 'none');
+        let singles = 0;
+        rows.forEach((row, i) => {
+            const group = row.id.startsWith('row-G-'), next = rows[i + 1];
+            const chart = charts.find(c => c.canvas && c.canvas.closest('.chart-row') === row), cont = chart && chart.canvas.parentElement;
+            if (cont) {
+                if (cont.dataset.printOrigHeight === undefined) cont.dataset.printOrigHeight = cont.style.height;
+                cont.dataset.printOrigWidth = cont.style.width;
+                cont.style.width = PRINT_STACK_W + 'px'; cont.style.height = (group ? PRINT_GROUP_H : PRINT_SINGLE_H) + 'px'; chart.resize();
             }
+            let brk;
+            if (group) { brk = true; singles = 0; } else { singles++; brk = singles === 2 || !next || next.id.startsWith('row-G-'); if (brk) singles = 0; }
+            row.classList.toggle('print-break-after', brk);
         });
     }
     function restorePrintLayout() {
@@ -1530,6 +1623,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         document.querySelectorAll('[data-print-orig-width]').forEach(cont => { cont.style.width = cont.dataset.printOrigWidth; delete cont.dataset.printOrigWidth; });
         charts.forEach(c => c.resize());
         document.querySelectorAll('.chart-row.print-tall').forEach(row => row.classList.remove('print-tall'));
+        document.body.classList.remove('print-stack'); document.querySelectorAll('.chart-row.print-break-after').forEach(row => row.classList.remove('print-break-after'));
     }
 
     // For printing, the digital chart is drawn as one picture per page, every one with its own time axis. Each page
@@ -2597,7 +2691,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     // offset). The line parameters of Fault Analysis are shared by both ends.
     const REC_TAB_KEY = 'comtradeAnalyzer.recTab', REC_INFO_KEY = 'comtradeAnalyzer.recInfo', REC_SYNC_KEY = 'comtradeAnalyzer.recSync';
     let recTab = (() => { try { return sessionStorage.getItem(REC_TAB_KEY) === 'R' ? 'R' : 'L'; } catch (e) { return 'L'; } })();
-    let pendingRecTab = null, recHomeTab = null;
+    let pendingRecTab = null, recHomeTab = null, lastSyncToast = null;
     const recKey = (t) => PERSIST_KEY + (t === 'R' ? '_R' : ''), recStateKey = (t) => STATE_KEY + (t === 'R' ? '.R' : '');
     const sessGet = (k, d) => { try { const v = JSON.parse(sessionStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } };
     const sessSet = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -2637,6 +2731,22 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             const t = b.dataset.tab, i = info[t]; b.classList.toggle('active', recHomeTab ? t === recHomeTab : t === recTab); b.classList.toggle('empty', !i);
             b.title = (t === 'L' ? 'Local end' : 'Remote end') + (i ? `: ${i.name}` : ': click to open the remote record');
         });
+        // sync button: only with both records; green = automatic (inception or timestamps), amber = manual offset
+        const sb = document.getElementById('recSyncBtn'), both = !!(info.L && info.R), s = recSync();
+        if (sb) {
+            sb.disabled = !both; sb.classList.toggle('sync-auto', both && s.mode !== 'manual'); sb.classList.toggle('sync-manual', both && s.mode === 'manual');
+            if (both) { const o = recOffset(); sb.title = `Local / remote synchronisation: ${s.mode === 'manual' ? 'manual' : 'automatic'}, offset ${(o.off * 1000).toFixed(2)} ms (${o.how}). Click to change.`; }
+            else sb.title = 'Local / remote synchronisation (open both the local and the remote record first)';
+            // status pop-up whenever the synchronisation result changes
+            if (both) { const o = recOffset(), key = s.mode + '|' + o.off.toFixed(6) + '|' + o.how; if (key !== (lastSyncToast = lastSyncToast || sessGet('comtradeAnalyzer.syncToast', ''))) { lastSyncToast = key; sessSet('comtradeAnalyzer.syncToast', key); showToast(`<b>L / R synchronised</b> · ${s.mode === 'manual' ? 'manual offset' : 'automatic'} · offset ${(o.off * 1000).toFixed(2)} ms<br><span>${escapeHtml(o.how)}</span>`, s.mode === 'manual' ? 'toast-manual' : 'toast-auto'); } }
+        }
+    }
+    // short status pop-up under the header (closes by itself after a few seconds, or on a click)
+    function showToast(html, cls) {
+        let el = document.getElementById('appToast'); if (el) el.remove();
+        el = document.createElement('div'); el.id = 'appToast'; el.className = cls || ''; el.innerHTML = html; el.title = 'Click to close';
+        el.addEventListener('click', () => el.remove()); document.body.appendChild(el);
+        setTimeout(() => { if (el.isConnected) { el.classList.add('toast-out'); setTimeout(() => el.remove(), 400); } }, 5000);
     }
     function recCarry() {
         const f = timeUnit === 'ms' ? 1000 : 1, ch = charts.find(c => c && c.scales && c.scales.x);
@@ -2654,7 +2764,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     function switchRecTab(t) {
         if (!cfgData || t === recTab) return;
         saveViewState();
-        const carry = recCarry(), from = recTab, shared = {}; FA_PARAMS.concat(['units', 'twoEndSel']).forEach(k => { shared[k] = faState[k]; });
+        const carry = recCarry(), from = recTab, shared = {}; FA_PARAMS.concat(['units', 'twoEndSel', 'pre', 'at']).forEach(k => { shared[k] = faState[k]; });
         persistDbRequest('readonly', store => store.get(recKey(t))).then(record => {
             if (!record || !record.cfg || !record.dat) { pendingRecTab = { t, carry, shared, at: Date.now() }; showRecHome(t); return; }
             recTab = t; try { sessionStorage.setItem(REC_TAB_KEY, t); } catch (e) {}
@@ -2700,7 +2810,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
 </div>`;
             document.body.appendChild(m);
             m.querySelector('.close-btn').addEventListener('click', () => { m.style.display = 'none'; }); m.addEventListener('click', (e) => { if (e.target === m) m.style.display = 'none'; });
-            const upd = () => { const s = recSync(); s.mode = m.querySelector('#rs-mode').value; s.manualMs = parseFloat(m.querySelector('#rs-ms').value) || 0; sessSet(REC_SYNC_KEY, s); paintRecSync(); };
+            const upd = () => { const s = recSync(); s.mode = m.querySelector('#rs-mode').value; s.manualMs = parseFloat(m.querySelector('#rs-ms').value) || 0; sessSet(REC_SYNC_KEY, s); paintRecSync(); paintRecTabs(); };
             m.querySelector('#rs-mode').addEventListener('change', upd); m.querySelector('#rs-ms').addEventListener('input', upd);
             // arrow keys nudge the offset by 0.1 ms (Shift: 1 ms)
             m.querySelector('#rs-ms').addEventListener('keydown', (e) => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); const el = e.target, st = e.shiftKey ? 1 : 0.1; el.value = ((parseFloat(el.value) || 0) + (e.key === 'ArrowUp' ? st : -st)).toFixed(1); upd(); });
@@ -2743,7 +2853,11 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         const kp = viewS ? 1 / (E.pct || 1) : 1;
         const pack = (V, I, Np) => { const II = conv(I, ki); return { V: conv(V, kv), I: II, IN: cAdd(cAdd(II[0], II[1]), II[2]), Np: Np ? conv([Np], kp)[0] : null }; };
         const ok = best >= 0 && bd <= Math.max(E.dt || 0, 1 / (cfgData.sampleRate || 1000)) * 2;
-        return { tab: other, name: E.name, F: ok ? pack(E.V[best], E.I[best], E.Np ? E.Np[best] : null) : null, P: E.pre ? pack(E.pre.V, E.pre.I, E.pre.Np) : null };
+        // at a time outside the other end's fault window (or for the pre-fault phasors): its whole-record series
+        const near = (t) => { const A = E.all; if (!A || !A.t || !A.t.length) return null; let b = -1, d = Infinity; A.t.forEach((x, i) => { const e = Math.abs(x - t); if (e < d) { d = e; b = i; } }); return b >= 0 && d <= Math.max(A.dt || 0, 1 / (cfgData.sampleRate || 1000)) * 2 ? pack(A.V[b], A.I[b], A.Np ? A.Np[b] : null) : null; };
+        const F = ok ? pack(E.V[best], E.I[best], E.Np ? E.Np[best] : null) : near(tO);
+        const P = (r.kP >= 0 ? near(timeData[r.kP] / f + off) : null) || (E.pre ? pack(E.pre.V, E.pre.I, E.pre.Np) : null);
+        return { tab: other, name: E.name, F, P };
     }
     function twoEndCompute(rLocal) {
         const L = recEnd('L'), R = recEnd('R'); if (!L || !R) return null;
@@ -2920,7 +3034,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     function addHelpIcons() {
         HELP_SPOTS.forEach(([sel, topic]) => document.querySelectorAll(sel).forEach(h => { if (!h.querySelector('.help-q')) h.appendChild(helpIcon(topic)); }));
         document.querySelectorAll('#faultModal .fa-box > h4').forEach(h => {
-            if (h.querySelector('.help-q')) return; const k = Object.keys(HELP_FA_BOXES).find(t => h.textContent.trim().startsWith(t)); if (k) h.appendChild(helpIcon(HELP_FA_BOXES[k]));
+            if (h.querySelector('.help-q')) return; const k = Object.keys(HELP_FA_BOXES).find(t => h.textContent.trim().startsWith(t)); if (k) h.insertBefore(helpIcon(HELP_FA_BOXES[k]), h.querySelector('.fa-units'));
         });
         // charts and value tables: one ? on the first analog chart or group chart of the page
         const first = document.querySelector('#workspaceContainer .chart-row[id^="row-A-"] .chart-title-box, #workspaceContainer .chart-row[id^="row-G-"] .chart-title-box');
@@ -2964,10 +3078,49 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.help-q'); if (!b) return; e.preventDefault(); e.stopPropagation(); openHelp(b.dataset.help); }, true);
     addHelpIcons();
 
+    // ---- Menu bar: each item runs its toolbar button (data-click), shows or hides a section (data-sec) or a small action
+    (() => {
+        const bar = document.getElementById('menuBar'); if (!bar) return;
+        const closeAll = () => bar.querySelectorAll('.mb-menu.open').forEach(m => m.classList.remove('open'));
+        const secRow = (id) => document.getElementById(id);
+        const secShown = (row) => row && row.style.display !== 'none' && !row.classList.contains('section-collapsed') && !row.classList.contains('fold-collapsed');
+        const secToggleBtn = (row) => row.querySelector('.fold-btn') || [...row.querySelectorAll('.chart-header .section-toggle')].find(b => /^(Show|Hide) the/.test(b.title || ''));
+        const paint = (menu) => {
+            menu.querySelectorAll('.mb-item').forEach(it => {
+                if (it.dataset.never) return;
+                const has = !!cfgData;
+                if (it.dataset.sec) { const row = secRow(it.dataset.sec), btn = row && secToggleBtn(row); it.disabled = !btn; it.querySelector('.mb-chk').textContent = row && secShown(row) ? '✓' : ''; return; }
+                if (it.dataset.click) { const b = document.getElementById(it.dataset.click); it.disabled = !b || b.disabled || (!has && !it.dataset.free) || (it.dataset.click === 'recSyncBtn' && b.closest('#recTabs').style.display === 'none'); return; }
+                if (it.dataset.act === 'zones') { it.disabled = !document.querySelector('.zb-open'); return; }
+                it.disabled = !has && !it.dataset.free;
+            });
+        };
+        bar.addEventListener('click', (e) => {
+            const top = e.target.closest('.mb-top');
+            if (top) { const m = top.parentNode, was = m.classList.contains('open'); closeAll(); if (!was) { paint(m); m.classList.add('open'); } return; }
+            const it = e.target.closest('.mb-item'); if (!it || it.disabled) return; closeAll();
+            if (it.dataset.click) { document.getElementById(it.dataset.click).click(); return; }
+            if (it.dataset.sec) { const row = secRow(it.dataset.sec), btn = row && secToggleBtn(row); if (btn) { btn.click(); if (secShown(row)) row.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+            const a = it.dataset.act;
+            if (a === 'open') openFilePicker();
+            else if (a === 'summary') showFaultSummary();
+            else if (a === 'zones') { const b = document.querySelector('.zb-open'); if (b) b.click(); }
+            else if (a === 'remote') { const b = document.querySelector('#recTabs button[data-tab="R"]'); if (b) b.click(); }
+            else if (a === 'help') openHelp(null);
+            else if (a === 'helpcalc') openHelp('formulas');
+            else if (a === 'about') { const f = document.getElementById('aboutFooter'); f.scrollIntoView({ behavior: 'smooth', block: 'end' }); f.classList.remove('help-flash'); void f.offsetWidth; f.classList.add('help-flash'); }
+        });
+        // hovering another menu while one is open moves to it, as in a desktop menu bar
+        bar.addEventListener('mouseover', (e) => { const top = e.target.closest('.mb-top'); if (!top || !bar.querySelector('.mb-menu.open')) return; const m = top.parentNode; if (m.classList.contains('open')) return; closeAll(); paint(m); m.classList.add('open'); });
+        document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menuBar')) closeAll(); }, true);
+        document.addEventListener('touchstart', (e) => { if (!e.target.closest('#menuBar')) closeAll(); }, { capture: true, passive: true });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.querySelector('.mb-menu.open')) { closeAll(); e.stopImmediatePropagation(); } }, true);
+    })();
+
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.36.0', APP_RELEASE = '11 Dec 2026';
+    const APP_VERSION = '1.37.0', APP_RELEASE = '11 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -2980,7 +3133,6 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const unit = r.viewS ? 'sec' : 'pri', fI = (x) => x >= 1e3 ? (x / 1e3).toFixed(2) + ' kA' : x.toFixed(1) + ' A', fV = (x) => x >= 1e3 ? (x / 1e3).toFixed(2) + ' kV' : x.toFixed(1) + ' V';
         const phs = r.type.replace('G', '').split('').map(p => 'ABC'.indexOf(p));
         add('Inception', tm ? T(tm.kInc) : 'not found');
-        if (tm) add('Clearing', tm.cleared ? `${T(tm.kClr)} (duration ${((timeData[tm.kClr] - timeData[tm.kInc]) * msF).toFixed(1)} ms)` : 'not in the record');
         const I = r.F.I.map(cAbs), Ip = r.P.I.map(cAbs), V = r.F.V.map(cAbs), Vp = r.P.V.map(cAbs);
         const iMax = phs.reduce((a, b) => I[b] > I[a] ? b : a, phs[0]);
         add('Fault current', `I${'ABC'[iMax]} ${fI(I[iMax])}${/G$/.test(r.type) ? ', IN ' + fI(cAbs(r.IN)) : ''} (load ${fI(Math.max(...Ip))}, ${unit})`);
@@ -3006,8 +3158,18 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 return best;
             };
             const trip = first(/trip|trp/i, /block|blk|recv|rx\b|fail/i), cb = first(/(cb|52|brk|breaker|bkr).*(open|opn|off)|open/i, /close|cls|trip|cmd/i);
-            if (trip) add('Trip', `${((timeData[trip.k] - tInc) * msF).toFixed(1)} ms after inception (${escapeHtml(trip.nm.trim())})`);
-            if (cb) add('Breaker open', `${((timeData[cb.k] - tInc) * msF).toFixed(1)} ms after inception (${escapeHtml(cb.nm.trim())})`);
+            r.fsTrip = trip; r.fsCb = cb;
+        }
+        // protection times: relay (inception to trip), breaker (trip to breaker open, or to the end of the fault current)
+        // and fault clearing (inception to the end of the fault current); signal names in the tooltips
+        if (tm) {
+            const ms = (a, b) => ((timeData[b] - timeData[a]) * msF).toFixed(1) + ' ms', tip = (x) => x ? ` title="${escapeHtml(x.nm.trim())}"` : '';
+            const parts = [];
+            if (r.fsTrip) parts.push(`<span${tip(r.fsTrip)}>Relay <b>${ms(tm.kInc, r.fsTrip.k)}</b></span>`);
+            if (r.fsTrip && r.fsCb && r.fsCb.k >= r.fsTrip.k) parts.push(`<span${tip(r.fsCb)}>CB <b>${ms(r.fsTrip.k, r.fsCb.k)}</b></span>`);
+            else if (r.fsTrip && tm.cleared && tm.kClr >= r.fsTrip.k) parts.push(`<span title="Trip to the end of the fault current (no breaker position signal found)">CB <b>${ms(r.fsTrip.k, tm.kClr)}</b>*</span>`);
+            parts.push(tm.cleared ? `<span title="Inception to the end of the fault current">Clearing <b>${ms(tm.kInc, tm.kClr)}</b></span>` : '<span>Clearing: not in the record</span>');
+            add('Times', parts.join(' · '));
         }
         return { r, title: (filesLoaded.baseName || 'Record'), rows, text, note: r.hasParams ? '' : 'Enter the line parameters in Fault Analysis for the distance to fault.' };
     }
@@ -3070,6 +3232,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         Object.entries(TIPS).forEach(([sel, tip]) => document.querySelectorAll(sel).forEach(el => { if (!el.title) el.title = tip; }));
         // radio and check boxes: the label shows the same tooltip
         document.querySelectorAll('input[title]').forEach(el => { const l = el.id && document.querySelector(`label[for="${el.id}"]`); if (l && !l.title) l.title = el.title; });
+        document.querySelectorAll('.mb-top:not([title])').forEach(b => { b.title = `${b.textContent} menu`; });
         // section chips: All, or one diagram
         document.querySelectorAll('.pv-pick .pv-chip:not([title])').forEach(b => { b.title = b.dataset.value === '' ? 'Show every diagram' : b.dataset.value !== undefined ? 'Show or hide ' + b.textContent + ' (several can be chosen)' : b.textContent; });
         // zone builder table: each cell's control gets its column heading
@@ -4491,7 +4654,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const btnHigh = document.createElement('button'); btnHigh.className = 'icon-btn'; btnHigh.style.fontWeight = 'bold'; btnHigh.style.fontFamily = 'monospace'; btnHigh.innerHTML = '<span style="color:#ef4444; font-size: 1.2em;">&uarr;</span>'; btnHigh.title = 'Show High Events Only';
         const btnLow = document.createElement('button'); btnLow.className = 'icon-btn'; btnLow.style.fontWeight = 'bold'; btnLow.style.fontFamily = 'monospace'; btnLow.innerHTML = '<span style="color:#10b981; font-size: 1.2em;">&darr;</span>'; btnLow.title = 'Show Low Events Only';
         const btnExport = document.createElement('button'); btnExport.className = 'icon-btn'; btnExport.title = 'Export to Excel (XLSX)';
-        btnExport.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+        btnExport.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>`;
 
         const soeHide = document.createElement('button'); soeHide.className = 'icon-btn'; addFoldIcon(row, soeHide, 'SOE', 'the Sequence of Events');
         actionBox.appendChild(btnHigh); actionBox.appendChild(btnLow); actionBox.appendChild(btnExport); actionBox.appendChild(soeHide);
@@ -4838,6 +5001,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const x = +(+v).toFixed(d); return (Object.is(x, -0) ? 0 : x).toFixed(d);
     }
     const ICON_DOWNLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    // icons in place of button texts (Table, Zones, Settings)
+    const ICON_TABLE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>';
+    const ICON_ZONES = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 20 7 6 19 3 21 13 11 20"/><line x1="2" y1="20" x2="22" y2="20" stroke-dasharray="2 2"/></svg>';
+    const ICON_GEAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
     const ICON_EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>', ICON_EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
     const pvState = { id: 'row-PhasorView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], sizes: {} };
     const hvState = { id: 'row-HarmonicView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false], heights: {}, tables: {} };   // show: C1, C2 (at least one on)
@@ -5104,7 +5271,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
             hb.addEventListener('click', () => hideHarmonicCard(card));
             // Table button beside the hide icon, same height
-            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip hv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show or hide the harmonic table under the bar chart';
+            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip hv-tbtn chip-icon'; tb.innerHTML = ICON_TABLE; tb.title = 'Show or hide the harmonic table under the bar chart';
             tb.addEventListener('click', () => openHarmonicTable(card));
             const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(tb); btns.appendChild(hb); t.appendChild(btns);
             const info = document.createElement('div'); info.className = 'hv-info';
@@ -5239,13 +5406,13 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const cards = [Object.assign({ title: 'Phase-Phase', loop: 'PP' }, base), Object.assign({ title: 'Phase-Ground', loop: 'PG' }, base)];
         createAnalysisSection(zvState, 'Impedance Analysis', cards, (card, el) => {
             // Table button at the right of the card title
-            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip zv-tbtn'; tb.textContent = 'Table'; tb.title = 'Show or hide the impedance table';
+            const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pv-chip zv-tbtn chip-icon'; tb.innerHTML = ICON_TABLE; tb.title = 'Show or hide the impedance table';
             const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
             hb.addEventListener('click', () => hideSectionCard(zvState, card, drawImpedanceView));
             const t = el.querySelector('.pv-title'); t.classList.add('zv-title'); const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(tb); btns.appendChild(hb); t.appendChild(btns);
             const pc = document.createElement('div'); pc.className = 'zv-plot'; pc.style.height = (zvState.heights[card.title] || zvDefaultHeight()) + 'px';
             const cv = document.createElement('canvas'); pc.appendChild(cv);
-            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.innerHTML = ICON_FIT + '<span>Fit</span>'; fit.title = 'Fit the R-X plot to the points and zones (or double-click the plot). Left-drag: zoom to a box; right-drag: pan; drag on the R or X axis to zoom; pinch on a touch screen.';
+            const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'zv-fit'; fit.innerHTML = ICON_FIT; fit.title = 'Fit the R-X plot to the points and zones (or double-click the plot). Left-drag: zoom to a box; right-drag: pan; drag on the R or X axis to zoom; pinch on a touch screen.';
             fit.addEventListener('click', () => { card.rxUser = false; drawImpedanceView(); }); pc.appendChild(fit);
             const box = document.createElement('div'); box.className = 'zv-box'; pc.appendChild(box); card.boxEl = box;
             addRxBoxZoom(card, pc, cv);
@@ -5265,12 +5432,12 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         }, drawImpedanceView, (tools) => {
             // RIO import (icon), and remove (icon) once zones are shown; a RIO file dropped on the page is imported too
             const rio = document.createElement('div'); rio.className = 'pv-pick hv-cur zv-rio';
-            const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'section-toggle section-toggle-icon zv-rio-btn'; rb.innerHTML = ICON_UPLOAD;
+            const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'section-toggle section-toggle-icon zv-rio-btn'; rb.innerHTML = ICON_DOWNLOAD;
             rb.title = zvState.rio ? `Relay zones from ${zvState.rio.name}. Click to import another OMICRON RIO file (or drop one on the page).` : 'Import an OMICRON RIO file to show the relay zones on the R-X plots (or drop one on the page)';
             rb.addEventListener('click', () => pickRioFile()); rio.appendChild(rb);
             // export (icon) and remove (icon) while zones are shown: manual zones from the zone builder and / or imported ones
             {
-                const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'section-toggle section-toggle-icon zv-rio-btn zv-rio-export'; ex.innerHTML = ICON_DOWNLOAD;
+                const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'section-toggle section-toggle-icon zv-rio-btn zv-rio-export'; ex.innerHTML = ICON_UPLOAD;
                 ex.addEventListener('click', () => { if (zbHasZones()) exportZonesRio(); else exportImportedRio(); }); rio.appendChild(ex);
                 const x = document.createElement('button'); x.type = 'button'; x.className = 'section-toggle section-toggle-icon zv-rio-btn zv-rio-del'; x.innerHTML = ICON_TRASH;
                 x.addEventListener('click', () => { const had = !!zvState.rio; zvState.rio = null; zbState().show = false; if (had) rebuildImpedanceView(); else drawImpedanceView(); saveViewState(); }); rio.appendChild(x);
@@ -5287,7 +5454,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             });
             paint(); tools.appendChild(cb);
             // own zone characteristics (zone builder)
-            const zbb = document.createElement('button'); zbb.type = 'button'; zbb.className = 'pv-chip zb-open'; zbb.textContent = 'Zones'; zbb.title = 'Create quadrilateral zone characteristics (phase-phase and phase-ground) and export them as a RIO file';
+            const zbb = document.createElement('button'); zbb.type = 'button'; zbb.className = 'pv-chip zb-open chip-icon'; zbb.innerHTML = ICON_ZONES; zbb.title = 'Create quadrilateral zone characteristics (phase-phase and phase-ground) and export them as a RIO file';
             zbb.addEventListener('click', () => openZoneBuilder()); tools.appendChild(zbb);
         });
     }
@@ -5441,7 +5608,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             m = document.createElement('div'); m.className = 'modal'; m.id = 'zbModal';
             m.innerHTML = `<div class="modal-content fa-modal zb-modal">
   <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Zone Characteristics</h3><button class="close-btn" type="button">&times;</button></div>
-  <section class="fa-box"><h4>Settings <span class="fa-units"><label><input type="radio" name="zb-units" value="P"> Primary</label><label><input type="radio" name="zb-units" value="S"> Secondary</label></span></h4>
+  <section class="fa-box"><h4>Settings <span class="fa-units"><span class="toggle-container fa-ps"><input type="radio" id="zb-uP" name="zb-units" value="P"><label for="zb-uP" title="Zone settings in primary ohms">P</label><input type="radio" id="zb-uS" name="zb-units" value="S"><label for="zb-uS" title="Zone settings in secondary ohms">S</label></span></span></h4>
     <div class="zb-shared">
       <label class="fa-par"><span>4th quadrant</span><input type="number" step="any" id="zb-a4"><em>°</em></label>
       <label class="fa-par"><span>2nd quadrant</span><input type="number" step="any" id="zb-a2"><em>°</em></label>
@@ -5709,7 +5876,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             const ta = (parseFloat(loop.length === 3 ? faState.rmdAngPP : faState.rmdAngPG) || 0) * Math.PI / 180;
             const Ip = cMul(zvPolCurrent(P, loop, k, loop.length !== 3 && faState.rmdRef === 'I0'), cx(Math.cos(ta), Math.sin(ta))), V = cx(vr, vi), Il = cx(ir, ii);
             const m = cMul(V, cConj(Ip)).i / cMul(cMul(kc.u1, Il), cConj(Ip)).i * P.zMult;
-            const Z = cScale(kc.u1, m); return isFinite(Z.r) && isFinite(Z.i) ? [Z.r, Z.i] : null;
+            const Z = cScale(kc.u1, m);
+            // phase-ground: R = X cot(line angle) + RF, RF = Im(V (Z1 I)*) / Im(3 I2 (Z1 I)*) (as Fault Analysis)
+            if (loop.length !== 3) { const ZI = cConj(cMul(kc.u1, Il)), RF = cMul(V, ZI).i / cMul(cScale(zvPolCurrent(P, loop, k, false), 3), ZI).i * P.zMult; if (isFinite(RF)) Z.r += RF; }
+            return isFinite(Z.r) && isFinite(Z.i) ? [Z.r, Z.i] : null;
         }
         let R = (vr * ir + vi * ii) / den * P.zMult; const X = (vi * ir - vr * ii) / den * P.zMult;
         // SARC (phase-ground): the resistance beyond the line part referred to the phase current, X kept
@@ -6126,18 +6296,22 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                     const det = A.r * B.r + A.i * B.i; Zl = cx((Vl.r * B.r + Vl.i * B.i) / det, (A.r * Vl.i - A.i * Vl.r) / det);
                 } else Zl = cDiv(Vl, Il);
                 const Zraw = Zl;
-                if (faState.impPG === 'rmd' && rmdOK) Zl = rmd(Vl, Il, faState.rmdRef === 'I0' ? cScale(IN, 1 / 3) : I2ph[a], faState.rmdAngPG);
+                if (faState.impPG === 'rmd' && rmdOK) {
+                    Zl = rmd(Vl, Il, faState.rmdRef === 'I0' ? cScale(IN, 1 / 3) : I2ph[a], faState.rmdAngPG);
+                    // R = X cot(line angle) + RF, RF = Im(V (Z1 I)*) / Im(IF (Z1 I)*) with IF = 3 I2 of the phase (always I2, as SIGRA)
+                    const ZI = cConj(cMul(u1, Il)), RF = cMul(Vl, ZI).i / cMul(cScale(I2ph[a], 3), ZI).i; if (isFinite(RF)) Zl = cx(Zl.r + RF, Zl.i);
+                }
                 if (faState.impPG === 'sarc' && rmdOK) Zl = sarc(Zl, Il, I[a]);
                 const IlPre = cAdd(P.I[a], cAdd(cMul(r.k0, P.IN), useM ? cMul(r.k0M, P.INp) : cx(0, 0)));
-                out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zl, faState.locPG, [a]), method: faState.locPG });
+                out.push({ name: 'ABC'[a] + 'G', Z: Zl, Zraw, d: locate(Vl, Il, cSub(Il, IlPre), Zraw, faState.locPG, [a]), method: faState.locPG });   // distance from the compensated loop: RMD / SARC change only the impedance shown
             });
             if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
                 const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zraw = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
                 const Zl = faState.impPP === 'rmd' && rmdOK ? rmd(Vl, Il, cSub(I2ph[a], I2ph[b]), faState.rmdAngPP) : Zraw;
-                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zl, faState.locPP === 'mtakagi' ? 'react' : faState.locPP, [a, b]), method: faState.locPP });
+                out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zraw, faState.locPP === 'mtakagi' ? 'react' : faState.locPP, [a, b]), method: faState.locPP });
             });
             const pp = out.filter(l => !/G/.test(l.name));
-            out.main = pp.length && phs.length >= 2 ? pp.reduce((x, y) => cAbs(x.Z) <= cAbs(y.Z) ? x : y) : out[0];
+            out.main = pp.length && phs.length >= 2 ? pp.reduce((x, y) => cAbs(x.Zraw) <= cAbs(y.Zraw) ? x : y) : out[0];
             out.F = F; out.IN = IN;
             return out;
         };
@@ -6159,7 +6333,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const step = Math.max(1, Math.round(N / 40));
         if (kF < 0) {
             const useM0 = mutFor(Math.round((kA + kB) / 2)), zs = [];
-            for (let k = kA; k <= kB; k += step) { const l = loopsAt(k, type, useM0); zs.push({ k, z: l.main ? l.main.Z : cx(NaN, NaN) }); }
+            for (let k = kA; k <= kB; k += step) { const l = loopsAt(k, type, useM0); zs.push({ k, z: l.main ? l.main.Zraw : cx(NaN, NaN) }); }
             const w = Math.max(1, Math.round(Math.max(N, 0.2 * (kB - kA)) / step)); let best = null;
             for (let s = 0; s <= Math.max(0, zs.length - w); s++) {
                 const seg = zs.slice(s, s + w); if (!seg.length) break;
@@ -6175,8 +6349,6 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         r.mutRatioAct = ipCh && cAbs(F.INp) > 0 ? 100 * cAbs(INf) / cAbs(F.INp) : NaN; r.mutSet = mutSet;
         r.useM = mutFor(kF);
         r.mutStatus = !faState.mutOn ? 'off' : !ipCh ? 'Choose the parallel line IN to use it.' : r.useM ? `active (IN / IN parallel = ${isFinite(r.mutRatioAct) ? r.mutRatioAct.toFixed(0) : '--'} %)` : `blocked: IN / IN parallel = ${r.mutRatioAct.toFixed(0)} % is below ${mutSet} %`;
-        if (r.useM && !r.hasMutual) r.warn.push('Mutual compensation is on but R0M and X0M are empty.');
-        if (/^ll/.test(faState.locPG + ' ' + faState.locPP) && r.useM) r.warn.push('The long-line methods do not model mutual coupling.');
         if ((/^ll/.test(faState.locPG) || /^ll/.test(faState.locPP)) && !(parseFloat(faState.B1) > 0)) r.warn.push('Long-line method without B1: the line is taken as lumped.');
         if ((faState.impPG === 'rmd' || faState.impPG === 'sarc' || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD and SARC need R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
@@ -6193,6 +6365,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             for (let k = a0; k <= b0; k += stp) { const F = at(k); S.t.push(timeData[k] / f); S.V.push(F.V.map(c => pr(c, vr))); S.I.push(F.I.map(c => pr(c, ir))); if (S.Np) S.Np.push(pr(F.INp, pir)); }
             // pre-fault phasors (with the parallel line IN) and this end's VT and CT ratios, for the other end's phasor tables
             if (P && P.V && P.I) S.pre = { V: P.V.map(c => pr(c, vr)), I: P.I.map(c => pr(c, ir)), Np: ipCh && P.INp ? pr(P.INp, pir) : null };
+            // a coarse series over the whole record, so the other end can show these phasors at its own C1 / C2 times
+            { const st = Math.max(1, Math.ceil((kLast - kStart + 1) / 1200)); S.all = { t: [], V: [], I: [], Np: ipCh ? [] : null, dt: st / cfgData.sampleRate };
+              for (let k = kStart; k <= kLast; k += st) { const F = at(k); S.all.t.push(timeData[k] / f); S.all.V.push(F.V.map(c => pr(c, vr))); S.all.I.push(F.I.map(c => pr(c, ir))); if (S.all.Np) S.all.Np.push(pr(F.INp, pir)); } }
             S.pct = pa && pa.primary > 0 && pa.secondary > 0 ? pa.primary / pa.secondary : 1;
             S.vt = va && va.primary > 0 && va.secondary > 0 ? va.primary / va.secondary : 1; S.ct = ia && ia.primary > 0 && ia.secondary > 0 ? ia.primary / ia.secondary : 1;
             r.endSum = S;
@@ -6299,7 +6474,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
       <div class="fa-row"><span>RMD angle, phase-phase</span><span class="fa-num"><input type="number" step="any" id="fa-rmdAngPP"><em>° extra compensation</em></span></div>
       <div class="fa-row"><span>RMD angle, phase-ground</span><span class="fa-num"><input type="number" step="any" id="fa-rmdAngPG"><em>° extra compensation</em></span></div>
     </section>
-    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><label><input type="radio" name="fa-units" value="P"> Primary</label><label><input type="radio" name="fa-units" value="S"> Secondary</label><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-import" title="Import line parameters from a JSON file">${ICON_DOWNLOAD}</button><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-export" title="Export the line parameters as a JSON file">${ICON_UPLOAD}</button></span></h4>
+    <section class="fa-box fa-wide"><h4>Line parameters <span class="fa-units"><span class="toggle-container fa-ps"><input type="radio" id="fa-uP" name="fa-units" value="P"><label for="fa-uP" title="Line parameters in primary ohms">P</label><input type="radio" id="fa-uS" name="fa-units" value="S"><label for="fa-uS" title="Line parameters in secondary ohms">S</label></span><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-import" title="Import line parameters from a JSON file">${ICON_DOWNLOAD}</button><button type="button" class="section-toggle section-toggle-icon" id="fa-lp-export" title="Export the line parameters as a JSON file">${ICON_UPLOAD}</button></span></h4>
       <div class="fa-params">
         ${par('len', 'Length', 'km')}
         <div class="fa-prow"><b>Positive</b>${par('R1', 'R1', 'Ω/km')}${par('X1', 'X1', 'Ω/km')}${par('B1', 'B1', 'µS/km', 'optional')}</div>
@@ -6437,7 +6612,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             cb.appendChild(b);
         });
         tools.appendChild(cb);
-        const set = document.createElement('button'); set.type = 'button'; set.className = 'pv-chip fa-settings'; set.textContent = 'Settings'; set.title = 'Signals, fault timing, parallel line, algorithms and line parameters';
+        const set = document.createElement('button'); set.type = 'button'; set.className = 'pv-chip fa-settings chip-icon'; set.innerHTML = ICON_GEAR; set.title = 'Signals, fault timing, parallel line, algorithms and line parameters';
         set.addEventListener('click', () => openFaultAnalysis()); tools.appendChild(set);
         const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'section-toggle section-toggle-icon';
         const applyCollapsed = () => { row.classList.toggle('section-collapsed', faState.collapsed); tog.innerHTML = faState.collapsed ? ICON_EYE : ICON_EYE_OFF; tog.title = faState.collapsed ? 'Show the Fault Location' : 'Hide the Fault Location (it is then not printed either)'; };
