@@ -321,6 +321,11 @@
         #faultSummary .fs-btns button { flex: 1; padding: 6px 8px; font-size: 0.95em; }
         @media screen and (max-width: 768px) { #faultSummary { top: 8px; right: 8px; left: 8px; width: auto; max-width: none; } }
         @media print { #faultSummary { display: none !important; } }
+        /* About: version, release date and credits at the bottom of the page */
+        .about-footer { border-top: 1px solid var(--border-color); background: var(--surface-color); color: var(--text-muted); font-size: 0.82em; padding: 10px 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; text-align: center; }
+        .about-footer b { color: var(--text-main); font-weight: 600; }
+        @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) { .about-footer { margin-bottom: calc(64px + env(safe-area-inset-bottom)); padding: 8px 12px; } }
+        @media print { .about-footer { display: none !important; } }
         .fa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .fa-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: var(--table-bg); }
         .fa-box.fa-wide { grid-column: 1 / -1; }
@@ -756,6 +761,12 @@
     <input type="file" id="fileInput" multiple accept=".cfg,.CFG,.dat,.DAT,.cff,.CFF,.json,.JSON">
     <div class="workspace" id="workspaceContainer"></div>
 </div>
+<footer class="about-footer" id="aboutFooter" title="About Comtrade Analyzer">
+    <span><b>Comtrade Analyzer</b> v<span id="aboutVersion"></span></span>
+    <span>Released <span id="aboutDate"></span></span>
+    <span>Author: <b>Rajnarayan Karmaker</b></span>
+    <span>Contributors: <b>Muhammad Nahid Hasan</b>, <b>Muhazza Al Amin</b></span>
+</footer>
 
 <!-- Modal: Missing Companion File Warning -->
 <div class="modal" id="fileWarningModal">
@@ -2955,6 +2966,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
 
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
+    // version and release date shown in the About footer (keep in step with CHANGELOG.md)
+    const APP_VERSION = '1.37.0', APP_RELEASE = '11 Dec 2026';
+    document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
         let r; try { r = faCompute(); } catch (e) { return null; }
