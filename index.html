@@ -54,6 +54,13 @@
         .mb-item .mb-chk { width: 14px; text-align: center; color: var(--primary-color); font-weight: 700; flex: none; }
         .mb-item em { margin-left: auto; padding-left: 18px; font-style: normal; color: var(--text-muted); font-size: 0.9em; }
         .mb-sep { height: 1px; background: var(--border-color); margin: 4px 0; }
+        .mb-label { padding: 4px 12px 2px 32px; font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+        .mb-empty { padding: 3px 12px 5px 32px; font-size: 0.88em; color: var(--text-muted); font-style: italic; }
+        .mb-item .mb-sub { color: var(--text-muted); font-size: 0.85em; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ri-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+        .ri-table td, .ri-table th { padding: 3px 8px; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: top; }
+        .ri-table td:first-child { color: var(--text-muted); white-space: nowrap; width: 1%; }
+        #recInfoModal details summary { cursor: pointer; margin: 10px 0 6px; font-weight: 600; }
         .menu-bar ~ .control-panel { top: 28px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
             .menu-bar { position: static; height: 34px; overflow-x: auto; padding: 0 4px; }
@@ -742,15 +749,21 @@
 
 <nav class="menu-bar" id="menuBar" aria-label="Menu">
     <div class="mb-menu"><button type="button" class="mb-top">File</button><div class="mb-drop">
-        <button type="button" class="mb-item" data-act="open" data-free="1"><span class="mb-chk"></span>Open record or configuration…</button>
-        <button type="button" class="mb-item" data-click="saveConfigBtn"><span class="mb-chk"></span>Save configuration</button>
+        <button type="button" class="mb-item" data-act="open" data-free="1"><span class="mb-chk"></span>Open record or configuration…<em>Ctrl+O</em></button>
+        <div class="mb-label">Recent records</div>
+        <div id="mbRecent"><div class="mb-empty">None yet</div></div>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-act="recinfo"><span class="mb-chk"></span>Record information…<em>Ctrl+I</em></button>
+        <button type="button" class="mb-item" data-click="saveConfigBtn"><span class="mb-chk"></span>Save configuration<em>Ctrl+S</em></button>
         <button type="button" class="mb-item" data-click="openExportModalBtn"><span class="mb-chk"></span>Export COMTRADE…</button>
         <div class="mb-sep"></div>
-        <button type="button" class="mb-item" data-click="printBtn"><span class="mb-chk"></span>Print to PDF…</button>
+        <button type="button" class="mb-item" data-click="printBtn"><span class="mb-chk"></span>Print to PDF…<em>Ctrl+P</em></button>
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-click="homeBtn"><span class="mb-chk"></span>Close record (Home)</button>
     </div></div>
     <div class="mb-menu"><button type="button" class="mb-top">View</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-act="summary"><span class="mb-chk"></span>Fault headsup<em>F8</em></button>
+        <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-sec="row-PhasorView"><span class="mb-chk"></span>Phasor View</button>
         <button type="button" class="mb-item" data-sec="row-HarmonicView"><span class="mb-chk"></span>Harmonic View</button>
         <button type="button" class="mb-item" data-sec="row-ImpedanceView"><span class="mb-chk"></span>Impedance Analysis</button>
@@ -758,6 +771,11 @@
         <button type="button" class="mb-item" data-sec="row-D"><span class="mb-chk"></span>Digital Event Chart</button>
         <button type="button" class="mb-item" data-sec="row-SignalTiming"><span class="mb-chk"></span>Signal Timing</button>
         <button type="button" class="mb-item" data-sec="row-Chronological-SOE"><span class="mb-chk"></span>Sequence of Events</button>
+        <div class="mb-sep"></div>
+        <div class="mb-label">View presets</div>
+        <button type="button" class="mb-item" data-preset="fault" title="Phasor, Impedance and Fault Location; the others taken off"><span class="mb-chk"></span>Fault study</button>
+        <button type="button" class="mb-item" data-preset="timing" title="Digital, Signal Timing and Sequence of Events; the others taken off"><span class="mb-chk"></span>Timing</button>
+        <button type="button" class="mb-item" data-preset="all" title="Every canvas shown"><span class="mb-chk"></span>Show everything</button>
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-click="openVisModalBtn"><span class="mb-chk"></span>Signals and groups…</button>
         <button type="button" class="mb-item" data-click="resetZoomBtn"><span class="mb-chk"></span>Reset zoom</button>
@@ -774,8 +792,7 @@
         <button type="button" class="mb-item" data-click="boxZoomBtn"><span class="mb-chk"></span>Box zoom<em>Esc cancels</em></button>
     </div></div>
     <div class="mb-menu"><button type="button" class="mb-top">Analysis</button><div class="mb-drop">
-        <button type="button" class="mb-item" data-click="faultAnalysisBtn"><span class="mb-chk"></span>Fault Analysis…</button>
-        <button type="button" class="mb-item" data-act="summary"><span class="mb-chk"></span>Fault summary</button>
+        <button type="button" class="mb-item" data-click="faultAnalysisBtn"><span class="mb-chk"></span>Fault Analysis…<em>F2</em></button>
         <button type="button" class="mb-item" data-act="zones"><span class="mb-chk"></span>Zone characteristics…</button>
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-act="remote"><span class="mb-chk"></span>Remote end record (R)</button>
@@ -783,8 +800,13 @@
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" disabled data-never="1" title="Planned: see the design notes"><span class="mb-chk"></span>Transformer fault analysis<em>planned</em></button>
     </div></div>
+    <div class="mb-menu"><button type="button" class="mb-top">Report</button><div class="mb-drop">
+        <button type="button" class="mb-item" data-act="report" title="One-click event report: record information, fault summary, fault analysis, charts and sequence of events, saved as an HTML file (open it in a browser, print to PDF if needed)"><span class="mb-chk"></span>Event report (HTML)…<em>F9</em></button>
+        <button type="button" class="mb-item" data-click="printBtn"><span class="mb-chk"></span>Print report (PDF)…</button>
+        <button type="button" class="mb-item" data-act="copysum"><span class="mb-chk"></span>Copy fault summary</button>
+    </div></div>
     <div class="mb-menu"><button type="button" class="mb-top">Help</button><div class="mb-drop">
-        <button type="button" class="mb-item" data-act="help" data-free="1"><span class="mb-chk"></span>User guide</button>
+        <button type="button" class="mb-item" data-act="help" data-free="1"><span class="mb-chk"></span>User guide<em>F1</em></button>
         <button type="button" class="mb-item" data-act="helpcalc" data-free="1"><span class="mb-chk"></span>Calculations reference</button>
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-act="about" data-free="1"><span class="mb-chk"></span>About</button>
@@ -1102,6 +1124,28 @@
     </div>
 </div>
 
+<!-- Modal: Record information -->
+<div class="modal" id="recInfoModal">
+    <div class="modal-content" style="max-width: 640px;">
+        <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Record information</h3><button class="close-btn" onclick="document.getElementById('recInfoModal').style.display='none'">&times;</button></div>
+        <div class="modal-body" id="recInfoBody"></div>
+    </div>
+</div>
+
+<!-- Modal: About -->
+<div class="modal" id="aboutModal">
+    <div class="modal-content" style="max-width: 420px;">
+        <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">About</h3><button class="close-btn" onclick="document.getElementById('aboutModal').style.display='none'">&times;</button></div>
+        <div class="modal-body" style="text-align:center; line-height:1.9;">
+            <div style="font-size:1.35em;font-weight:700">Comtrade Analyzer</div>
+            <div>Version <b class="about-ver"></b> &middot; Released <span class="about-date"></span></div>
+            <div style="margin-top:8px">Author: <b>Rajnarayan Karmaker</b></div>
+            <div>Contributors: <b>Muhammad Nahid Hasan</b>, <b>Muhazzab Al-Amin</b></div>
+            <div style="margin-top:8px;color:var(--text-muted);font-size:0.9em">COMTRADE fault record viewer and analyser (IEEE C37.111 1991 / 1999 / 2013)</div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal: Print Configuration -->
 <div class="modal" id="printModal">
     <div class="modal-content">
@@ -1354,12 +1398,12 @@ kr  = RE/RL = (R0 &minus; R1) / (3&middot;R1)    kx = XE/XL = (X0 &minus; X1) / 
 <h3>Algorithms</h3>
 <p><b>Impedance, phase-ground:</b></p>
 <dl>
-<dt>k0 compensated</dt><dd>Z = V<sub>a</sub> / (I<sub>a</sub> + k0&middot;IN + k0M&middot;INp), with complex k0.</dd>
-<dt>kr, kx (RE/RL, XE/XL)</dt><dd>As Siemens relays: R and X found separately from V = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&middot;IN + kxM&middot;INp) (two real equations, two unknowns).</dd>
-<dt>RMD</dt><dd>Siemens-style reactance method: X is found with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle), so fault resistance does not change it. R = X&middot;cot &phi; + R<sub>F</sub>, where R<sub>F</sub> is the fault resistance referred to the loop current (always with 3I2 as the fault current, as SIGRA). Phase-phase loops give R = X&middot;cot &phi;.</dd>
-<dt>SARC</dt><dd>MiCOM-style: the k0 loop impedance is split into the line part (on the line angle) and the rest; the rest (fault resistance seen with the compensated current) is referred to the phase current. X is kept.</dd>
+<dt>Traditional Method (k0)</dt><dd>Z = V<sub>a</sub> / (I<sub>a</sub> + k0&middot;IN + k0M&middot;INp), with complex k0 = (Z0 &minus; Z1) / (3&middot;Z1). Used by most relays (ABB, SEL, GE, MiCOM residual compensation). Fault resistance appears in R and, with infeed from the other end, also tilts X.</dd>
+<dt>Classical Method (kr-kx)</dt><dd>Separate real factors kr = RE/RL = (R0 &minus; R1) / (3&middot;R1) and kx = XE/XL = (X0 &minus; X1) / (3&middot;X1), as Siemens relays set them: R and X found separately from V = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&middot;IN + kxM&middot;INp) (two real equations, two unknowns).</dd>
+<dt>Reactance Method (RMD)</dt><dd>Siemens-style reactance method: X is found with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle), so fault resistance does not change it. R = X&middot;cot &phi; + R<sub>F</sub>, where R<sub>F</sub> is the fault resistance referred to the loop current (always with 3I2 as the fault current, as SIGRA). Phase-phase loops give R = X&middot;cot &phi;.</dd>
+<dt>Separate RF Method (SARC)</dt><dd>MiCOM-style: the k0 loop impedance is split into the line part (on the line angle) and the rest; the rest (fault resistance seen with the compensated current) is referred to the phase current, so the fault resistance is shown separately and at its true value per phase. X is kept.</dd>
 </dl>
-<p><b>Impedance, phase-phase:</b> plain loop V<sub>LL</sub> / I<sub>LL</sub>, or RMD with I2<sub>a</sub> &minus; I2<sub>b</sub> as polarising current.</p>
+<p><b>Impedance, phase-phase:</b> <i>Traditional Method</i> is the plain loop V<sub>LL</sub> / I<sub>LL</sub>; <i>Reactance Method (RMD)</i> uses I2<sub>a</sub> &minus; I2<sub>b</sub> as the polarising current.</p>
 <p>The impedance method changes only the impedance shown (tables, R-X plots). The distance always uses the compensated loop (k0, or kr/kx when chosen), so choosing RMD or SARC does not move the fault. The RMD-type distance is the <i>Negative-sequence Takagi</i> location method (the same formula).</p>
 <p><b>Location (distance to fault)</b>, single-ended, d in km:</p>
 <dl>
@@ -1771,8 +1815,11 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         const items = [...document.querySelectorAll('#printModal .vis-item[data-row]')], at = (d) => document.getElementById(d.dataset.row);
         items.sort((a, b) => { const x = at(a), y = at(b); if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1); return x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1; });
         const after = document.getElementById('printOptAnalog').closest('.vis-item'); let ref = after; items.forEach(d => { ref.after(d); ref = d; });
+        // ticks follow what is on the page; changing one shows or takes off that canvas on the page too
+        items.forEach(d => { const row = at(d), cb = d.querySelector('input'); if (row) cb.checked = viewSecShown(row); });
         document.getElementById('printModal').style.display = 'flex';
     });
+    document.querySelectorAll('#printModal .vis-item[data-row] input').forEach(cb => cb.addEventListener('change', () => { const id = cb.closest('.vis-item').dataset.row; if (document.getElementById(id)) setViewSection(id, cb.checked); }));
 
     document.getElementById('execPrintBtn').addEventListener('click', () => {
         const originalTitle = document.title;
@@ -2544,7 +2591,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             processDataAndRender(restoreState.cursor1 !== null && restoreState.cursor1 !== undefined);
         } else {
             processDataAndRender(false);
-            persistRecord();
+            persistRecord(); addRecent();
         }
         updateRecInfo();
         if (pend) recApplyCarry(pend.carry, pend.t === 'R' ? 1 : -1);
@@ -2609,11 +2656,28 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), removed: [...viewRemoved], fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
 
+    // canvases taken off the page from the View menu (or the print dialog): hidden completely, header too, and not printed
+    let viewRemoved = new Set();
+    function paintViewRemoved() {
+        let st = document.getElementById('viewRemovedStyle'); if (!st) { st = document.createElement('style'); st.id = 'viewRemovedStyle'; document.head.appendChild(st); }
+        st.textContent = [...viewRemoved].map(id => `#${CSS.escape(id)}{display:none!important}`).join('\n');
+    }
+    const viewSecToggleBtn = (row) => row.querySelector('.fold-btn') || [...row.querySelectorAll('.chart-header .section-toggle')].find(b => /^(Show|Hide) the/.test(b.title || ''));
+    const viewSecShown = (row) => !!row && !viewRemoved.has(row.id) && row.style.display !== 'none' && !row.classList.contains('section-collapsed') && !row.classList.contains('fold-collapsed');
+    // show (unfolded) or take off a canvas; the View menu and the print dialog both use this, so they always agree
+    function setViewSection(id, on) {
+        const row = document.getElementById(id); if (!row) return;
+        if (on) {
+            viewRemoved.delete(id); paintViewRemoved();
+            if (row.classList.contains('section-collapsed') || row.classList.contains('fold-collapsed')) { const b = viewSecToggleBtn(row); if (b) b.click(); }
+        } else { viewRemoved.add(id); paintViewRemoved(); }
+        saveViewState();
+    }
     function saveViewState() {
         if (persistDisabled || !cfgData || !filesLoaded.savedAt) return;
         try { sessionStorage.setItem(recStateKey(recTab), JSON.stringify(getWorkspaceState())); } catch (e) { console.warn('Could not save view state:', e); }
@@ -2637,7 +2701,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
-        const sec = state.sections || {}; tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
+        const sec = state.sections || {}; viewRemoved = new Set(Array.isArray(sec.removed) ? sec.removed : []); paintViewRemoved(); tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
         const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
@@ -2860,6 +2924,8 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         return { tab: other, name: E.name, F, P };
     }
     function twoEndCompute(rLocal) {
+        // only while both records are open (after Home the remote end's stored values must not come back)
+        const info = recInfo(); if (!info.L || !info.R) return null;
         const L = recEnd('L'), R = recEnd('R'); if (!L || !R) return null;
         const n = (k) => parseFloat(faState[k]), len = n('len'), R1 = n('R1'), X1 = n('X1'), B1 = n('B1');
         if (!(len > 0 && isFinite(R1) && X1 > 0)) return { err: 'Enter the line length, R1 and X1.' };
@@ -2978,7 +3044,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         return roots.reduce((p, x) => dist(x) < dist(p) ? x : p);
     }
     function twoEndHTML(rLocal, inSection) {
-        const L = recEnd('L'), R = recEnd('R'); if (!L && !R) return '';
+        const info = recInfo(), L = info.L && recEnd('L'), R = info.R && recEnd('R'); if (!L && !R) return '';
         if (!L || !R) return `<div class="fa-hint">Two-ended location: open the ${!R ? 'remote (R)' : 'local (L)'} record in its tab to add it.</div>`;
         const t = twoEndCompute(rLocal); if (!t) return '';
         if (t.err) return `<h4 class="fa-sub">Two-ended location</h4><div class="fa-warn">${t.err}</div>`;
@@ -2994,7 +3060,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     }
     function goHome() {
         persistDisabled = true;
-        try { ['L', 'R'].forEach(t => sessionStorage.removeItem(recStateKey(t))); [REC_TAB_KEY, REC_INFO_KEY, REC_SYNC_KEY].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+        try { ['L', 'R'].forEach(t => sessionStorage.removeItem(recStateKey(t))); [REC_TAB_KEY, REC_INFO_KEY, REC_SYNC_KEY, REC_END_KEY('L'), REC_END_KEY('R'), 'comtradeAnalyzer.syncToast'].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
         persistDbRequest('readwrite', store => { store.delete(recKey('R')); return store.delete(PERSIST_KEY); }).catch(() => {}).finally(() => location.reload());
     }
 
@@ -3083,8 +3149,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const bar = document.getElementById('menuBar'); if (!bar) return;
         const closeAll = () => bar.querySelectorAll('.mb-menu.open').forEach(m => m.classList.remove('open'));
         const secRow = (id) => document.getElementById(id);
-        const secShown = (row) => row && row.style.display !== 'none' && !row.classList.contains('section-collapsed') && !row.classList.contains('fold-collapsed');
-        const secToggleBtn = (row) => row.querySelector('.fold-btn') || [...row.querySelectorAll('.chart-header .section-toggle')].find(b => /^(Show|Hide) the/.test(b.title || ''));
+        const secShown = viewSecShown, secToggleBtn = viewSecToggleBtn;
         const paint = (menu) => {
             menu.querySelectorAll('.mb-item').forEach(it => {
                 if (it.dataset.never) return;
@@ -3092,23 +3157,31 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 if (it.dataset.sec) { const row = secRow(it.dataset.sec), btn = row && secToggleBtn(row); it.disabled = !btn; it.querySelector('.mb-chk').textContent = row && secShown(row) ? '✓' : ''; return; }
                 if (it.dataset.click) { const b = document.getElementById(it.dataset.click); it.disabled = !b || b.disabled || (!has && !it.dataset.free) || (it.dataset.click === 'recSyncBtn' && b.closest('#recTabs').style.display === 'none'); return; }
                 if (it.dataset.act === 'zones') { it.disabled = !document.querySelector('.zb-open'); return; }
+                if (it.dataset.act === 'recent') { it.disabled = false; return; }
+                if (it.dataset.preset) { it.disabled = !has; return; }
+                if (it.dataset.act === 'summary') { it.disabled = !has; it.querySelector('.mb-chk').textContent = document.getElementById('faultSummary') ? '✓' : ''; return; }
                 it.disabled = !has && !it.dataset.free;
             });
         };
         bar.addEventListener('click', (e) => {
             const top = e.target.closest('.mb-top');
-            if (top) { const m = top.parentNode, was = m.classList.contains('open'); closeAll(); if (!was) { paint(m); m.classList.add('open'); } return; }
+            if (top) { const m = top.parentNode, was = m.classList.contains('open'); closeAll(); if (!was) { paint(m); m.classList.add('open'); if (m.querySelector('#mbRecent')) fillRecentMenu(); } return; }
             const it = e.target.closest('.mb-item'); if (!it || it.disabled) return; closeAll();
+            if (it.dataset.preset) { applyViewPreset(it.dataset.preset); return; }
             if (it.dataset.click) { document.getElementById(it.dataset.click).click(); return; }
-            if (it.dataset.sec) { const row = secRow(it.dataset.sec), btn = row && secToggleBtn(row); if (btn) { btn.click(); if (secShown(row)) row.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+            if (it.dataset.sec) { const row = secRow(it.dataset.sec); if (row) { setViewSection(row.id, !secShown(row)); if (secShown(row)) row.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
             const a = it.dataset.act;
             if (a === 'open') openFilePicker();
-            else if (a === 'summary') showFaultSummary();
+            else if (a === 'summary') { if (document.getElementById('faultSummary')) hideFaultSummary(); else showFaultSummary(); }
             else if (a === 'zones') { const b = document.querySelector('.zb-open'); if (b) b.click(); }
             else if (a === 'remote') { const b = document.querySelector('#recTabs button[data-tab="R"]'); if (b) b.click(); }
+            else if (a === 'recinfo') openRecordInfo();
+            else if (a === 'recent') openRecent(it.dataset.id);
+            else if (a === 'report') saveEventReport();
+            else if (a === 'copysum') copyFaultSummary();
             else if (a === 'help') openHelp(null);
             else if (a === 'helpcalc') openHelp('formulas');
-            else if (a === 'about') { const f = document.getElementById('aboutFooter'); f.scrollIntoView({ behavior: 'smooth', block: 'end' }); f.classList.remove('help-flash'); void f.offsetWidth; f.classList.add('help-flash'); }
+            else if (a === 'about') { const m = document.getElementById('aboutModal'); m.querySelector('.about-ver').textContent = APP_VERSION; m.querySelector('.about-date').textContent = APP_RELEASE; m.style.display = 'flex'; }
         });
         // hovering another menu while one is open moves to it, as in a desktop menu bar
         bar.addEventListener('mouseover', (e) => { const top = e.target.closest('.mb-top'); if (!top || !bar.querySelector('.mb-menu.open')) return; const m = top.parentNode; if (m.classList.contains('open')) return; closeAll(); paint(m); m.classList.add('open'); });
@@ -3116,6 +3189,132 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         document.addEventListener('touchstart', (e) => { if (!e.target.closest('#menuBar')) closeAll(); }, { capture: true, passive: true });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.querySelector('.mb-menu.open')) { closeAll(); e.stopImmediatePropagation(); } }, true);
     })();
+
+    // ---- Recent records (File menu): the last 8 records opened, kept whole in the browser (IndexedDB), so one click
+    // opens them again without the file picker
+    const RECENT_DB = 'comtradeAnalyzerRecent', RECENT_MAX = 8;
+    function recentReq(mode, fn) {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+            const o = indexedDB.open(RECENT_DB, 1);
+            o.onupgradeneeded = () => o.result.createObjectStore('rec');
+            o.onerror = () => reject(o.error);
+            o.onsuccess = () => { const db = o.result; let req; try { const tx = db.transaction('rec', mode); req = fn(tx.objectStore('rec')); tx.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); }; tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); }; } catch (e) { db.close(); reject(e); } };
+        });
+    }
+    function addRecent() {
+        if (!filesLoaded.cfg || !filesLoaded.dat || !cfgData) return;
+        const id = (filesLoaded.baseName || 'record') + '|' + (cfgData.triggerTimeStr || '');
+        const item = { id, name: filesLoaded.baseName || 'record', station: cfgData.stationName || '', trig: cfgData.triggerTimeStr || '', at: Date.now(), cfg: filesLoaded.cfg, dat: filesLoaded.dat };
+        recentReq('readwrite', s => s.put(item, id))
+            .then(() => recentReq('readonly', s => s.getAllKeys())).then(keys => Promise.all(keys.map(k => recentReq('readonly', s => s.get(k)).then(v => [k, v ? v.at : 0]))))
+            .then(list => { list.sort((a, b) => b[1] - a[1]); const old = list.slice(RECENT_MAX).map(x => x[0]); if (old.length) return recentReq('readwrite', s => { old.forEach(k => s.delete(k)); return null; }); })
+            .catch(e => console.warn('Recent records:', e));
+    }
+    function fillRecentMenu() {
+        const box = document.getElementById('mbRecent'); if (!box) return;
+        recentReq('readonly', s => s.getAll()).then(all => {
+            all = (all || []).sort((a, b) => b.at - a.at).slice(0, RECENT_MAX);
+            box.innerHTML = all.length ? all.map(r => `<button type="button" class="mb-item" data-act="recent" data-id="${escapeHtml(r.id)}" title="${escapeHtml(r.name)}${r.station ? ' · ' + escapeHtml(r.station) : ''}${r.trig ? ' · trigger ' + escapeHtml(r.trig) : ''}"><span class="mb-chk"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px">${escapeHtml(r.name)}</span><span class="mb-sub">${escapeHtml((r.trig || '').split(',')[0])}</span></button>`).join('') : '<div class="mb-empty">None yet</div>';
+        }).catch(() => { box.innerHTML = '<div class="mb-empty">Not available in this browser</div>'; });
+    }
+    function openRecent(id) {
+        recentReq('readonly', s => s.get(id)).then(r => {
+            if (!r || !r.cfg || !r.dat) { showToast('<b>That record is no longer stored.</b>', 'toast-manual'); return; }
+            filesLoaded = { cfg: r.cfg, dat: r.dat, baseName: r.name }; lastFileHandle = null; parseFiles();
+        }).catch(e => console.warn('Recent records:', e));
+    }
+
+    // ---- Record information (File menu): what the CFG says about the record, kept short; channels folded below
+    function recordInfoData() {
+        const L = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, '')), h = L[0].split(',');
+        const nA = cfgData.originalNumA || cfgData.numA, an = [];
+        for (let i = 2; i < 2 + nA && i < L.length; i++) { const p = L[i].split(','); an.push({ n: (p[1] || '').trim(), ph: (p[2] || '').trim(), u: (p[4] || '').trim(), pri: parseFloat(p[10]), sec: parseFloat(p[11]), ps: (p[12] || '').trim().toUpperCase() || 'S' }); }
+        const fmtN = (x) => isFinite(x) ? (Math.abs(x) >= 1000 && x % 1000 === 0 ? (x / 1000) + 'k' : String(+x.toFixed(4))) : '?';
+        const ratios = (re) => { const m = new Map(); an.filter(a => re.test(a.u)).forEach(a => { const k = fmtN(a.pri) + ' / ' + fmtN(a.sec); if (!m.has(k)) m.set(k, []); m.get(k).push(a.n); }); return [...m].map(([k, n]) => `<span title="${escapeHtml(n.join(', '))}">${k}</span> <small>(${n.length} ch)</small>`).join('<br>') || '--'; };
+        const ps = [...new Set(an.map(a => a.ps))], psTxt = ps.length === 1 ? (ps[0] === 'P' ? 'Primary values' : 'Secondary values') : 'Mixed (primary and secondary channels)';
+        const rates = (cfgData.rates || []).filter(r => r.samp > 0), n = timeData.length, msF = timeUnit === 'ms' ? 1 : 1000;
+        const dur = n > 1 ? ((timeData[n - 1] - timeData[0]) * msF).toFixed(1) + ' ms' : '--';
+        const rows = [
+            ['Station', escapeHtml(cfgData.stationName || '--')], ['Recording device', escapeHtml((h[1] || '').trim() || '--')],
+            ['COMTRADE', `${escapeHtml(cfgData.version || '1991')} · ${cfgData.fileType || (cfgData.isBinary ? 'BINARY' : 'ASCII')}`],
+            ['Trigger time', escapeHtml(cfgData.triggerTimeStr || '--')], ['First sample', escapeHtml(cfgData.startTimeStr || '--')],
+            ['Duration', `${dur} (${(-cfgData.startTimeSec * 1000).toFixed(1)} ms before the trigger)`],
+            ['Frequency', cfgData.nominalFreq + ' Hz'],
+            ['Sampling', rates.length ? rates.map(r => `${r.samp} Hz${rates.length > 1 ? ' to sample ' + r.endsamp : ''}`).join(', ') + ` · ${(rates[0].samp / (cfgData.nominalFreq || 50)).toFixed(0)} samples per cycle` : 'timestamps'],
+            ['Channels', `${nA} analog, ${cfgData.numD} digital`],
+            ['Values recorded as', psTxt],
+            ['CT ratio (pri / sec)', ratios(/^k?A$/i)], ['VT ratio (pri / sec)', ratios(/^k?V$/i)]
+        ];
+        return { rows, an };
+    }
+    function openRecordInfo() {
+        if (!cfgData) return; const d = recordInfoData();
+        document.getElementById('recInfoBody').innerHTML = `<table class="ri-table">${d.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+<details><summary>Analog channels (${d.an.length})</summary><table class="ri-table"><thead><tr><th>#</th><th>Name</th><th>Phase</th><th>Unit</th><th>Primary</th><th>Secondary</th><th>P/S</th></tr></thead><tbody>${d.an.map((a, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(a.n)}</td><td>${escapeHtml(a.ph)}</td><td>${escapeHtml(a.u)}</td><td>${isFinite(a.pri) ? a.pri : ''}</td><td>${isFinite(a.sec) ? a.sec : ''}</td><td>${a.ps}</td></tr>`).join('')}</tbody></table></details>`;
+        document.getElementById('recInfoModal').style.display = 'flex';
+    }
+
+    // ---- View presets (View menu): show one set of canvases and take the others off
+    const VIEW_PRESETS = { fault: ['row-PhasorView', 'row-ImpedanceView', 'row-FaultLocation'], timing: ['row-D', 'row-SignalTiming', 'row-Chronological-SOE'] };
+    function applyViewPreset(p) {
+        const all = ['row-PhasorView', 'row-HarmonicView', 'row-ImpedanceView', 'row-FaultLocation', 'row-D', 'row-SignalTiming', 'row-Chronological-SOE'].filter(id => document.getElementById(id));
+        const on = p === 'all' ? all : VIEW_PRESETS[p] || all;
+        all.forEach(id => setViewSection(id, on.includes(id)));
+        const first = on.map(id => document.getElementById(id)).find(Boolean); if (first && p !== 'all') first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ---- Report: copy the fault summary, or save a one-click event report (HTML)
+    function copyFaultSummary() {
+        const s = cfgData && faultSummaryData(); if (!s) return;
+        const txt = [`Fault summary - ${s.title}`].concat(s.none ? [s.title] : [`Fault type: ${s.r.type}`]).concat(s.text).join('\n');
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => showToast('<b>Fault summary copied</b>', 'toast-auto')).catch(() => showToast('<b>Copy failed</b>', 'toast-manual'));
+    }
+    function saveEventReport() {
+        if (!cfgData) return;
+        const s = faultSummaryData(), info = recordInfoData(), msF = timeUnit === 'ms' ? 1 : 1000;
+        let fa = ''; try { const r = faCompute(); fa = faResultHTML(r, false).replace(/<select[\s\S]*?<\/select>/g, ''); } catch (e) {}
+        // charts as pictures: every analog chart shown, in page order, then the digital chart
+        const imgs = charts.filter(c => c && c.canvas && c.canvas.offsetParent && !c.canvas.closest('#row-TimeLine')).map(c => { const row = c.canvas.closest('.chart-row, .analysis-section'), t = row && row.querySelector('.chart-title, h3, .chart-title-box'); let src = ''; try { src = c.toBase64Image('image/png', 1); } catch (e) {} return src ? `<figure><figcaption>${escapeHtml(t ? t.textContent.trim().slice(0, 80) : '')}</figcaption><img src="${src}"></figure>` : ''; }).join('');
+        // sequence of events: every digital change, in time order
+        const ev = []; (cfgData.digitals || []).forEach((d, ch) => { const a = digitalData[ch]; if (!a) return; for (let k = 1; k < a.length; k++) if (a[k] !== a[k - 1]) ev.push([timeData[k] * msF, d.name || 'D' + ch, a[k]]); });
+        ev.sort((x, y) => x[0] - y[0]);
+        const soe = ev.slice(0, 500).map(([t, n, v]) => `<tr><td>${escapeHtml(getAbsoluteTimeStr(cfgData.triggerTimeStr, t))}</td><td>${t.toFixed(2)}</td><td>${escapeHtml(n)}</td><td>${v ? 'ON' : 'OFF'}</td></tr>`).join('');
+        const sum = s ? (s.none ? `<p><b>${escapeHtml(s.title)}</b>: ${escapeHtml(s.note || '')}</p>` : `<p class="type">${s.r.type} fault</p><table>${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`) : '<p>No three-phase voltage and current groups: no fault summary.</p>';
+        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Event report - ${escapeHtml(filesLoaded.baseName || '')}</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:24px auto;max-width:1000px;color:#111;font-size:13px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;border-bottom:2px solid #2563eb;padding-bottom:3px;margin-top:22px}
+table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:3px 6px;text-align:left;vertical-align:top}th{background:#f1f5f9}.type{font-size:18px;font-weight:700;color:#dc2626;margin:6px 0}
+figure{margin:10px 0;page-break-inside:avoid}figcaption{font-weight:600;margin-bottom:2px}img{width:100%;border:1px solid #ddd}.fa-warn{color:#b45309}.fa-hint{color:#555;font-size:12px}em{font-style:normal;color:#555;margin-left:6px}small{color:#666}
+.muted{color:#666}@media print{h2{page-break-after:avoid}}</style></head><body>
+<h1>Event report: ${escapeHtml(filesLoaded.baseName || '')}</h1><div class="muted">${escapeHtml(cfgData.stationName || '')} · trigger ${escapeHtml(cfgData.triggerTimeStr || '--')} · Comtrade Analyzer v${APP_VERSION}, report made ${new Date().toLocaleString()}</div>
+<h2>Record information</h2><table>${info.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+<h2>Fault summary</h2>${sum}
+${fa ? `<h2>Fault analysis</h2>${fa}` : ''}
+${imgs ? `<h2>Charts</h2>${imgs}` : ''}
+${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h2><table><thead><tr><th>Absolute time</th><th>ms to trigger</th><th>Signal</th><th>State</th></tr></thead><tbody>${soe}</tbody></table>` : ''}
+</body></html>`;
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `${filesLoaded.baseName || 'record'}_event_report.html`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+
+    // ---- Keyboard shortcuts (shown in the menus)
+    document.addEventListener('keydown', (e) => {
+        const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+        const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), click = (id) => { const b = document.getElementById(id); if (b && !b.disabled) b.click(); };
+        if (ctrl && !e.shiftKey && !e.altKey) {
+            if (k === 'o') { e.preventDefault(); openFilePicker(); return; }
+            if (!cfgData) return;
+            if (k === 's') { e.preventDefault(); click('saveConfigBtn'); }
+            else if (k === 'p') { e.preventDefault(); click('printBtn'); }
+            else if (k === 'i') { e.preventDefault(); openRecordInfo(); }
+            return;
+        }
+        if (typing || ctrl || e.altKey) return;
+        if (e.key === 'F1') { e.preventDefault(); openHelp(null); }
+        else if (!cfgData) return;
+        else if (e.key === 'F2') { e.preventDefault(); click('faultAnalysisBtn'); }
+        else if (e.key === 'F8') { e.preventDefault(); if (document.getElementById('faultSummary')) hideFaultSummary(); else showFaultSummary(); }
+        else if (e.key === 'F9') { e.preventDefault(); saveEventReport(); }
+    });
 
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
@@ -3132,7 +3331,8 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const tm = r.timing, T = (k) => (timeData[k] * msF).toFixed(1) + ' ms';
         const unit = r.viewS ? 'sec' : 'pri', fI = (x) => x >= 1e3 ? (x / 1e3).toFixed(2) + ' kA' : x.toFixed(1) + ' A', fV = (x) => x >= 1e3 ? (x / 1e3).toFixed(2) + ' kV' : x.toFixed(1) + ' V';
         const phs = r.type.replace('G', '').split('').map(p => 'ABC'.indexOf(p));
-        add('Inception', tm ? T(tm.kInc) : 'not found');
+        if (tm) { const abs = getAbsoluteTimeStr(cfgData.triggerTimeStr, timeData[tm.kInc] * (tu === 'ms' ? 1 : 1000)); add('Inception', abs === '--' ? T(tm.kInc) : `<span title="${abs}">${abs.split(' ')[1]}</span> (${T(tm.kInc)})`); }
+        else add('Inception', 'not found');
         const I = r.F.I.map(cAbs), Ip = r.P.I.map(cAbs), V = r.F.V.map(cAbs), Vp = r.P.V.map(cAbs);
         const iMax = phs.reduce((a, b) => I[b] > I[a] ? b : a, phs[0]);
         add('Fault current', `I${'ABC'[iMax]} ${fI(I[iMax])}${/G$/.test(r.type) ? ', IN ' + fI(cAbs(r.IN)) : ''} (load ${fI(Math.max(...Ip))}, ${unit})`);
@@ -3140,13 +3340,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         add('Faulted voltage', `V${'ABC'[vMin]} ${fV(V[vMin])}` + (Vp[vMin] > 0 ? ` (${(100 * V[vMin] / Vp[vMin]).toFixed(0)} % of pre-fault)` : ''));
         if (r.hasParams && isFinite(r.main.d)) {
             const inLine = r.main.d >= 0 && r.main.d <= r.len;
-            add('Distance', `<b>${r.main.d.toFixed(2)} km</b> (${(100 * r.main.d / r.len).toFixed(1)} % of ${r.len} km, ${r.main.name}${inLine ? '' : ', outside the line'})`);
-            add('Loop impedance', `${faPol(r.main.Z, 2)} Ω ${unit}, Rf est. ${((r.main.Zraw || r.main.Z).r - r.main.d * r.Z1.r).toFixed(2)} Ω`);
-        } else {
-            // no line parameters: no k0, so a ground loop is shown uncompensated (V / I of the phase)
-            const g = r.main.name.length === 2 && r.main.name[1] === 'G', a = 'ABC'.indexOf(r.main.name[0]), Z = isFinite(r.main.Z.r) ? r.main.Z : g ? cDiv(r.F.V[a], r.F.I[a]) : r.main.Z;
-            add('Loop impedance', `${faPol(Z, 2)} Ω ${unit} (${r.main.name}${g && Z !== r.main.Z ? ', no k0' : ''})`);
+            add('Distance', `<b>${r.main.d.toFixed(2)} km</b> (${(100 * r.main.d / r.len).toFixed(1)} % of ${r.len} km${inLine ? '' : ', outside the line'})`);
         }
+        add('Faulty loop', `<b>${r.main.name}</b>`);
         // protection: the first trip and the first breaker-open signal that pick up (by channel name)
         if (cfgData.digitals && cfgData.digitals.length && tm) {
             const tInc = timeData[tm.kInc], first = (re, not) => {
@@ -3159,29 +3355,54 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             };
             const trip = first(/trip|trp/i, /block|blk|recv|rx\b|fail/i), cb = first(/(cb|52|brk|breaker|bkr).*(open|opn|off)|open/i, /close|cls|trip|cmd/i);
             r.fsTrip = trip; r.fsCb = cb;
+            r.fsAR = faAutoreclose(trip, cb, tm);
         }
         // protection times: relay (inception to trip), breaker (trip to breaker open, or to the end of the fault current)
         // and fault clearing (inception to the end of the fault current); signal names in the tooltips
         if (tm) {
             const ms = (a, b) => ((timeData[b] - timeData[a]) * msF).toFixed(1) + ' ms', tip = (x) => x ? ` title="${escapeHtml(x.nm.trim())}"` : '';
-            const parts = [];
-            if (r.fsTrip) parts.push(`<span${tip(r.fsTrip)}>Relay <b>${ms(tm.kInc, r.fsTrip.k)}</b></span>`);
-            if (r.fsTrip && r.fsCb && r.fsCb.k >= r.fsTrip.k) parts.push(`<span${tip(r.fsCb)}>CB <b>${ms(r.fsTrip.k, r.fsCb.k)}</b></span>`);
-            else if (r.fsTrip && tm.cleared && tm.kClr >= r.fsTrip.k) parts.push(`<span title="Trip to the end of the fault current (no breaker position signal found)">CB <b>${ms(r.fsTrip.k, tm.kClr)}</b>*</span>`);
-            parts.push(tm.cleared ? `<span title="Inception to the end of the fault current">Clearing <b>${ms(tm.kInc, tm.kClr)}</b></span>` : '<span>Clearing: not in the record</span>');
-            add('Times', parts.join(' · '));
+            add('Relay trip', r.fsTrip ? `<span${tip(r.fsTrip)}><b>${ms(tm.kInc, r.fsTrip.k)}</b> after inception</span>` : 'no trip signal');
+            if (r.fsTrip && r.fsCb && r.fsCb.k >= r.fsTrip.k) add('CB opening', `<span${tip(r.fsCb)}><b>${ms(r.fsTrip.k, r.fsCb.k)}</b> after trip</span>`);
+            else if (r.fsTrip && tm.cleared && tm.kClr >= r.fsTrip.k) add('CB opening', `<span title="Trip to the end of the fault current (no breaker position signal found)"><b>${ms(r.fsTrip.k, tm.kClr)}</b>* after trip</span>`);
+            add('Fault clearing', tm.cleared ? `<span title="Inception to the end of the fault current"><b>${ms(tm.kInc, tm.kClr)}</b> after inception</span>` : 'not in the record');
+            if (r.fsAR) add('Autoreclose', r.fsAR);
         }
-        return { r, title: (filesLoaded.baseName || 'Record'), rows, text, note: r.hasParams ? '' : 'Enter the line parameters in Fault Analysis for the distance to fault.' };
+        return { r, title: (filesLoaded.baseName || 'Record'), rows, text, note: '' };
+    }
+    // autoreclose from the digital channels: the AR start / close command / successful / lockout signals of a 79
+    // function, or the breaker opening and closing again; dead time from the breaker open (or the end of the fault
+    // current) to the close command; a trip after the reclosure means it was unsuccessful
+    function faAutoreclose(trip, cb, tm) {
+        const D = cfgData.digitals || []; if (!D.length) return '';
+        const rise = (re, not, from) => {
+            let best = null;
+            D.forEach((d, ch) => {
+                const nm = d.name || '', arr = digitalData[ch]; if (!re.test(nm) || (not && not.test(nm)) || !arr) return;
+                for (let k = Math.max(1, from); k < arr.length; k++) if (arr[k] === 1 && arr[k - 1] === 0) { if (!best || k < best.k) best = { k, nm }; break; }
+            });
+            return best;
+        };
+        const AR = /\b79\b|auto.?recl|\bAR\b|reclos|\bA\/R\b/i, k0 = Math.max(1, tm.kInc - 1), msF = timeUnit === 'ms' ? 1 : 1000, ms = (a, b) => ((timeData[b] - timeData[a]) * msF).toFixed(0) + ' ms';
+        const arSigs = D.some(d => AR.test(d.name || ''));
+        const start = rise(AR, /block|blk|>|ready|success|lock|close|cls/i, k0);
+        const openK = cb ? cb.k : tm.cleared ? tm.kClr : -1;
+        let close = rise(AR, /block|blk|>|success|lock|progress|start/i, k0); if (close && !/clos|cls|cmd|recl/i.test(close.nm)) close = null;
+        if (!close && openK > 0) close = rise(/(cb|52|brk|breaker|bkr).*(clos|cls)|closed/i, /cmd|manual|open|ready|>/i, openK + 1);
+        const ok = rise(/success/i, /block|blk|>|unsucc/i, k0), lock = rise(/unsucc|lock.?out|definit|final trip|\b86\b/i, /block|blk|>/i, k0);
+        if (!close) return start ? `<span title="${escapeHtml(start.nm.trim())}">started, no reclosure in the record</span>` : arSigs ? 'not started' : '';
+        const okK = ok && /success/i.test(ok.nm) && !/unsucc/i.test(ok.nm) ? ok.k : -1;
+        const reTrip = trip ? rise(/trip|trp/i, /block|blk|recv|rx\b|fail/i, close.k + 1) : null;
+        const res = lock || reTrip ? `<b style="color:#dc2626">unsuccessful</b>${reTrip ? ', re-trip ' + ms(close.k, reTrip.k) + ' after reclosing' : ''}` : okK > 0 ? '<b style="color:#10b981">successful</b>' : 'reclosed';
+        return `<span title="${escapeHtml(close.nm.trim())}">dead time <b>${openK > 0 && close.k > openK ? ms(openK, close.k) : '--'}</b></span>, ${res}`;
     }
     function showFaultSummary() {
         hideFaultSummary(); if (!cfgData || !filesLoaded.dat) return;
         const s = faultSummaryData(); if (!s) return;
         const el = document.createElement('div'); el.id = 'faultSummary'; if (s.none) el.className = 'fs-none';
         el.innerHTML = `<div class="fs-head"><span>${s.none ? '' : `<span class="fs-type">${s.r.type}</span>`}<b>${s.none ? s.title : 'Fault summary'}</b></span><button type="button" class="close-btn" title="Close the summary">&times;</button></div>`
-            + (s.none ? '' : `<div class="fs-note" style="padding-top:6px">${escapeHtml(s.title)} · ${s.r.auto ? 'type detected' : 'type set in Fault Analysis'}</div>`)
             + (s.rows.length ? `<table>${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : '')
             + (s.note ? `<div class="fs-note">${escapeHtml(s.note)}</div>` : '')
-            + `<div class="fs-btns"><button type="button" class="btn-fault" data-fs="fa" title="Open Fault Analysis with the full results and settings">Fault Analysis</button>${s.none ? '' : '<button type="button" class="btn-default" data-fs="copy" title="Copy this summary as text">Copy</button>'}</div>`;
+            + `<div class="fs-btns"><button type="button" class="btn-fault" data-fs="fa" title="Open Fault Analysis with the full results and settings"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><polyline points="13 2 4 14 11 14 10 22 19 9 12 9 13 2"></polyline></svg>Fault Analysis</button>${s.none ? '' : '<button type="button" class="btn-default" data-fs="copy" title="Copy this summary as text">Copy</button>'}</div>`;
         el.addEventListener('click', (e) => {
             const b = e.target.closest('button'); if (!b) return;
             if (b.classList.contains('close-btn')) { hideFaultSummary(); return; }
@@ -5003,7 +5224,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     const ICON_DOWNLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
     // icons in place of button texts (Table, Zones, Settings)
     const ICON_TABLE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>';
-    const ICON_ZONES = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 20 7 6 19 3 21 13 11 20"/><line x1="2" y1="20" x2="22" y2="20" stroke-dasharray="2 2"/></svg>';
+    const ICON_ZONES = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="21" x2="23" y2="21" stroke-width="1.3" opacity="0.55"/><line x1="4" y1="23" x2="4" y2="1" stroke-width="1.3" opacity="0.55"/><polygon points="4 21 7 13 12 13 9.5 21"/><polygon points="2.5 22.5 8 4 18 4 14 21"/></svg>';   // R-X axes with two nested quadrilateral zones
     const ICON_GEAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
     const ICON_EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>', ICON_EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
     const pvState = { id: 'row-PhasorView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], sizes: {} };
@@ -5718,7 +5939,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 cv.style.cursor = 'grabbing';
                 const move = (ev) => {
                     let dx = -(ev.clientX - p0[0]) * kx, dy = (ev.clientY - p0[1]) * ky;
-                    dx = Math.max(-ZV_LIMIT - X0[0], Math.min(ZV_LIMIT - X0[1], dx)); dy = Math.max(-ZV_LIMIT - Y0[0], Math.min(ZV_LIMIT - Y0[1], dy));
+                    dx = Math.max(-(card.lim || ZV_LIMIT) - X0[0], Math.min((card.lim || ZV_LIMIT) - X0[1], dx)); dy = Math.max(-(card.lim || ZV_LIMIT) - Y0[0], Math.min((card.lim || ZV_LIMIT) - Y0[1], dy));
                     const o = card.rx.options; o.scales.x.min = X0[0] + dx; o.scales.x.max = X0[1] + dx; o.scales.y.min = Y0[0] + dy; o.scales.y.max = Y0[1] + dy; card.rxUser = true; card.rx.update('none');
                 };
                 const up = () => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); cv.style.cursor = ''; setTimeout(() => { card.boxMode = false; }, 0); };
@@ -5969,7 +6190,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             at.forEach((pair, j) => pair.forEach((z, c) => { if (z && show[c] && !off.has(loops[j][0])) { xs.push(z[0]); ys.push(z[1]); } }));
             zones.forEach(z => { if (!off.has(z.label)) (z.fit || z.pts).forEach(p => { xs.push(p[0] * z.k); ys.push(p[1] * z.k); }); });
             if (xs.length < 2) datasets.slice(0, 3).forEach(d => d.data.forEach(p => { if (isFinite(p.x)) { xs.push(p.x); ys.push(p.y); } }));
-            const lim = (v) => Math.max(-ZV_LIMIT, Math.min(ZV_LIMIT, v));
+            // the hard limit (±ZV_LIMIT) widens to take in the whole of the zones shown (built or imported), so Fit shows them all
+            let zx = 0; zones.forEach(z => { if (!off.has(z.label)) (z.fit || z.pts).forEach(p => { zx = Math.max(zx, Math.abs(p[0] * z.k), Math.abs(p[1] * z.k)); }); });
+            card.lim = Math.min(5000, Math.max(ZV_LIMIT, zx * 1.15));
+            const lim = (v) => Math.max(-card.lim, Math.min(card.lim, v));
             let x0 = lim(Math.min(...xs)), x1 = lim(Math.max(...xs)), y0 = lim(Math.min(...ys)), y1 = lim(Math.max(...ys));
             if (!(x1 - x0 > 0) && !(y1 - y0 > 0)) { x0 = -1; x1 = 1; y0 = -1; y1 = 1; }
             const ohm = 'Ω';
@@ -5985,20 +6209,21 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                             }, labels: { boxWidth: 10, font: { size: 10 }, filter: (it, d) => { const ds = d.datasets[it.datasetIndex]; return !ds.marker && !(ds.zone && d.datasets.findIndex(x => x.zone && x.label === ds.label) !== it.datasetIndex); } } },
                             tooltip: { enabled: true, filter: (c) => !!c.dataset.marker, callbacks: { label: (c) => `${c.dataset.label}: R ${zvFmt(c.parsed.x)}, X ${zvFmt(c.parsed.y)} ${ohm}` } },
                             decimation: { enabled: false },
-                            zoom: { limits: { x: { min: -ZV_LIMIT, max: ZV_LIMIT }, y: { min: -ZV_LIMIT, max: ZV_LIMIT } }, zoom: { wheel: { enabled: false }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } }, pan: { enabled: true, mode: 'xy', onPanStart: ({ event }) => !card.boxMode && !(event && event.pointerType === 'mouse'), onPanComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } } } },
+                            zoom: { limits: { x: { min: -card.lim, max: card.lim }, y: { min: -card.lim, max: card.lim } }, zoom: { wheel: { enabled: false }, pinch: { enabled: true }, drag: { enabled: false }, mode: 'xy', onZoomComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } }, pan: { enabled: true, mode: 'xy', onPanStart: ({ event }) => !card.boxMode && !(event && event.pointerType === 'mouse'), onPanComplete: () => { card.rxUser = true; if (card.keepShape) card.keepShape(); } } } },
                         scales: { x: { type: 'linear', title: { display: true, text: 'R' } }, y: { type: 'linear', title: { display: true, text: 'X' }, afterFit: (s) => { s.width = 64; } } } }
                 });
             } else card.rx.data.datasets = datasets;
+            card.rx.options.plugins.zoom.limits = { x: { min: -card.lim, max: card.lim }, y: { min: -card.lim, max: card.lim } };
             const o = card.rx.options, zeroLine = (ctx) => ctx.tick && ctx.tick.value === 0 ? txt : grid;
             o.scales.x.ticks = { color: txt, maxTicksLimit: 14, includeBounds: false }; o.scales.y.ticks = { color: txt, maxTicksLimit: 10, includeBounds: false };
             o.scales.x.grid = { color: zeroLine }; o.scales.y.grid = { color: zeroLine };
             o.scales.x.title.text = `R (${ohm})`; o.scales.y.title.text = `X (${ohm})`; o.scales.x.title.color = txt; o.scales.y.title.color = txt; o.plugins.legend.labels.color = txt;
-            // the same ohms per pixel on R and X (the plot keeps its true shape), never more than ±ZV_LIMIT on either axis
+            // the same ohms per pixel on R and X (the plot keeps its true shape), never more than ±card.lim on either axis
             // card.aspect: X ohms per pixel over R ohms per pixel, 1 (true shape) unless an axis was zoomed on its own
             const place = (cx, cy, k) => {
                 const a = card.rx.chartArea; const W = a ? a.right - a.left : 600, H = a ? a.bottom - a.top : 360, asp = card.aspect || 1;
-                k = Math.min(k, 2 * ZV_LIMIT / W, 2 * ZV_LIMIT / H / asp);
-                const hx = k * W / 2, hy = k * asp * H / 2, cl = (c, h) => Math.max(-ZV_LIMIT + h, Math.min(ZV_LIMIT - h, c));
+                k = Math.min(k, 2 * card.lim / W, 2 * card.lim / H / asp);
+                const hx = k * W / 2, hy = k * asp * H / 2, cl = (c, h) => Math.max(-card.lim + h, Math.min(card.lim - h, c));
                 cx = cl(cx, hx); cy = cl(cy, hy);
                 const oo = card.rx.options; oo.scales.x.min = cx - hx; oo.scales.x.max = cx + hx; oo.scales.y.min = cy - hy; oo.scales.y.max = cy + hy;
             };
@@ -6016,7 +6241,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             card.zoomAxis = (z, v0, v1) => {
                 const a = card.rx.chartArea, sx = card.rx.scales.x, sy = card.rx.scales.y; if (!a || !(v1 > v0)) return; card.rxUser = true;
                 const W = a.right - a.left, H = a.bottom - a.top, kx0 = (sx.max - sx.min) / W, ky0 = (sy.max - sy.min) / H;
-                const kx = z === 'x' ? Math.min((v1 - v0) / W, 2 * ZV_LIMIT / W) : kx0, ky = z === 'y' ? Math.min((v1 - v0) / H, 2 * ZV_LIMIT / H) : ky0;
+                const kx = z === 'x' ? Math.min((v1 - v0) / W, 2 * card.lim / W) : kx0, ky = z === 'y' ? Math.min((v1 - v0) / H, 2 * card.lim / H) : ky0;
                 card.aspect = ky / kx; place((sx.min + sx.max) / 2, (sy.min + sy.max) / 2, kx); card.rx.update('none');
             };
             // the plot area changes with the tick labels, so settle the range over a few passes
@@ -6050,9 +6275,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         mutOn: false, mutRatio: '80', ipInv: false, rmdRef: 'I2', rmdAngPP: '0', rmdAngPG: '0', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
     const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)', nstakagi: 'Negative-sequence Takagi (I2)', llreact: 'Long-line reactance (uses B1, B0)', lltakagi: 'Long-line Takagi (uses B1, B0)' };
-    const FA_IMP_PP = { loop: 'Loop impedance (V_LL / I_LL)', rmd: 'RMD (reactance, fault angle corrected by I2)' };
+    const FA_IMP_PP = { loop: 'Traditional Method', rmd: 'Reactance Method (RMD)' };
     const FA_RMD_REF = { I2: 'I2 (negative sequence)', I0: 'I0 (zero sequence)' };
-    const FA_IMP_PG = { k0: 'k0 compensated', krkx: 'kr, kx (RE/RL, XE/XL)', rmd: 'RMD (reactance, fault angle corrected)', sarc: 'SARC (fault resistance referred to the phase current)' };
+    const FA_IMP_PG = { k0: 'Traditional Method (k0)', krkx: 'Classical Method (kr-kx)', rmd: 'Reactance Method (RMD)', sarc: 'Separate RF Method (SARC)' };
     const FA_AT = { auto: 'Auto (steadiest part of the fault)', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_PRE = { auto: 'Auto (one cycle before inception)', start: 'First cycle of the record', c1: 'C1 cursor', c2: 'C2 cursor' };
     const FA_TYPES = ['auto', 'AG', 'BG', 'CG', 'AB', 'BC', 'CA', 'ABG', 'BCG', 'CAG', 'ABC'];
