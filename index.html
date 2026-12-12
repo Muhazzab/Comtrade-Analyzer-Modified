@@ -54,6 +54,17 @@
         .mb-item .mb-chk { width: 14px; text-align: center; color: var(--primary-color); font-weight: 700; flex: none; }
         .mb-item em { margin-left: auto; padding-left: 18px; font-style: normal; color: var(--text-muted); font-size: 0.9em; }
         .mb-sep { height: 1px; background: var(--border-color); margin: 4px 0; }
+        .fa-modal.fa-xf .fa-grid > section:not(.fa-xf-box) { display: none; }
+        .fa-modal:not(.fa-xf) .fa-xf-box { display: none; }
+        .fa-rt label { font-size: 0.72em; padding: 3px 10px; }
+        .fa-xf-box .fa-row > span:first-child { flex: 0 0 270px; max-width: 270px; white-space: nowrap; }
+        .tx-verdict { padding: 4px 10px; margin: 3px 0; border-left: 4px solid #64748b; background: var(--input-bg); border-radius: 4px; font-size: 0.92em; display: flex; align-items: center; gap: 10px; }
+        .tx-verdict.tx-inrush { border-left-color: #f59e0b; } .tx-verdict.tx-overexc { border-left-color: #a855f7; } .tx-verdict.tx-ctsat { border-left-color: #ef4444; } .tx-verdict.tx-fault { border-left-color: #dc2626; } .tx-verdict.tx-none { border-left-color: #10b981; }
+        .tx-verdict .tx-go { margin-left: auto; }
+        td.tx-hi { color: #f59e0b; font-weight: 700; }
+        .tx-body { padding: 6px 12px 12px; }
+        .tx-chart { position: relative; height: 300px; margin: 8px 0; }
+        .tx-group { max-width: 220px; }
         .mb-ico { width: 18px; height: 18px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: #fff; }
         .mb-ico svg { width: 12px; height: 12px; }
         .mb-ico.mb-ico-plain { color: var(--text-muted); }
@@ -593,7 +604,7 @@
             body.print-hide-digital #row-D { display: none !important; }
             body.print-hide-timing #row-SignalTiming { display: none !important; }
             body.print-hide-soe #row-Chronological-SOE { display: none !important; }
-            body.print-hide-pv #row-PhasorView, body.print-hide-hv #row-HarmonicView, body.print-hide-zv #row-ImpedanceView, body.print-hide-fl #row-FaultLocation { display: none !important; }
+            body.print-hide-pv #row-PhasorView, body.print-hide-hv #row-HarmonicView, body.print-hide-zv #row-ImpedanceView, body.print-hide-fl #row-FaultLocation, body.print-hide-tx #row-TransformerAnalysis { display: none !important; }
 
             /* Fix blank / near-blank pages: */
             /* 1. A flex body can stop some browsers from splitting the report across pages. */
@@ -772,6 +783,7 @@
         <button type="button" class="mb-item" data-sec="row-HarmonicView"><span class="mb-chk"></span>Harmonic View</button>
         <button type="button" class="mb-item" data-sec="row-ImpedanceView"><span class="mb-chk"></span>Impedance Analysis</button>
         <button type="button" class="mb-item" data-sec="row-FaultLocation"><span class="mb-chk"></span>Fault Location</button>
+        <button type="button" class="mb-item" data-sec="row-TransformerAnalysis"><span class="mb-chk"></span>Transformer Analysis</button>
         <button type="button" class="mb-item" data-sec="row-D"><span class="mb-chk"></span>Digital Event Chart</button>
         <button type="button" class="mb-item" data-sec="row-SignalTiming"><span class="mb-chk"></span>Signal Timing</button>
         <button type="button" class="mb-item" data-sec="row-Chronological-SOE"><span class="mb-chk"></span>Sequence of Events</button>
@@ -802,7 +814,7 @@
         <button type="button" class="mb-item" data-act="remote"><span class="mb-chk"></span>Remote end record (R)</button>
         <button type="button" class="mb-item" data-click="recSyncBtn"><span class="mb-chk"></span>Local / remote synchronisation…</button>
         <div class="mb-sep"></div>
-        <button type="button" class="mb-item" disabled data-never="1" title="Planned: see the design notes"><span class="mb-chk"></span>Transformer fault analysis<em>planned</em></button>
+        <button type="button" class="mb-item" data-act="xfmr" title="Treat this record as a transformer record: harmonic trend, inrush, over-excitation and CT saturation"><span class="mb-chk"></span>Transformer analysis…</button>
     </div></div>
     <div class="mb-menu"><button type="button" class="mb-top">Report</button><div class="mb-drop">
         <button type="button" class="mb-item" data-act="report" title="One-click event report: record information, fault summary, fault analysis, charts and sequence of events, saved as an HTML file (open it in a browser, print to PDF if needed)"><span class="mb-chk"></span>Event report (HTML)…<em>F9</em></button>
@@ -1165,6 +1177,7 @@
             <div class="vis-item print-opt-sec" data-row="row-HarmonicView"><input type="checkbox" id="printOptHarmonic" checked><label for="printOptHarmonic">Harmonic View</label></div>
             <div class="vis-item print-opt-sec" data-row="row-ImpedanceView"><input type="checkbox" id="printOptImpedance" checked><label for="printOptImpedance">Impedance Analysis</label></div>
             <div class="vis-item print-opt-sec" data-row="row-FaultLocation"><input type="checkbox" id="printOptFaultLoc" checked><label for="printOptFaultLoc">Fault Location</label></div>
+            <div class="vis-item print-opt-sec" data-row="row-TransformerAnalysis"><input type="checkbox" id="printOptTx" checked><label for="printOptTx">Transformer Analysis</label></div>
             <div style="display: flex; gap: 10px; margin-top: 20px;">
                 <button id="execPrintBtn" class="btn-default" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
@@ -1198,7 +1211,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
-<li><b>Fault summary:</b> when a record is opened, a card at the top right gives the fault type, inception and clearing times, fault current, faulted voltage, loop impedance, distance (once the line parameters are entered in Fault Analysis) and the first trip and breaker-open signals (found by channel name), timed from inception. <b>Times</b>: relay (inception to trip), CB (trip to breaker open, or to the end of the fault current, marked *) and fault clearing (inception to the end of the fault current); hover a time for its signal name. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it.</li>
+<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing). Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -1212,6 +1225,7 @@
 <dt>Scale P / S</dt><dd>Show <b>P</b>rimary or <b>S</b>econdary values. Conversion uses the primary and secondary ratios in the CFG of each channel. Impedances follow: &Omega; pri = &Omega; sec &times; (VT ratio / CT ratio).</dd>
 <dt>Methodology</dt><dd><b>Relay (Causal)</b>: each RMS or phasor value is calculated from the window that <i>ends</i> at the sample, as a relay does in real time (the value lags the waveform by one window). <b>Centered</b>: the window is centred on the sample (half before, half after), so steps line up with the waveform; useful for post-fault timing studies.</dd>
 <dt>AFC Source</dt><dd>Adaptive frequency compensation. <b>Fixed (Nominal)</b> uses the CFG nominal frequency. Choosing a signal (normally a voltage) tracks the real frequency from its positive-going zero crossings (one-cycle moving average, limited to 10 &ndash; 120 Hz); the RMS / DFT window length and the phasor reference then follow that frequency, so phasors don't rotate during off-nominal frequency. The tracked frequency is also shown as the <i>AFC Frequency</i> trace.</dd>
+<dt>ROCOF Win</dt><dd>Shown when there is a frequency to work from: the AFC frequency (AFC Source set to a signal) or a frequency (Hz) channel in the record. Each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). A longer window gives a smoother ROCOF.</dd>
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Abs (0&deg;)</b> shows angles against a fixed rotating reference. Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible.</dd>
@@ -1226,6 +1240,9 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 <section id="help-tools" data-toc="Menu bar &amp; toolbar">
 <h2>Menu bar and toolbar</h2>
 <p>The <b>menu bar</b> at the top holds every action of the toolbar in words: <b>File</b> (open, save configuration, export, print, close), <b>View</b> (show or hide each section, ticked when shown; signals and groups; reset zoom; theme), <b>Tools</b> (groups, traces, math, sequence components, trigger time, box zoom), <b>Analysis</b> (Fault Analysis, fault summary, zone characteristics, remote record and synchronisation) and <b>Help</b> (this guide, the calculations, About). Items that need a record are greyed out until one is open.</p>
+<p>Each menu item shows the icon of its toolbar button in the same colour, so menu and toolbar read alike. Also in the menus: <b>File &rarr; Recent records</b> (the last 8 records, kept in the browser, open again with one click), <b>File &rarr; Record information</b> (station, device, COMTRADE version, trigger and start time, duration, frequency, sampling, channels, primary or secondary values, CT and VT ratios, and the channel list), <b>View presets</b> (Fault study: Phasor, Impedance, Fault Location / Transformer; Timing: Digital, Signal Timing, SOE; Show everything), <b>Analysis &rarr; Transformer analysis</b>, <b>Report</b> (event report as an HTML file with the record information, headsup, fault analysis, charts and SOE; print; copy the headsup) and <b>Help &rarr; About</b>.</p>
+<p>A section switched off in the <b>View</b> menu is taken off the page completely (header too) and is not printed; switch it on again in the same menu. The print dialog ticks follow what is on the page, and changing a tick there shows or takes off that section on the page too.</p>
+<p><b>Keyboard shortcuts:</b> Ctrl+O open, Ctrl+S save configuration, Ctrl+P print, Ctrl+I record information, F1 user guide, F2 Fault Analysis, F8 fault headsup, F9 event report.</p>
 <dl>
 <dt>Home</dt><dd>Closes the record (after asking) and returns to the start page.</dd>
 <dt>Group Signals</dt><dd>Builds a three-phase group from three signals (red, yellow, blue). Groups are drawn on one chart and are the input for sequence components, power, the Phasor / Harmonic / Impedance views and Fault Analysis. Groups are found automatically from channel names when the record opens.</dd>
@@ -1289,7 +1306,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-print" data-toc="Print to PDF" class="help-sub">
 <h3>Print to PDF</h3>
-<p>Choose the parts to print; the list follows the order of the page. Use the browser's <i>Save as PDF</i> printer. The digital chart is split over as many pages as it needs (about 31 signals a page). Folded (hidden) sections are not printed.</p>
+<p>Choose the parts to print; the list follows the order of the page. Use the browser's <i>Save as PDF</i> printer. The digital chart is split over as many pages as it needs (about 31 signals a page). Folded (hidden) sections are not printed. The ticks follow the sections on the page, and a change of tick also shows or takes off the section on the page.</p>
 </section>
 
 <section id="help-export" data-toc="Export COMTRADE" class="help-sub">
@@ -1346,7 +1363,7 @@ THD = &radic;( &Sigma;<sub>h&ge;2</sub> H<sub>h</sub>&sup2; ) / H<sub>1</sub> &t
 <p>Two R-X diagrams: <b>Phase-Phase</b> (AB, BC, CA) and <b>Phase-Ground</b> (AG, BG, CG). Each loop is drawn as its impedance locus over the time range of the charts (zoom the charts to choose the range), with points at C1 and C2. The table gives Z, angle, R and X at both cursors. Values are in primary or secondary ohms as the Scale setting.</p>
 <span class="help-f">Phase-phase:   Z<sub>AB</sub> = (Va &minus; Vb) / (Ia &minus; Ib)
 Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])       IN = Ia + Ib + Ic</span>
-<p>The voltage and current groups, k0, mutual compensation and the impedance method (k0, kr/kx, RMD, SARC) come from the <a data-go="fault">Fault Analysis</a> settings, see <a data-go="formulas">Calculations</a>. Before line parameters are entered, the phase-ground loop is uncompensated.</p>
+<p>The voltage and current groups, k0, mutual compensation and the impedance method (Traditional k0, Classical kr-kx, Reactance RMD, Separate RF / SARC) come from the <a data-go="fault">Fault Analysis</a> settings, see <a data-go="formulas">Calculations</a>. Before line parameters are entered, the phase-ground loop is uncompensated.</p>
 <h3>Using the R-X plot</h3>
 <ul>
 <li>Left-drag: zoom to a box. Right-drag: pan. Drag on the R or X axis: zoom. Double-click or <b>Fit</b>: fit to the loci and zones. Pinch on a touch screen. R and X always have the same scale, so angles are true.</li>
@@ -1369,6 +1386,20 @@ Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])     
 <section id="help-fault" data-toc="Fault Analysis">
 <h2>Fault Analysis</h2>
 <p>The Fault Analysis pop-up holds the settings; results update live in the pop-up and in the <a data-go="location">Fault Location</a> section. It needs a three-phase voltage group and a three-phase current group.</p>
+<p><b>Record type</b> (switch at the top): <b>Line</b> for fault type and location, <b>Transformer</b> for the <a data-go="transformer">Transformer Analysis</a>. It is guessed when the record opens (transformer when channel names say so, or when there are current groups but no voltage group) and can always be changed; each tab (L / R) keeps its own.</p>
+<p>On a line record, a CT that saturates during the fault is reported under the results and in the headsup, because the impedance and distance after that time are not reliable.</p>
+</section>
+
+<section id="help-transformer" data-toc="Transformer Analysis" class="help-sub">
+<h3>Transformer Analysis</h3>
+<p>For a transformer record. The relay's own record carries the differential and restraint values, so they are not recalculated; each three-phase current group is checked on its own. The levels are set in Fault Analysis (Transformer checks).</p>
+<dl>
+<dt>Harmonic trend</dt><dd>2nd harmonic (solid), 5th harmonic (dashed) and DC offset (dotted, click its legend entry) of each phase in % of the fundamental, over the whole record: a one-cycle DFT every 1/8 cycle, with the DC level and its decay (from one-cycle means) removed first. The level lines are drawn on the chart. The group shown is chosen at the top right of the section.</dd>
+<dt>Inrush</dt><dd>The 2nd harmonic stays above its level (default 15 %) for at least 3 cycles, and either the current appears from about zero (energisation) or the voltage does not dip (less than 15 %, sympathetic inrush). Shown: the phase and peak 2nd harmonic, and the time for the current peaks to halve.</dd>
+<dt>Over-excitation</dt><dd>The 5th harmonic stays above its level (default 30 %) for at least 5 cycles.</dd>
+<dt>Fault and CT saturation</dt><dd>A fault is found from the current change (as Fault Analysis). In a faulted phase, from half a cycle after the inception, the waveform distortion (harmonics 2 to 7 against the fundamental) above its level (default 20 %) in two windows in a row means possible CT saturation, reported with the time after inception. This check also runs for line records.</dd>
+</dl>
+<p>Peaks are taken over steady cycles (not the cycle of an inception, energisation or clearing). <b>C1 here</b> puts cursor C1 at a verdict's time and opens the Harmonic View. The headsup shows the verdicts for a transformer record.</p>
 </section>
 
 <section id="help-fa-signals" data-toc="Line signals &amp; parameters" class="help-sub">
@@ -1839,7 +1870,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         document.body.classList.toggle('print-hide-digital', hideDigital);
         document.body.classList.toggle('print-hide-timing', hideTiming);
         document.body.classList.toggle('print-hide-soe', hideSoe);
-        [['printOptPhasor', 'pv'], ['printOptHarmonic', 'hv'], ['printOptImpedance', 'zv'], ['printOptFaultLoc', 'fl']].forEach(([id, c]) => document.body.classList.toggle('print-hide-' + c, !document.getElementById(id).checked));
+        [['printOptPhasor', 'pv'], ['printOptHarmonic', 'hv'], ['printOptImpedance', 'zv'], ['printOptFaultLoc', 'fl'], ['printOptTx', 'tx']].forEach(([id, c]) => document.body.classList.toggle('print-hide-' + c, !document.getElementById(id).checked));
 
         document.getElementById('printModal').style.display = 'none';
         window.print();
@@ -3097,11 +3128,11 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         ['#printModal .modal-header h3', 'print'], ['#visModal .modal-header h3', 'vis'], ['#exportModal .modal-header h3', 'export'],
         ['#faultModal .modal-header h3', 'fault'], ['#zbModal .modal-header h3', 'zones'], ['#recSyncModal .modal-header h3', 'tabs'],
         ['#row-TimeLine > .chart-header h3', 'timeline'], ['#row-PhasorView > .chart-header h3', 'phasor'], ['#row-HarmonicView > .chart-header h3', 'harmonic'],
-        ['#row-ImpedanceView > .chart-header h3', 'impedance'], ['#row-FaultLocation > .chart-header h3', 'location'],
+        ['#row-ImpedanceView > .chart-header h3', 'impedance'], ['#row-FaultLocation > .chart-header h3', 'location'], ['#row-TransformerAnalysis > .chart-header h3', 'transformer'], ['#recInfoModal .modal-header h3', 'tools'], ['#aboutModal .modal-header h3', 'start'],
         ['#row-D .chart-header h3', 'digital'], ['#row-SignalTiming .chart-header h3', 'timing'], ['#row-Chronological-SOE .chart-header h3', 'soe']
     ];
     // Fault Analysis pop-up: one ? on each of its panels
-    const HELP_FA_BOXES = { 'Line Signals': 'fa-signals', 'Fault Timing': 'fa-timing', 'Parallel Line Effect': 'fa-parallel', 'Algorithms': 'fa-algorithms', 'Line parameters': 'fa-signals' };
+    const HELP_FA_BOXES = { 'Line Signals': 'fa-signals', 'Fault Timing': 'fa-timing', 'Parallel Line Effect': 'fa-parallel', 'Algorithms': 'fa-algorithms', 'Line parameters': 'fa-signals', 'Transformer checks': 'transformer' };
     function helpIcon(topic) { const b = document.createElement('button'); b.type = 'button'; b.className = 'help-q'; b.dataset.help = topic; b.textContent = '?'; b.title = 'Help for this panel'; return b; }
     function addHelpIcons() {
         HELP_SPOTS.forEach(([sel, topic]) => document.querySelectorAll(sel).forEach(h => { if (!h.querySelector('.help-q')) h.appendChild(helpIcon(topic)); }));
@@ -3160,7 +3191,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const ACT_ICONS = { open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', recinfo: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', summary: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>',
             zones: '<line x1="2" y1="21" x2="23" y2="21"/><line x1="4" y1="23" x2="4" y2="1"/><polygon points="2.5 22.5 8 4 18 4 14 21"/>', remote: '<rect x="3" y="5" width="8" height="14" rx="1"/><rect x="13" y="5" width="8" height="14" rx="1"/>', report: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="17" x2="13" y2="17"/>',
             copysum: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7"/><line x1="12" y1="17" x2="12" y2="17"/>', helpcalc: '<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="12" y1="16" x2="12" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
-            about: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', sec: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>', preset: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>' };
+            about: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', xfmr: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>', sec: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>', preset: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>' };
         bar.querySelectorAll('.mb-item').forEach(it => {
             const ico = document.createElement('span'); ico.className = 'mb-ico';
             const b = it.dataset.click && document.getElementById(it.dataset.click), svg = b && b.querySelector('svg');
@@ -3180,6 +3211,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
                 if (it.dataset.click) { const b = document.getElementById(it.dataset.click); it.disabled = !b || b.disabled || (!has && !it.dataset.free) || (it.dataset.click === 'recSyncBtn' && b.closest('#recTabs').style.display === 'none'); return; }
                 if (it.dataset.act === 'zones') { it.disabled = !document.querySelector('.zb-open'); return; }
                 if (it.dataset.act === 'recent') { it.disabled = false; return; }
+                if (it.dataset.act === 'xfmr') { it.disabled = !has; it.querySelector('.mb-chk').textContent = has && faRecType() === 'xfmr' ? '✓' : ''; return; }
                 if (it.dataset.preset) { it.disabled = !has; return; }
                 if (it.dataset.act === 'summary') { it.disabled = !has; it.querySelector('.mb-chk').textContent = document.getElementById('faultSummary') ? '✓' : ''; return; }
                 it.disabled = !has && !it.dataset.free;
@@ -3198,6 +3230,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             else if (a === 'zones') { const b = document.querySelector('.zb-open'); if (b) b.click(); }
             else if (a === 'remote') { const b = document.querySelector('#recTabs button[data-tab="R"]'); if (b) b.click(); }
             else if (a === 'recinfo') openRecordInfo();
+            else if (a === 'xfmr') { if (faRecType() !== 'xfmr') { faState.recType = 'xfmr'; saveViewState(); rebuildTypeSections(); } openFaultAnalysis(); }
             else if (a === 'recent') openRecent(it.dataset.id);
             else if (a === 'report') saveEventReport();
             else if (a === 'copysum') copyFaultSummary();
@@ -3278,9 +3311,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     }
 
     // ---- View presets (View menu): show one set of canvases and take the others off
-    const VIEW_PRESETS = { fault: ['row-PhasorView', 'row-ImpedanceView', 'row-FaultLocation'], timing: ['row-D', 'row-SignalTiming', 'row-Chronological-SOE'] };
+    const VIEW_PRESETS = { fault: ['row-PhasorView', 'row-ImpedanceView', 'row-FaultLocation', 'row-TransformerAnalysis'], timing: ['row-D', 'row-SignalTiming', 'row-Chronological-SOE'] };
     function applyViewPreset(p) {
-        const all = ['row-PhasorView', 'row-HarmonicView', 'row-ImpedanceView', 'row-FaultLocation', 'row-D', 'row-SignalTiming', 'row-Chronological-SOE'].filter(id => document.getElementById(id));
+        const all = ['row-PhasorView', 'row-HarmonicView', 'row-ImpedanceView', 'row-FaultLocation', 'row-TransformerAnalysis', 'row-D', 'row-SignalTiming', 'row-Chronological-SOE'].filter(id => document.getElementById(id));
         const on = p === 'all' ? all : VIEW_PRESETS[p] || all;
         all.forEach(id => setViewSection(id, on.includes(id)));
         const first = on.map(id => document.getElementById(id)).find(Boolean); if (first && p !== 'all') first.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3302,7 +3335,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         const ev = []; (cfgData.digitals || []).forEach((d, ch) => { const a = digitalData[ch]; if (!a) return; for (let k = 1; k < a.length; k++) if (a[k] !== a[k - 1]) ev.push([timeData[k] * msF, d.name || 'D' + ch, a[k]]); });
         ev.sort((x, y) => x[0] - y[0]);
         const soe = ev.slice(0, 500).map(([t, n, v]) => `<tr><td>${escapeHtml(getAbsoluteTimeStr(cfgData.triggerTimeStr, t))}</td><td>${t.toFixed(2)}</td><td>${escapeHtml(n)}</td><td>${v ? 'ON' : 'OFF'}</td></tr>`).join('');
-        const sum = s ? (s.none ? `<p><b>${escapeHtml(s.title)}</b>: ${escapeHtml(s.note || '')}</p>` : `<p class="type">${s.r.type} fault</p><table>${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`) : '<p>No three-phase voltage and current groups: no fault summary.</p>';
+        const sum = s ? (s.none ? `<p><b>${escapeHtml(s.title)}</b>: ${escapeHtml(s.note || '')}</p>` : `<p class="type">${s.xf ? 'Transformer: ' + s.r.type : s.r.type + ' fault'}</p><table>${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`) : '<p>No three-phase voltage and current groups: no fault summary.</p>';
         const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Event report - ${escapeHtml(filesLoaded.baseName || '')}</title><style>
 body{font-family:Segoe UI,Arial,sans-serif;margin:24px auto;max-width:1000px;color:#111;font-size:13px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;border-bottom:2px solid #2563eb;padding-bottom:3px;margin-top:22px}
 table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:3px 6px;text-align:left;vertical-align:top}th{background:#f1f5f9}.type{font-size:18px;font-weight:700;color:#dc2626;margin:6px 0}
@@ -3341,10 +3374,11 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.37.0', APP_RELEASE = '11 Dec 2026';
+    const APP_VERSION = '1.38.0', APP_RELEASE = '12 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
+        if (faRecType() === 'xfmr') { try { return txSummaryData(); } catch (e) { return null; } }
         let r; try { r = faCompute(); } catch (e) { return null; }
         if (!r || (r.err && !r.needType && /group/i.test(r.err))) return null;   // no three-phase V and I groups: nothing to say
         const tu = timeUnit, msF = tu === 'ms' ? 1 : 1000, rows = [], text = [];
@@ -3365,6 +3399,14 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             add('Distance', `<b>${r.main.d.toFixed(2)} km</b> (${(100 * r.main.d / r.len).toFixed(1)} % of ${r.len} km${inLine ? '' : ', outside the line'})`);
         }
         add('Faulty loop', `<b>${r.main.name}</b>`);
+        fsProtTimes(tm, add, r);
+        // CT saturation of the line current group (shown only when it is clear)
+        { const c = faChannels(), ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; let a = null; try { a = ig && txAnalyse(ig.g); } catch (e) {} if (a && a.sat) add('CT saturation', `<span style="color:#ef4444">phase ${a.sat.phases.map(p => 'ABC'[p]).join(', ')} from ${a.sat.after.toFixed(0)} ms</span> (distortion ${a.sat.thd.toFixed(0)} %)`); }
+        return { r, title: (filesLoaded.baseName || 'Record'), rows, text, note: '' };
+    }
+    // relay trip, breaker opening, clearing and autoreclose times from the digital channels (line and transformer)
+    function fsProtTimes(tm, add, r) {
+        const msF = timeUnit === 'ms' ? 1 : 1000;
         // protection: the first trip and the first breaker-open signal that pick up (by channel name)
         if (cfgData.digitals && cfgData.digitals.length && tm) {
             const tInc = timeData[tm.kInc], first = (re, not) => {
@@ -3389,7 +3431,19 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             add('Fault clearing', tm.cleared ? `<span title="Inception to the end of the fault current"><b>${ms(tm.kInc, tm.kClr)}</b> after inception</span>` : 'not in the record');
             if (r.fsAR) add('Autoreclose', r.fsAR);
         }
-        return { r, title: (filesLoaded.baseName || 'Record'), rows, text, note: '' };
+    }
+    // transformer records: the verdicts of each current group, then the times
+    function txSummaryData() {
+        const list = txAnalyseAll(); if (!list.length) return null;
+        const rows = [], text = [], add = (k, v) => { rows.push([k, v]); text.push(k + ': ' + v.replace(/<[^>]+>/g, '')); }, msF = timeUnit === 'ms' ? 1 : 1000;
+        const main = list.find(a => a.inrush) || list.find(a => a.sat) || list.find(a => a.tm) || list.find(a => a.verdicts[0].kind === 'overexc') || list[0];
+        const kind = main.inrush ? 'Inrush' : main.tm ? 'Fault' : main.verdicts[0].kind === 'overexc' ? 'Over-exc.' : '';
+        const kAt = main.inrush ? main.inrush.k : main.tm ? main.tm.kInc : -1;
+        if (kAt >= 0) { const abs = getAbsoluteTimeStr(cfgData.triggerTimeStr, timeData[kAt] * msF), rel = (timeData[kAt] * msF).toFixed(1) + ' ms'; add(main.inrush ? 'Energised' : 'Inception', abs === '--' ? rel : `<span title="${abs}">${abs.split(' ')[1]}</span> (${rel})`); }
+        list.forEach(a => add(escapeHtml(a.g.name), a.verdicts.map(v => v.text).join('<br>')));
+        const r = { type: kind || 'OK' }; if (main.tm) fsProtTimes(main.tm, add, r);
+        if (!kind) return { none: true, xf: true, title: 'Transformer record: no fault or inrush found', note: '', rows, text };
+        return { r, xf: true, title: (filesLoaded.baseName || 'Record'), rows, text, note: '' };
     }
     // autoreclose from the digital channels: the AR start / close command / successful / lockout signals of a 79
     // function, or the breaker opening and closing again; dead time from the breaker open (or the end of the fault
@@ -3421,7 +3475,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         hideFaultSummary(); if (!cfgData || !filesLoaded.dat) return;
         const s = faultSummaryData(); if (!s) return;
         const el = document.createElement('div'); el.id = 'faultSummary'; if (s.none) el.className = 'fs-none';
-        el.innerHTML = `<div class="fs-head"><span>${s.none ? '' : `<span class="fs-type">${s.r.type}</span>`}<b>${s.none ? s.title : 'Fault summary'}</b></span><button type="button" class="close-btn" title="Close the summary">&times;</button></div>`
+        el.innerHTML = `<div class="fs-head"><span>${s.none ? '' : `<span class="fs-type">${s.r.type}</span>`}<b>${s.none ? s.title : s.xf ? 'Transformer summary' : 'Fault summary'}</b></span><button type="button" class="close-btn" title="Close the summary">&times;</button></div>`
             + (s.rows.length ? `<table>${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : '')
             + (s.note ? `<div class="fs-note">${escapeHtml(s.note)}</div>` : '')
             + `<div class="fs-btns"><button type="button" class="btn-fault" data-fs="fa" title="Open Fault Analysis with the full results and settings">Fault Analysis</button>${s.none ? '' : '<button type="button" class="btn-default" data-fs="copy" title="Copy this summary as text">Copy</button>'}</div>`;
@@ -5384,7 +5438,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const zone = document.createElement('div'); zone.className = 'analysis-zone'; zone.id = 'analysisZone';
         document.getElementById('workspaceContainer').appendChild(zone);
         createTimeLineRow(groupedChannels);
-        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow(); createFaultLocationRow();
+        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow(); createFaultLocationRow(); createTransformerRow();
         if (!zone.querySelector('.analysis-section')) zone.remove();
     }
     // ---- Time Line: one chart of a chosen analog signal (or group) with the C1 and C2 cursors, placed after the analog
@@ -6313,7 +6367,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // phasors are taken where the loop impedance is steadiest (or at C2), the pre-fault phasors one cycle before the
     // inception (or at C1, or from the first cycle of the record).
     const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', twoEndSel: 'best', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
-        mutOn: false, mutRatio: '80', ipInv: false, rmdRef: 'I2', rmdAngPP: '0', rmdAngPG: '0', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false };
+        mutOn: false, mutRatio: '80', ipInv: false, rmdRef: 'I2', rmdAngPP: '0', rmdAngPG: '0', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false,
+        recType: 'auto', tx2: '15', tx5: '30', txSat: '20', txGroup: null, txCollapsed: false };
     let FA_PP_RF = 0.5;   // phase-phase RMD: share of RF added to R
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
     const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)', nstakagi: 'Negative-sequence Takagi (I2)', llreact: 'Long-line reactance (uses B1, B0)', lltakagi: 'Long-line Takagi (uses B1, B0)' };
@@ -6334,6 +6389,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         faState.ipInv = !!faState.ipInv;
         if (!FA_TYPES.includes(faState.type)) faState.type = 'auto';
         faState.mutOn = !!faState.mutOn; if (!isFinite(parseFloat(faState.mutRatio))) faState.mutRatio = '80';
+        if (!['auto', 'line', 'xfmr'].includes(faState.recType)) faState.recType = 'auto';
+        ['tx2', 'tx5', 'txSat'].forEach((k, j) => { if (!isFinite(parseFloat(faState[k]))) faState[k] = ['15', '30', '20'][j]; });
     }
     // small complex helpers
     const cx = (r, i = 0) => ({ r, i }), cAdd = (a, b) => cx(a.r + b.r, a.i + b.i), cSub = (a, b) => cx(a.r - b.r, a.i - b.i);
@@ -6715,8 +6772,14 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             // rows with a drop-down are not labels, so only a click on the list itself opens it
             const row = (lbl, id, opts) => `<div class="fa-row"><span>${lbl}</span><select id="fa-${id}">${opts}</select></div>`;
             m.innerHTML = `<div class="modal-content fa-modal">
-  <div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Fault Analysis</h3><button class="close-btn" type="button">&times;</button></div>
+  <div class="modal-header"><h3 style="margin:0;color:var(--text-main);display:flex;align-items:center;gap:14px;">Fault Analysis <span class="toggle-container fa-rt" title="Record type: a line record (fault location) or a transformer record (inrush, over-excitation, CT saturation)"><input type="radio" id="fa-rtL" name="fa-rt" value="line"><label for="fa-rtL" title="Line record: fault type and location">Line</label><input type="radio" id="fa-rtT" name="fa-rt" value="xfmr"><label for="fa-rtT" title="Transformer record: harmonic trend, inrush, over-excitation, CT saturation">Transformer</label></span></h3><button class="close-btn" type="button">&times;</button></div>
   <div class="fa-grid">
+    <section class="fa-box fa-xf-box fa-wide"><h4>Transformer checks</h4>
+      <div class="fa-row"><span>2nd harmonic level (inrush)</span><span class="fa-num"><input type="number" step="any" min="0" id="fa-tx2"><em>% of fundamental</em></span></div>
+      <div class="fa-row"><span>5th harmonic level (over-excitation)</span><span class="fa-num"><input type="number" step="any" min="0" id="fa-tx5"><em>% of fundamental</em></span></div>
+      <div class="fa-row"><span>CT saturation distortion level</span><span class="fa-num"><input type="number" step="any" min="0" id="fa-txSat"><em>% (harmonics 2 to 7)</em></span></div>
+      <div class="fa-hint">Every three-phase current group is checked. The differential and restraint values come with the relay's record and are not recalculated.</div>
+    </section>
     <section class="fa-box"><h4>Line Signals</h4>
       ${row('Line voltage', 'v', '')}
       ${row('Line current', 'i', '')}
@@ -6759,7 +6822,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             m.querySelector('.close-btn').addEventListener('click', close);
             m.addEventListener('click', (e) => { if (e.target === m) close(); });
             // live: every change of a list, a number or a switch updates the results at once
-            const live = () => {
+            const live = (e) => {
+                if (e && e.target && e.target.name === 'fa-rt') { faState.recType = e.target.value; m.querySelector('.fa-modal').classList.toggle('fa-xf', faState.recType === 'xfmr'); saveViewState(); rebuildTypeSections(); hideFaultSummary(); return; }
                 readFaultForm(); saveViewState(); refreshFaultResults();
                 // Impedance Analysis uses the same voltage / current groups and line parameters
                 if ((faState.v && faState.v !== zvState.v) || (faState.i && faState.i !== zvState.i)) rebuildImpedanceView(); else drawImpedanceView();
@@ -6778,6 +6842,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         fill('#fa-ip', c.N.map(x => cleanChName(x.i)), faState.ip, 'None');
         ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG', 'rmdRef', 'rmdAngPP', 'rmdAngPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
         FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
+        ['tx2', 'tx5', 'txSat'].forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
+        const rt = faRecType(); m.querySelectorAll('input[name="fa-rt"]').forEach(r => { r.checked = r.value === rt; }); m.querySelector('.fa-modal').classList.toggle('fa-xf', rt === 'xfmr');
         m.querySelector('#fa-mutOn').checked = faState.mutOn; m.querySelector('#fa-ipInv').checked = faState.ipInv; m.querySelector('#fa-mutRatio').value = faState.mutRatio;
         m.querySelectorAll('input[name="fa-units"]').forEach(r => { r.checked = r.value === faState.units; });
         readFaultForm(); paintFaDeps();
@@ -6835,6 +6901,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         faState.v = g('v').value || null; faState.i = g('i').value || null; faState.ip = g('ip').value || '';
         ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG', 'rmdRef', 'rmdAngPP', 'rmdAngPG'].forEach(k => { faState[k] = g(k).value; });
         FA_PARAMS.forEach(k => { faState[k] = g(k).value; });
+        ['tx2', 'tx5', 'txSat'].forEach(k => { faState[k] = g(k).value; });
         faState.mutOn = g('mutOn').checked; faState.mutRatio = g('mutRatio').value; faState.ipInv = g('ipInv').checked;
         const r = m.querySelector('input[name="fa-units"]:checked'); faState.units = r ? r.value : 'P';
     }
@@ -6846,10 +6913,11 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             faRefreshPending = false;
             const m = document.getElementById('faultModal'), open = m && m.style.display === 'flex', sec = document.getElementById('row-FaultLocation');
             const showSec = sec && !faState.collapsed && sec.style.display !== 'none';
-            if (!open && !showSec) { if (sec) paintFaultButtons(); return; }
+            if (!open && !showSec) { if (sec) paintFaultButtons(); if (faRecType() === 'xfmr') drawTransformerRow(); return; }
+            if (faRecType() === 'xfmr') { if (open) m.querySelector('#fa-result').innerHTML = txResultHTML(txAnalyseAll()); drawTransformerRow(); return; }
             const r = faCompute();
             if (open) {
-                m.querySelector('#fa-result').innerHTML = faResultHTML(r, false);
+                m.querySelector('#fa-result').innerHTML = faResultHTML(r, false) + faCtSatHTML();
                 m.querySelector('#fa-ratio-hint').textContent = r.vg && r.ig ? `Z ratio (VT/CT) = ${r.zr.toFixed(4)}. Results are in ${r.viewS ? 'secondary' : 'primary'} ohms, as set by the P/S switch.` : '';
                 m.querySelector('#fa-mut-state').textContent = faState.mutOn ? 'On' : 'Off'; m.querySelector('#fa-inv-state').textContent = faState.ipInv ? 'Inverted' : 'As recorded';
                 m.querySelector('#fa-mut-hint').textContent = r.err ? '' : faState.mutOn ? `Status: ${r.mutStatus}. Compensation is used only while IN / IN parallel is at least the set ratio.` : 'Off: the parallel line IN is not used.';
@@ -6859,12 +6927,174 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         });
     }
 
+
+    // ---- Transformer analysis (record type Transformer, chosen at the top of Fault Analysis or guessed from the
+    // record). The relay records already carry the differential and restraint values, so nothing is recalculated
+    // from both sides; each three-phase current group is checked on its own:
+    //  - harmonic trend: 2nd and 5th harmonic (% of the fundamental) and DC offset of each phase over the whole record,
+    //    from a one-cycle DFT every 1/8 cycle with the straight-line trend of the window removed (decaying DC)
+    //  - inrush: the current appears from about zero (energisation) or carries a large DC offset, with the 2nd harmonic
+    //    above its level for at least 3 cycles; the decay is the time for the largest fundamental to halve
+    //  - over-excitation: the 5th harmonic above its level for at least 5 cycles
+    //  - CT saturation (line records too): in the fault, a faulted phase whose waveform distortion (harmonics 2 to 7
+    //    against the fundamental) passes its level, cycle by cycle, from the first cycle where it does
+    function faRecType() { return faState.recType === 'line' || faState.recType === 'xfmr' ? faState.recType : faGuessType(); }
+    function faGuessType() {
+        if (!cfgData) return 'line';
+        const c = faChannels(), names = cfgData.analogs.slice(0, cfgData.originalNumA).map(a => a.name || '').join(' ') + ' ' + (cfgData.stationName || '');
+        if (/transformer|trafo|xfmr|\b87T\b|\bHV\b|\bLV\b|\bTX\d|restrain|differential/i.test(names)) return 'xfmr';
+        return !c.V.length && c.A.length ? 'xfmr' : 'line';
+    }
+    const txCache = new Map();
+    function txTrend(g) {
+        const src = g.indices.map(i => signalData[i]), n = timeData.length, c = txCache.get(g.name);
+        if (c && c.n === n && c.src.every((a, k) => a === src[k])) return c.res;
+        const N = Math.max(8, Math.round(cfgData.sampleRate / (cfgData.nominalFreq || 50))), step = Math.max(1, Math.round(N / 8)), H = 7;
+        const cs = [], sn = []; for (let h = 1; h <= H; h++) { cs.push(Float64Array.from({ length: N }, (_, j) => Math.cos(2 * Math.PI * h * j / N))); sn.push(Float64Array.from({ length: N }, (_, j) => Math.sin(2 * Math.PI * h * j / N))); }
+        const xm = (N - 1) / 2;
+        const k = [], ph = src.map(() => ({ f1: [], h2: [], h5: [], dc: [], thd: [], pk: [] })), y = new Float64Array(N);
+        // one-cycle means (free of the fundamental and its harmonics) give the DC level and its slope (a decaying DC offset)
+        const pre = src.map(a => { const c = new Float64Array(n + 1); for (let i = 0; i < n; i++) c[i + 1] = c[i] + a[i]; return c; });
+        const cyc = (p, s) => { s = Math.max(0, Math.min(n - N, s)); return (pre[p][s + N] - pre[p][s]) / N; }, hN = Math.round(N / 2);
+        for (let e = N - 1; e < n; e += step) {
+            k.push(e);
+            src.forEach((a, p) => {
+                const s = e - N + 1, mean = cyc(p, s), sl = (cyc(p, s + hN) - cyc(p, s - hN)) / (Math.min(n - N, s + hN) - Math.max(0, s - hN) || 1);
+                let pk = 0; for (let j = 0; j < N; j++) { y[j] = a[s + j] - mean - sl * (j - xm); const v = Math.abs(a[s + j]); if (v > pk) pk = v; }
+                ph[p].pk.push(pk);
+                const m = []; for (let h = 0; h < H; h++) { let re = 0, im = 0; const C = cs[h], S = sn[h]; for (let j = 0; j < N; j++) { re += y[j] * C[j]; im += y[j] * S[j]; } m.push(2 * Math.hypot(re, im) / N); }
+                const q = ph[p], f1 = m[0] / Math.SQRT2; q.f1.push(f1);
+                const pc = (v) => m[0] > 0 ? 100 * v / m[0] : 0; q.h2.push(pc(m[1])); q.h5.push(pc(m[4]));
+                q.dc.push(m[0] > 0 ? 100 * Math.abs(mean) / m[0] : 0);
+                let s2 = 0; for (let h = 1; h < H; h++) s2 += m[h] * m[h]; q.thd.push(pc(Math.sqrt(s2)));
+            });
+        }
+        const res = { k, N, step, ph }; txCache.set(g.name, { n, src, res }); return res;
+    }
+    function txAnalyse(g) {
+        const T = txTrend(g), { k, N, step, ph } = T, cyc = N / step, n = k.length; if (!n) return null;
+        const thr2 = parseFloat(faState.tx2) || 15, thr5 = parseFloat(faState.tx5) || 30, thrS = parseFloat(faState.txSat) || 20;
+        let f1max = 0; ph.forEach(q => q.f1.forEach(v => { if (v > f1max) f1max = v; })); if (!(f1max > 0)) return null;
+        const C = Math.round(cyc), fmaxP = ph.map(q => Math.max(...q.f1));
+        // a window counts where the phase carries current and is steady: not straddling an inception, energisation or
+        // clearing (the fundamental one cycle before and after is at least half of this one)
+        const act = (p, i) => { const f = ph[p].f1; return f[i] > 0.05 * f1max && f[i] > 0.2 * fmaxP[p] && i >= C && f[i - C] >= 0.5 * f[i] && (i + C >= n || f[i + C] >= 0.5 * f[i]); };
+        const run = (p, arr, thr) => { let best = { len: 0, i: -1, max: 0 }, len = 0, st = -1, mx = 0; for (let i = 0; i <= n; i++) { if (i < n && act(p, i) && arr[i] >= thr) { if (!len) { st = i; mx = 0; } len++; mx = Math.max(mx, arr[i]); } else { if (len > best.len) best = { len, i: st, max: mx }; len = 0; } } return best; };
+        const phs = ph.map((q, p) => {
+            let p2 = 0, p5 = 0, dc = 0; for (let i = 0; i < n; i++) if (act(p, i)) { p2 = Math.max(p2, q.h2[i]); p5 = Math.max(p5, q.h5[i]); dc = Math.max(dc, q.dc[i]); }
+            return { p2, p5, dc, r2: run(p, q.h2, thr2), r5: run(p, q.h5, thr5), sat: null };
+        });
+        const quiet = ph.every(q => q.f1[0] < 0.05 * f1max);
+        // energisation: the first sample where a phase current passes 5 % of its largest peak
+        const kOn = (() => { const src = g.indices.map(i => signalData[i]), lim = src.map((a, p) => 0.05 * Math.max(...ph[p].pk)); for (let s = 0; s < timeData.length; s++) if (src.some((a, p) => Math.abs(a[s]) > lim[p])) return s; return 0; })();
+        // the voltage, where the record has it: an inrush does not pull the voltage down, a fault does
+        let vDip = null; try { const vg = faChannels().V[0]; if (vg) { const V = txTrend(vg.g); let i0 = V.k.findIndex(e => e >= kOn); if (i0 > C) { const pre = V.ph.map(q => q.f1[i0 - C]); let mn = 1; for (let i = i0; i < V.k.length; i++) V.ph.forEach((q, p) => { if (pre[p] > 0) mn = Math.min(mn, q.f1[i] / pre[p]); }); vDip = 1 - mn; } } } catch (e) {}
+        const ms = (a, b) => ((timeData[b] - timeData[a]) * (timeUnit === 'ms' ? 1 : 1000));
+        const out = { g, T, phs, thr2, thr5, thrS, verdicts: [] };
+        // inrush
+        const r2best = phs.reduce((a, q, p) => q.r2.len > phs[a].r2.len ? p : a, 0);
+        if (phs[r2best].r2.len >= 3 * cyc && (quiet || (vDip !== null && vDip < 0.15))) {
+            const env = k.map((_, i) => Math.max(...ph.map(q => q.pk[i]))); let ip = 0; env.forEach((v, i) => { if (v > env[ip]) ip = i; });
+            let ih = -1; for (let i = ip + 1; i < n; i++) if (env[i] < 0.5 * env[ip]) { ih = i; break; }
+            const pk = Math.max(...phs.map(q => q.p2)), pp = phs.findIndex(q => q.p2 === pk);
+            out.inrush = { k: kOn, phase: pp, p2: pk, decay: ih > 0 ? ms(kOn, k[ih]) : NaN, quiet };
+            out.verdicts.push({ kind: 'inrush', k: out.inrush.k, text: `<b>Inrush</b>${quiet ? ' (energisation)' : ''}: 2nd harmonic ${pk.toFixed(0)} % on phase ${'ABC'[pp]}${isFinite(out.inrush.decay) ? `, current halves in ${(out.inrush.decay / 1000).toFixed(2)} s` : ', no decay to half in the record'}` });
+        }
+        // over-excitation
+        const r5best = phs.reduce((a, q, p) => q.r5.len > phs[a].r5.len ? p : a, 0);
+        if (phs[r5best].r5.len >= 5 * cyc) out.verdicts.push({ kind: 'overexc', k: k[phs[r5best].r5.i] - N + 1, text: `<b>Over-excitation</b>: 5th harmonic up to ${phs[r5best].r5.max.toFixed(0)} % on phase ${'ABC'[r5best]} for ${(phs[r5best].r5.len / cyc).toFixed(0)} cycles` });
+        // fault and CT saturation (not for an inrush, whose waveform is distorted anyway)
+        let tm = null; try { tm = faTiming({ g }); } catch (e) {}
+        if (tm && !out.inrush) {
+            out.tm = tm;
+            const iPre = k.findIndex(e => e >= tm.kInc - 1), i0 = Math.max(0, iPre - 1);
+            ph.forEach((q, p) => {
+                const pre = q.f1[i0] || 0; let fmax = 0;
+                for (let i = 0; i < n; i++) { if (k[i] - N + 1 < tm.kInc) continue; if (k[i] > tm.kClr) break; fmax = Math.max(fmax, q.f1[i]); }
+                if (!(fmax > Math.max(2 * pre, 0.2 * f1max))) return;   // not a faulted phase
+                // from half a cycle after the inception to a quarter cycle before the clearing, two windows in a row
+                for (let i = 1; i < n; i++) { if (k[i - 1] - N + 1 < tm.kInc + N / 2) continue; if (k[i] > tm.kClr - N / 4) break; if (act(p, i) && act(p, i - 1) && q.thd[i] >= thrS && q.thd[i - 1] >= thrS) { phs[p].sat = { k: k[i - 1], thd: Math.max(q.thd[i], q.thd[i - 1]), after: ms(tm.kInc, k[i - 1] - N + 1) }; break; } }
+            });
+            const satP = phs.map((q, p) => q.sat ? p : -1).filter(p => p >= 0);
+            if (satP.length) { const f = satP.reduce((a, p) => phs[p].sat.k < phs[a].sat.k ? p : a, satP[0]); out.sat = { phases: satP, first: f, ...phs[f].sat }; out.verdicts.push({ kind: 'ctsat', k: phs[f].sat.k - N + 1, text: `<b>Possible CT saturation</b>: phase ${satP.map(p => 'ABC'[p]).join(', ')} from ${phs[f].sat.after.toFixed(0)} ms after inception (distortion ${phs[f].sat.thd.toFixed(0)} %)` }); }
+            const p2f = Math.max(...phs.map(q => q.p2));
+            out.verdicts.unshift({ kind: 'fault', k: tm.kInc, text: `<b>Fault current</b> from ${(timeData[tm.kInc] * (timeUnit === 'ms' ? 1 : 1000)).toFixed(1)} ms${tm.cleared ? `, cleared after ${ms(tm.kInc, tm.kClr).toFixed(0)} ms` : ''}${out.sat ? '' : `; 2nd harmonic ${p2f < thr2 ? 'stays below' : 'reaches'} ${thr2} %`}` });
+        }
+        if (!out.verdicts.length) out.verdicts.push({ kind: 'none', k: -1, text: 'No inrush, over-excitation or fault found' });
+        return out;
+    }
+    // line records: CT saturation of the line current group, under the Fault Analysis results
+    function faCtSatHTML() {
+        const c = faChannels(), ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; if (!ig) return '';
+        let a = null; try { a = txAnalyse(ig.g); } catch (e) {}
+        return a && a.sat ? `<div class="fa-warn">${a.verdicts.find(v => v.kind === 'ctsat').text.replace(/<[^>]+>/g, '')}. The impedance and distance after this time are not reliable; the automatic fault time is best before it.</div>` : '';
+    }
+    // every three-phase current group (or only the one chosen in the section)
+    function txAnalyseAll() { const c = faChannels(); return c.A.map(x => { try { return txAnalyse(x.g); } catch (e) { return null; } }).filter(Boolean); }
+    function txResultHTML(list) {
+        if (!list.length) return '<div class="fa-warn">The record has no three-phase current group. Group the phase currents first (Tools, Group signals).</div>';
+        return list.map(a => `<h4 class="fa-sub">${escapeHtml(a.g.name)}</h4>${a.verdicts.map(v => `<div class="tx-verdict tx-${v.kind}">${v.text}</div>`).join('')}
+<table class="stats-table fa-table"><thead><tr><th style="text-align:left">Phase</th><th>Peak 2nd (%)</th><th>Peak 5th (%)</th><th>Max DC (% of peak)</th><th>CT saturation</th></tr></thead><tbody>${a.phs.map((q, p) => `<tr><td style="text-align:left">${'ABC'[p]}</td><td${q.p2 >= a.thr2 ? ' class="tx-hi"' : ''}>${q.p2.toFixed(1)}</td><td${q.p5 >= a.thr5 ? ' class="tx-hi"' : ''}>${q.p5.toFixed(1)}</td><td>${q.dc.toFixed(0)}</td><td>${q.sat ? `from ${q.sat.after.toFixed(0)} ms (${q.sat.thd.toFixed(0)} %)` : '--'}</td></tr>`).join('')}</tbody></table>`).join('')
+            + `<div class="fa-hint">Levels: 2nd harmonic ${faState.tx2} %, 5th harmonic ${faState.tx5} %, CT saturation distortion ${faState.txSat} %. Peaks are taken over steady cycles where the phase carries current (the cycles of an inception, energisation or clearing are left out). The differential and restraint values come with the relay's own record and are not recalculated.</div>`;
+    }
+    // the transformer section on the page: verdicts, the harmonic trend chart of one group and its table
+    let txChart = null;
+    function createTransformerRow() {
+        const old = document.getElementById('row-TransformerAnalysis'); if (old) old.remove(); if (txChart) { txChart.destroy(); txChart = null; }
+        if (!cfgData || faRecType() !== 'xfmr') return; const c = faChannels(); if (!c.A.length) return;
+        let zone = document.getElementById('analysisZone');
+        if (!zone) { zone = document.createElement('div'); zone.className = 'analysis-zone'; zone.id = 'analysisZone'; const d = document.getElementById('row-D'); if (d) d.before(zone); else document.getElementById('workspaceContainer').appendChild(zone); }
+        const row = document.createElement('div'); row.className = 'chart-row print-new-page analysis-section'; row.id = 'row-TransformerAnalysis'; row.style.flexDirection = 'column';
+        row.innerHTML = `<div class="chart-header"><h3 style="margin:0; color:var(--primary-color);">Transformer Analysis</h3><div class="section-tools"><select class="tx-group" title="Current group shown in the harmonic trend">${c.A.map(x => `<option${x.g.name === faState.txGroup ? ' selected' : ''}>${escapeHtml(x.g.name)}</option>`).join('')}</select><button type="button" class="pv-chip chip-icon tx-set" title="Record type and the harmonic and CT saturation levels">${ICON_GEAR}</button><button type="button" class="section-toggle section-toggle-icon tx-tog"></button></div></div>
+<div class="tx-body"><div class="tx-verdicts"></div><div class="tx-chart"><canvas></canvas></div><div class="tx-table"></div></div>`;
+        zone.appendChild(row);
+        const tog = row.querySelector('.tx-tog'), apply = () => { row.classList.toggle('section-collapsed', !!faState.txCollapsed); tog.innerHTML = faState.txCollapsed ? ICON_EYE : ICON_EYE_OFF; tog.title = faState.txCollapsed ? 'Show the Transformer Analysis' : 'Hide the Transformer Analysis (it is then not printed either)'; };
+        tog.addEventListener('click', () => { faState.txCollapsed = !faState.txCollapsed; apply(); saveViewState(); if (!faState.txCollapsed) drawTransformerRow(); });
+        row.querySelector('.tx-set').addEventListener('click', () => openFaultAnalysis());
+        row.querySelector('.tx-group').addEventListener('change', (e) => { faState.txGroup = e.target.value; saveViewState(); drawTransformerRow(); });
+        apply(); drawTransformerRow();
+    }
+    let txDrawKey = '';
+    function drawTransformerRow(force) {
+        const row = document.getElementById('row-TransformerAnalysis'); if (!row || faState.txCollapsed) return;
+        const c = faChannels(), sel = row.querySelector('.tx-group'), ent = c.A.find(x => x.g.name === sel.value) || c.A[0]; if (!ent) return;
+        // redrawn only when something it shows has changed (not on every cursor move)
+        const key = [ent.g.name, ent.g.indices.map(i => signalData[i] && signalData[i].length).join(','), faState.tx2, faState.tx5, faState.txSat, timeUnit, document.body.classList.contains('light-theme'), txChart && txChart.canvas === row.querySelector('.tx-chart canvas')].join('|');
+        if (!force && key === txDrawKey) return; txDrawKey = key;
+        const a = txAnalyse(ent.g); if (!a) { row.querySelector('.tx-verdicts').innerHTML = '<div class="fa-warn">No current in this group.</div>'; return; }
+        row.querySelector('.tx-verdicts').innerHTML = a.verdicts.map(v => `<div class="tx-verdict tx-${v.kind}">${v.text}${v.k >= 0 ? ` <button type="button" class="pv-chip tx-go" data-k="${v.k}" title="Put cursor C1 here and open the Harmonic View">C1 here</button>` : ''}</div>`).join('');
+        row.querySelector('.tx-table').innerHTML = txResultHTML([a]).replace(/^<h4[^>]*>.*?<\/h4>(<div class="tx-verdict[^]*?<\/div>)*/, '');
+        const cols = ['#ef4444', '#eab308', '#3b82f6'], txt = getTextColor(), grid = getGridColor(), f = 1, tAt = (e) => timeData[e - Math.round(a.T.N / 2)] ?? timeData[e];
+        const ds = [];
+        a.T.ph.forEach((q, p) => {
+            const nm = cfgData.analogs[ent.g.indices[p]] ? cleanChName(ent.g.indices[p]) : 'ABC'[p];
+            ds.push({ label: `2nd ${nm}`, data: a.T.k.map((e, i) => ({ x: tAt(e), y: q.f1[i] > 0.05 * Math.max(...q.f1) ? q.h2[i] : null })), borderColor: cols[p], borderWidth: 1.6, pointRadius: 0, spanGaps: false });
+            ds.push({ label: `5th ${nm}`, data: a.T.k.map((e, i) => ({ x: tAt(e), y: q.f1[i] > 0.05 * Math.max(...q.f1) ? q.h5[i] : null })), borderColor: cols[p], borderDash: [6, 4], borderWidth: 1.4, pointRadius: 0, spanGaps: false });
+            ds.push({ label: `DC ${nm}`, data: a.T.k.map((e, i) => ({ x: tAt(e), y: q.f1[i] > 0.05 * Math.max(...q.f1) ? q.dc[i] : null })), borderColor: cols[p], borderDash: [1, 3], borderWidth: 1.4, pointRadius: 0, spanGaps: false, hidden: true });
+        });
+        const lines = { id: 'txLevels', afterDraw: (ch) => { const ar = ch.chartArea, ys = ch.scales.y, ctx = ch.ctx; ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.font = '10px sans-serif'; [[a.thr2, '2nd level'], [a.thr5, '5th level']].forEach(([v, l]) => { if (v < ys.min || v > ys.max) return; const y = ys.getPixelForValue(v); ctx.strokeStyle = txt; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(ar.left, y); ctx.lineTo(ar.right, y); ctx.stroke(); ctx.globalAlpha = 0.9; ctx.fillStyle = txt; ctx.fillText(`${l} ${v} %`, ar.right - 70, y - 3); }); ctx.restore(); } };
+        if (txChart) txChart.destroy();
+        const cv = row.querySelector('.tx-chart canvas');
+        txChart = new Chart(cv.getContext('2d'), { type: 'line', data: { datasets: ds }, plugins: [lines],
+            options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true,
+                plugins: { legend: { display: true, labels: { color: txt, boxWidth: 14, font: { size: 10 } } }, tooltip: { enabled: true, mode: 'nearest', intersect: false, callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(1)} %` } }, decimation: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: false }, pinch: { enabled: false } }, pan: { enabled: false } } },
+                scales: { x: { type: 'linear', min: timeData[0], max: timeData[timeData.length - 1], title: { display: true, text: `Time (${timeUnit}) · 2nd solid, 5th dashed, DC dotted (click the legend to show)`, color: txt }, ticks: { color: txt, callback: timeTickLabel }, grid: { color: grid } },
+                    y: { min: 0, suggestedMax: Math.max(40, a.thr5 + 10), title: { display: true, text: '% of fundamental', color: txt }, ticks: { color: txt }, grid: { color: grid } } } } });
+    }
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('.tx-go'); if (!b) return;
+        const kk = Math.max(0, Math.min(timeData.length - 1, +b.dataset.k)); cursor1 = timeData[kk]; updateCursors(); saveViewState();
+        const hv = document.getElementById('row-HarmonicView'); if (hv) { setViewSection('row-HarmonicView', true); hv.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+    // the record type changed: the Fault Location (line) or Transformer Analysis section follows
+    function rebuildTypeSections() { createFaultLocationRow(); createTransformerRow(); refreshFaultResults(); }
+
     // ---- Fault Location section on the main page (after the Impedance Analysis): the live result, a chart of the
     // distance over the fault window, and the loop table. C1 takes the pre-fault time from cursor C1, C2 the fault time
     // from cursor C2 (both off: automatic timing).
     function createFaultLocationRow() {
         const old = document.getElementById('row-FaultLocation'); if (old) old.remove();
-        const c = faChannels(); if (!c.V.length || !c.A.length) return;
+        const c = faChannels(); if (!c.V.length || !c.A.length || faRecType() === 'xfmr') return;
         faNormalize();
         const row = document.createElement('div'); row.className = 'chart-row print-new-page analysis-section'; row.id = 'row-FaultLocation'; row.style.flexDirection = 'column';
         const header = document.createElement('div'); header.className = 'chart-header';

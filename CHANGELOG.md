@@ -2,6 +2,32 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.38.0] - 2026-12-12
+
+### Added
+- Transformer analysis (SN 46, 48, 49): a Record type switch (Line / Transformer) at the top of Fault Analysis, guessed when the record opens (channel names, or current groups without a voltage group) and kept per tab. For a transformer record the Fault Location section gives way to a Transformer Analysis section: harmonic trend chart (2nd, 5th harmonic and DC offset of each phase in % of the fundamental over the whole record, with the level lines), verdicts and a per-phase table. Checks per current group: inrush (2nd harmonic above its level for 3 cycles with energisation from zero or no voltage dip; phase, peak 2nd harmonic, time for the current to halve), over-excitation (5th harmonic above its level for 5 cycles), fault, and possible CT saturation. Levels (2nd 15 %, 5th 30 %, distortion 20 %) set in Fault Analysis. "C1 here" puts C1 at a verdict and opens the Harmonic View. The differential and restraint values are not recalculated (they come with the relay record).
+- CT saturation check for line records too (SN 48): a faulted phase whose distortion (harmonics 2 to 7) passes its level from half a cycle after inception is reported in the headsup and under the Fault Analysis results.
+- Fault headsup for transformer records: the transformer verdicts, energisation or inception time and the protection times.
+- Autoreclose in the headsup (SN 47.10): dead time from breaker open to the close command, and successful / unsuccessful (79 signals, or a trip after reclosing).
+- Record information (SN 51), File menu or Ctrl+I: station, device, COMTRADE version and format, trigger and first-sample time, duration, frequency, sampling, channels, primary or secondary values, CT and VT ratios, and the analog channel list.
+- ROCOF (SN 51): a ROCOF trace (Hz/s) for the AFC frequency when AFC follows a signal, and for each frequency (Hz) channel of the record; ROCOF Win in the header sets the window in power cycles (1 to 50, default 5).
+- Menu bar additions (SN 45.7): Recent records in File (last 8 records kept in the browser, reopened with one click), View presets (Fault study, Timing, Show everything), a Report menu (event report as an HTML file with record information, headsup, fault analysis, chart pictures and SOE; print; copy the headsup), keyboard shortcuts shown in the menus (Ctrl+O, Ctrl+S, Ctrl+P, Ctrl+I, F1, F2, F8, F9), and Analysis, Transformer analysis.
+- About as a pop-up in the Help menu (SN 45.4).
+
+### Changed
+- Fault headsup (SN 47): record name and "type detected" line removed; inception as time of day and ms from the trigger; relay trip, CB opening and fault clearing each on their own line; faulty loop shown instead of the loop impedance; the line-parameter note removed; Fault headsup is a View menu entry with a tick (F8). The Fault Analysis button is kept as it was.
+- View menu (SN 45.5): switching a section off takes it off the page completely (header too); it stays off after a refresh and is switched on again from the menu.
+- Print follows the page (SN 38.2, 45.6): the print dialog ticks match the sections on the page, and changing a tick there shows or takes off that section on the page.
+- Menu design (SN 45.2): every menu item shows the icon of its toolbar button in the same colour (other actions a plain outline icon), so the menu and the toolbar read alike.
+- Impedance method names (SN 29.9g): phase-phase Traditional Method / Reactance Method (RMD); phase-ground Traditional Method (k0) / Classical Method (kr-kx) / Reactance Method (RMD) / Separate RF Method (SARC). Help describes each.
+- RMD phase-phase R (SN 29): R = X·cot φ + RF/2, RF = Im(V·(Z1·I)*) / Im(IF·(Z1·I)*) with IF = I2a − I2b, as the phase-ground loops (half RF because the loop sees half the resistance between the phases). Fault Analysis and Impedance Analysis agree.
+- R-X Fit (SN 30.21): the ±100 Ω limit widens to take in the whole of the zones shown, so Fit always shows the full zone boundary.
+- Zones icon (SN 44): R-X axes with two nested quadrilateral zones.
+- Help updated (menus, shortcuts, record information, ROCOF, headsup, Transformer Analysis, method names, PP RMD).
+
+### Fixed
+- Two-ended location came back after Home when only the local record was opened (SN 50): Home now also clears both ends' stored values, and the two-ended calculation needs both records open.
+
 ## [1.37.0] - 2026-12-11
 
 ### Added
