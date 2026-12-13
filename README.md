@@ -189,7 +189,7 @@ Set **Record type → Transformer** at the top of Fault Analysis (it is guessed 
 - **Install as an app:** *Help → Install as app*. On Android (Chrome, Edge, Samsung Internet) the browser asks to install straight away, or use the browser menu **⋮ → Install app** / *Add to Home screen*. On iPhone / iPad open the page in **Safari**, tap **Share → Add to Home Screen**. The app opens full screen from its own icon.
 - **Offline:** after the page has been opened once with a connection, the app and its chart libraries are kept on the device, so it opens and reads records without signal. With a connection the newest version loads automatically.
 - **Opening a record:** tap the drop area (or *File → Open*) and pick the **.cfg and .dat together**. iPhone: *Browse*, then *Select* (top right) and tick both. Android: long-press the first file, then tap the second. A single **.cff** is enough on its own. All file types are listed so the phone never greys out COMTRADE files. A record that arrives as a **.zip** must be unzipped first (iPhone *Files* app: tap the zip; Android *Files by Google*: *Extract*).
-- **Touch:** tap moves the cursor chosen with the C1/C2 switch in the bottom bar, pinch zooms, swipe sideways pans, swipe up/down scrolls. Value tables fold under each chart (table button).
+- **Touch:** tap moves the cursor chosen with the C1/C2 switch in the bottom bar, pinch zooms, swipe sideways pans, swipe up/down scrolls. Value tables fold under each chart (table button). Drag the grey grip at the bottom right of a chart up or down to change its height.
 - **Saved files** (configuration, export, event report) go to Downloads (*Files → Downloads* on iPhone).
 
 ### 17. Tips and troubleshooting

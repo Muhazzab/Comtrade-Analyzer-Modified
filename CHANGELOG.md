@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.39.1] - 2026-12-13
+
+### Fixed
+- Chart height could not be changed on phones and tablets: the drag handle under each chart only answered a mouse. It now works with touch too, and on phones it shows as a grey grip at the bottom right of each chart (drag up or down). Mouse behaviour on desktop is unchanged. Help and README updated.
+
 ## [1.39.0] - 2026-12-13
 
 ### Added
