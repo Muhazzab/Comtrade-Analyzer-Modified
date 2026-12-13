@@ -2,6 +2,22 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.39.0] - 2026-12-13
+
+### Added
+- Install as an app on Android, iPhone / iPad and desktop (Progressive Web App): web app manifest, app icons (including the iPhone home-screen icon and an Android adaptive icon), full-screen launch from the home screen, dark status bar. *Help → Install as app* asks to install where the browser allows it (Chrome, Edge, Samsung Internet) and otherwise opens the steps in the guide (Safari: Share → Add to Home Screen).
+- Offline use: a service worker keeps the page and its chart, zoom and Excel libraries on the device, so the installed app opens and reads records with no connection. The page is always fetched from the network first when online, so a new upload shows straight away.
+- Installed desktop app: a .cfg / .dat / .cff opened with the app is loaded straight away.
+- Help: new *Phones & tablets* section (install, offline, opening files on iPhone and Android, touch, where saved files go). README: new section 16, Phones and tablets.
+
+### Fixed
+- iPhone and Android greyed out the .cfg, .dat and .cff files in the file picker (phones do not know these types). On phones the picker now lists every file and the app checks the names; the RIO zone picker does the same.
+- Picking a file that is not a record (or a .zip) did nothing; it now says why (and to unzip a .zip first).
+- On phones the page could become wider than the screen after a record was opened (the Fault Location loop table and the transformer table pushed it out), so the whole page shrank or scrolled sideways. These tables now scroll sideways inside their card. R-X tables wider than a small phone no longer lose their left edge.
+- iPhone Safari zoomed the page when an input box got focus; it no longer does (pinch zoom still works).
+- Content kept clear of the notch, rounded corners and home bar (safe areas), also with the phone in landscape; pop-ups and menus are sized to the visible screen (dynamic viewport height) instead of the area under the browser bars; text keeps its size when the phone is turned.
+- Records kept in the browser for refresh and Recent records are marked as persistent storage on phones, so the phone is less likely to clear them.
+
 ## [1.38.0] - 2026-12-12
 
 ### Added

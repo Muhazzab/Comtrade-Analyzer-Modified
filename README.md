@@ -4,7 +4,7 @@ A free, browser-based viewer and analyzer for COMTRADE fault records (IEEE C37.1
 
 **Open the app:** https://saungram.github.io/ComtradeAnalyzer/
 
-Nothing to install. Records are read inside your browser and are never uploaded. It works on desktop and on phones. The full guide is also built into the app: press **F1**, or click the **?** on any panel.
+Nothing to install. Records are read inside your browser and are never uploaded. It works on desktop and on Android and iPhone / iPad, and can be added to the home screen as an app that also works offline (see [Phones and tablets](#16-phones-and-tablets-android-iphone-ipad)). The full guide is also built into the app: press **F1**, or click the **?** on any panel.
 
 ---
 
@@ -25,7 +25,8 @@ Nothing to install. Records are read inside your browser and are never uploaded.
 13. [Digital chart, Signal Timing and Sequence of Events](#13-digital-chart-signal-timing-and-sequence-of-events)
 14. [Print, reports and export](#14-print-reports-and-export)
 15. [Keyboard shortcuts](#15-keyboard-shortcuts)
-16. [Tips and troubleshooting](#16-tips-and-troubleshooting)
+16. [Phones and tablets (Android, iPhone, iPad)](#16-phones-and-tablets-android-iphone-ipad)
+17. [Tips and troubleshooting](#17-tips-and-troubleshooting)
 
 ---
 
@@ -183,7 +184,15 @@ Set **Record type → Transformer** at the top of Fault Analysis (it is guessed 
 | F9 | Event report |
 | Esc | Close the top pop-up / cancel box zoom |
 
-### 16. Tips and troubleshooting
+### 16. Phones and tablets (Android, iPhone, iPad)
+
+- **Install as an app:** *Help → Install as app*. On Android (Chrome, Edge, Samsung Internet) the browser asks to install straight away, or use the browser menu **⋮ → Install app** / *Add to Home screen*. On iPhone / iPad open the page in **Safari**, tap **Share → Add to Home Screen**. The app opens full screen from its own icon.
+- **Offline:** after the page has been opened once with a connection, the app and its chart libraries are kept on the device, so it opens and reads records without signal. With a connection the newest version loads automatically.
+- **Opening a record:** tap the drop area (or *File → Open*) and pick the **.cfg and .dat together**. iPhone: *Browse*, then *Select* (top right) and tick both. Android: long-press the first file, then tap the second. A single **.cff** is enough on its own. All file types are listed so the phone never greys out COMTRADE files. A record that arrives as a **.zip** must be unzipped first (iPhone *Files* app: tap the zip; Android *Files by Google*: *Extract*).
+- **Touch:** tap moves the cursor chosen with the C1/C2 switch in the bottom bar, pinch zooms, swipe sideways pans, swipe up/down scrolls. Value tables fold under each chart (table button).
+- **Saved files** (configuration, export, event report) go to Downloads (*Files → Downloads* on iPhone).
+
+### 17. Tips and troubleshooting
 
 - **Wrong fault type or odd sequence values:** check the phase order (A, B, C) and CT polarity in the groups.
 - **Distance jumps around:** look at the distance-versus-time chart and move the fault time (C2) to a steady part of the fault.
