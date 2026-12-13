@@ -2,6 +2,363 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.38.0] - 2026-12-12
+
+### Added
+- Transformer analysis (SN 46, 48, 49): a Record type switch (Line / Transformer) at the top of Fault Analysis, guessed when the record opens (channel names, or current groups without a voltage group) and kept per tab. For a transformer record the Fault Location section gives way to a Transformer Analysis section: harmonic trend chart (2nd, 5th harmonic and DC offset of each phase in % of the fundamental over the whole record, with the level lines), verdicts and a per-phase table. Checks per current group: inrush (2nd harmonic above its level for 3 cycles with energisation from zero or no voltage dip; phase, peak 2nd harmonic, time for the current to halve), over-excitation (5th harmonic above its level for 5 cycles), fault, and possible CT saturation. Levels (2nd 15 %, 5th 30 %, distortion 20 %) set in Fault Analysis. "C1 here" puts C1 at a verdict and opens the Harmonic View. The differential and restraint values are not recalculated (they come with the relay record).
+- CT saturation check for line records too (SN 48): a faulted phase whose distortion (harmonics 2 to 7) passes its level from half a cycle after inception is reported in the headsup and under the Fault Analysis results.
+- Fault headsup for transformer records: the transformer verdicts, energisation or inception time and the protection times.
+- Autoreclose in the headsup (SN 47.10): dead time from breaker open to the close command, and successful / unsuccessful (79 signals, or a trip after reclosing).
+- Record information (SN 51), File menu or Ctrl+I: station, device, COMTRADE version and format, trigger and first-sample time, duration, frequency, sampling, channels, primary or secondary values, CT and VT ratios, and the analog channel list.
+- ROCOF (SN 51): a ROCOF trace (Hz/s) for the AFC frequency when AFC follows a signal, and for each frequency (Hz) channel of the record; ROCOF Win in the header sets the window in power cycles (1 to 50, default 5).
+- Menu bar additions (SN 45.7): Recent records in File (last 8 records kept in the browser, reopened with one click), View presets (Fault study, Timing, Show everything), a Report menu (event report as an HTML file with record information, headsup, fault analysis, chart pictures and SOE; print; copy the headsup), keyboard shortcuts shown in the menus (Ctrl+O, Ctrl+S, Ctrl+P, Ctrl+I, F1, F2, F8, F9), and Analysis, Transformer analysis.
+- About as a pop-up in the Help menu (SN 45.4).
+
+### Changed
+- Fault headsup (SN 47): record name and "type detected" line removed; inception as time of day and ms from the trigger; relay trip, CB opening and fault clearing each on their own line; faulty loop shown instead of the loop impedance; the line-parameter note removed; Fault headsup is a View menu entry with a tick (F8). The Fault Analysis button is kept as it was.
+- View menu (SN 45.5): switching a section off takes it off the page completely (header too); it stays off after a refresh and is switched on again from the menu.
+- Print follows the page (SN 38.2, 45.6): the print dialog ticks match the sections on the page, and changing a tick there shows or takes off that section on the page.
+- Menu design (SN 45.2): every menu item shows the icon of its toolbar button in the same colour (other actions a plain outline icon), so the menu and the toolbar read alike.
+- Impedance method names (SN 29.9g): phase-phase Traditional Method / Reactance Method (RMD); phase-ground Traditional Method (k0) / Classical Method (kr-kx) / Reactance Method (RMD) / Separate RF Method (SARC). Help describes each.
+- RMD phase-phase R (SN 29): R = X·cot φ + RF/2, RF = Im(V·(Z1·I)*) / Im(IF·(Z1·I)*) with IF = I2a − I2b, as the phase-ground loops (half RF because the loop sees half the resistance between the phases). Fault Analysis and Impedance Analysis agree.
+- R-X Fit (SN 30.21): the ±100 Ω limit widens to take in the whole of the zones shown, so Fit always shows the full zone boundary.
+- Zones icon (SN 44): R-X axes with two nested quadrilateral zones.
+- Help updated (menus, shortcuts, record information, ROCOF, headsup, Transformer Analysis, method names, PP RMD).
+
+### Fixed
+- Two-ended location came back after Home when only the local record was opened (SN 50): Home now also clears both ends' stored values, and the two-ended calculation needs both records open.
+
+## [1.37.0] - 2026-12-11
+
+### Added
+- Menu bar above the toolbar (sheet SN 45): File (open, save configuration, export, print, close), View (show or hide Phasor, Harmonic, Impedance, Fault Location, Digital, Signal Timing, SOE with a tick when shown; signals and groups; reset zoom; theme), Tools (group, transformed, scaled and math traces, sequence components, trigger time, box zoom), Analysis (Fault Analysis, fault summary, zone characteristics, remote record, L/R synchronisation; transformer fault analysis shown as planned) and Help (user guide, calculations, About). Each item runs the same action as its toolbar button; items that need a record are greyed out until one is open. Sticky on desktop; the toolbar, Time Line and pop-ups sit below it.
+- L/R synchronisation button (SN 42): disabled until both records are open; green for automatic sync (fault inception or timestamps), amber for a manual offset; a short status pop-up shows the mode and offset whenever the synchronisation result changes.
+- Fault summary times (SN 47): relay time (inception to trip signal), CB time (trip to breaker-open signal, or to the end of the fault current, marked *) and fault clearing time in one line; signal names in the tooltips.
+- Print layout (SN 25.5): each analog chart prints full width with its value tables side by side underneath; a three-phase group chart gets a page of its own and single-signal charts go two to a page.
+
+### Changed
+- RMD phase-ground R (SN 29.9e): R = X·cot φ + RF, with RF = Im(V·(Z1·I)*) / Im(3I2·(Z1·I)*) (I = compensated loop current, fault current always 3I2 as SIGRA). Matches the Impedance Calculator / SIGRA reactance-method values exactly (11.215 + j4.354 Ω on its AN example). Fault Analysis and Impedance Analysis give the same values. Phase-phase RMD R is unchanged (X·cot φ).
+- Distance to fault no longer changes with the impedance method (SN 29.24): reactance and impedance-magnitude location, the main loop and the automatic fault time use the compensated loop (k0, or kr/kx when chosen); RMD and SARC change only the impedance shown.
+- Mutual coupling (SN 29.22): no more warnings when mutual compensation is on without R0M/X0M, or with a long-line method; the compensation is simply not applied where it does not exist.
+- Line parameters panel (SN 29.23) and zone builder settings (SN 30.20): the P/S switch looks like the one in the header, and the switch and icons sit at the right of the panel title.
+- Icons in place of button texts (SN 30.20, 32.8, 44): Zones, Settings (gear), Fit and both Table buttons.
+- Import and export icons (SN 40): export is the up arrow and import the down arrow everywhere (RIO import/export, Export COMTRADE, SOE export to Excel, line parameters).
+- Fault Location C1 / C2 buttons (SN 32.9, 36.8) are shared by the L and R tabs, and the Remote column shows the other end's pre-fault and fault phasors at the same instants (each end keeps a coarse whole-record phasor series for this).
+- Help updated for all of the above.
+
+## [1.36.0] - 2026-12-11
+
+### Added
+- Automatic fault summary: a card at the top right when a record is opened (not on a refresh or a tab switch). It shows the fault type, inception, clearing and duration, the largest fault current (and IN for ground faults) with the load current, the faulted phase voltage as % of pre-fault, the loop impedance, the distance and Rf estimate once line parameters are entered, and the first trip and breaker-open digital signals (by channel name) timed from inception. Buttons: Fault Analysis (full results) and Copy (as text); × closes it. Not printed.
+- Tooltips on the controls that had none: header settings, trace colour and group name, Phasor / Harmonic / Impedance Show chips, harmonic window, every field and button of the Group, Transform, Scale, Math, Sequence, Trigger, Print, Export, Home, Fault Analysis, Zone builder and synchronisation pop-ups (radio and check box labels show the same tip).
+- Help: Getting started describes the fault summary.
+- About footer at the bottom of the page: version number, release date, Author: Rajnarayan Karmaker, Contributors: Muhammad Nahid Hasan, Muhazzab Al-Amin. The version and date are set in APP_VERSION / APP_RELEASE in index.html. On phones it sits above the cursor bar; not printed.
+
+## [1.35.1] - 2026-12-11
+
+### Fixed
+- Fault Analysis, Line parameters: the import and export icons are swapped (import now shows the down arrow, export the up arrow), as Nahid asked.
+
+## [1.35.0] - 2026-12-11
+
+### Added
+- Help and user guide inside the app. A **?** button in the header opens the whole guide; a small **?** beside the title of each major panel opens the guide at that panel's part: the first analog chart (charts, cursors and value tables), Time Line, Phasor View, Harmonic View, Impedance Analysis, Fault Location, Digital Event Chart, Signal Timing, Sequence of Events, and the pop-ups (Group Signals, Transform, Scale, Math, Sequence Components, Views & Visibility, Adjust Trigger Time, Print, Export, Zone Characteristics, Local / Remote synchronisation, Fault Analysis with one ? on each of its panels).
+- The guide has a table of contents that follows the reading position and covers every header setting and tool button, mouse and touch controls, and the main calculations: RMS and DFT phasors, causal and centred windows, frequency tracking, reference angle, sequence components, harmonics and THD, phase-phase and phase-ground loop impedance with k0, kr/kx and mutual compensation, RMD, SARC, fault inception, clearing and type detection, the single-ended location methods (reactance, impedance, Takagi, modified and negative-sequence Takagi, long line), fault resistance estimate, zone builder and RIO import, and the two-ended methods with the best pick.
+- Escape or × closes the guide (it opens over any other pop-up). The ? icons are not printed.
+
+## [1.34.0] - 2026-12-10
+
+### Added
+- Fault Analysis and Impedance Analysis: SARC impedance for phase-ground loops (Impedance, phase-ground list). The k0 loop impedance is split into the line part on the line angle (R = X·R1/X1) and the remaining resistance, which is referred to the phase current by |I_comp / I_phase|. It is a real factor, so X (and the reactance distance) stays the same as the k0 loop, and the compensated current includes the parallel line term while mutual compensation is active. Checked against Nahid's Impedance Calculator v3 with these two corrections.
+
+## [1.33.0] - 2026-12-10
+
+### Added
+- Two-ended location: three more methods. Synchronised negative sequence (SEL type, complex, least squares), unsynchronised zero sequence (magnitudes, ground faults), and synchronised fault loop with the fault current from both ends (I2L + I2R, Takagi type). The best result is picked automatically: on the line, steadiest over the fault window and closest to the other methods; the zero-sequence method and, when B1 is set, the lumped methods get a small handicap. The Fault Location section shows only one method, chosen from a drop-down that defaults to the best result (kept on refresh and shared by both tabs); the Fault Analysis pop-up still lists all of them, with the best marked ★ (sheet 29.21).
+- R with no remote record now shows a home view for the R tab ("Remote End (R): Drop Files Here"): drop or browse the remote CFG and DAT, or press L to go back. The local record is kept as it is (sheet 36.1).
+
+### Changed
+- Fault Location tables: "(rms)" removed from the titles, headers capitalised, Local always in the first column and Remote in the second whichever tab is open, the remote end's parallel line IN shown, line parameters with 3 decimals, voltage and current magnitudes with 3 decimals (angles 2, compensation factors 4) (sheet 32).
+- Time Line list: offers only the signals whose charts are shown, in the chart order (sheet 31.4).
+- Time axes: only the regular ticks are labelled (no labels at the zoom edges), with no decimals unless the tick step needs them, also after the two records are synchronised (sheet 36.6).
+- Print options are listed in the order of the canvases on the page (sheet 38).
+
+## [1.32.0] - 2026-12-09
+
+### Added
+- Print: Phasor View, Harmonic View, Impedance Analysis and Fault Location can each be left out of the printed report (sheet 38). A section is listed only when the record has it.
+
+### Changed
+- When a canvas is hidden (crossed-eye icon or fold), its other header buttons are hidden too; they come back with it (sheet 27/28, 30.19).
+- Visibility chips on Phasor and Harmonic View light up for the signals shown, "All" only while every one is shown, and the chips and the Time Line list follow the chart order (sheet 27/28).
+- Digital events are no longer in the Visibility list (sheet 37); the digital chart is hidden with its own fold icon.
+
+## [1.31.0] - 2026-12-09
+
+### Changed
+- R-X plots, mouse: left-drag zooms to a box, right-drag pans, double-click fits (as the Fit button). The double-click-then-drag box is gone. The wheel still scrolls the page, axis drag still zooms one axis, touch still pans and pinches (sheet 30.15).
+- Zone builder: zone names are shown without "(set)", "(below R)" removed, the "Show on R-X" switch removed (zones are always shown), Load angle greyed out while Load R is empty, units no longer overlap their fields (sheet 29.17, 30.17).
+- The load characteristic (load R at ±load angle, both sides) is drawn as a dotted line whenever Load R is set, also where it does not cut a zone (sheet 30.17d/e).
+- Impedance Analysis header: one trash icon removes the imported RIO zones and hides the zone builder zones (opening Zones shows them again); a new export icon saves the zones shown as a RIO file (zone builder zones, or the imported file as read) (sheet 30.17g/h, 30.18).
+
+## [1.30.0] - 2026-12-09
+
+### Added
+- Fault Analysis: RMD impedance for phase-ground with a choice of reference (I2 or I0), and an extra angle for phase-phase and phase-ground RMD; Impedance Analysis uses the same settings, so both give the same loop impedance (sheet 29.9).
+- Line parameters export and import as a JSON file (icons in the Line parameters header) (sheet 29.18).
+- When the fault type cannot be decided automatically, the result shows a fault type list to choose it (sheet 29.19).
+- Fault Location tables, in the order Line parameter summary, Residual compensation, Pre-fault phasors, Fault phasors. With both tabs open, the phasor tables show the other end beside this end, at the same instant through the sync offset (sheet 32).
+- Sync: automatic mode now aligns the fault inception of the same phase at both ends (the phase that changes first at the local end), falling back to the CFG timestamps; "Timestamps" and "Manual" are separate choices (sheet 36).
+
+### Changed
+- Settings that depend on another one are greyed out while it is off (mutual compensation without a parallel IN, RMD fields while RMD is not chosen) (sheet 29.17).
+- Numbers typed as ".5" are shown as "0.5" in every number field (sheet 29.16).
+- The Fault Analysis pop-up no longer repeats the residual and phasor tables; they are in the Fault Location section.
+
+## [1.29.0] - 2026-12-09
+
+### Added
+- Fault Analysis / Fault Location: Two-ended location table, shown when both the local and remote records are open (sheet 29.9c, 36). Distances are from the local end, from the remote end, in %, and as a range over the overlap of both fault windows. Methods:
+  - Synchronised (positive sequence): both ends at the same instant through the sync offset. Uses the distributed line model when B1 is set.
+  - Unsynchronised (Novosel / Girgis): magnitudes only, so a clock error between the ends drops out. Also distributed with B1.
+  - Negative-sequence (magnitudes): uses the source impedances seen at each end. Not affected by load, zero-sequence mutual coupling or sync error, but not available for three-phase faults.
+- Each end keeps a summary of its own Fault Analysis (primary phasors over its fault window, fault time and type), so every end uses its own signals and timing while the line parameters are shared (sheet 29.15). A warning shows when the ends see different fault types or when the fault windows do not overlap.
+
+## [1.28.0] - 2026-12-09
+
+### Added
+- Tabbed View (sheet 36): L and R buttons in the header for the local and remote record.
+  - R with no remote record opens the file picker, and the record goes into the R tab. Each tab keeps its own record and view settings (groups, charts, sections, Fault Analysis signals and timing), every feature works the same on both, and both are kept on refresh. Home clears both.
+  - Switching tabs keeps C1, C2 and the zoom at the same instant, through the sync offset. The Fault Analysis line parameters are shared.
+- Sync (⇄ beside L/R): automatic mode uses the CFG trigger timestamps. It falls back to aligning the fault inception when the timestamps put the two inceptions more than 5 ms apart. Manual mode takes an offset in ms (arrow keys nudge it by 0.1 ms, Shift by 1 ms).
+
+### Fixed
+- Opening a new CFG + DAT pair while a record is open no longer risks reading the new CFG with the old DAT.
+
+## [1.27.0] - 2026-12-09
+
+### Added
+- Fault Analysis location methods (phase-phase and phase-ground lists):
+  - Negative-sequence Takagi (I2): Takagi with the negative-sequence part of the loop current as the reference. Not affected by load flow.
+  - Long-line reactance and Long-line Takagi: distributed line model with the line charging B1 and B0. Sequence voltages and currents are carried along the line, and the fault is where the loop voltage is in phase with the polarising current. On a synthetic 300 km line, the error at 120 and 200 km falls from 0.35 to 3.3 km to under 0.01 km. Without B1, the line is taken as lumped, and mutual coupling is not modelled in these methods.
+
+## [1.26.0] - 2026-12-08
+
+### Added
+- Impedance Analysis: C1 and C2 buttons in the header choose which cursor points and tables are shown on both R-X plots. Both are on by default, one always stays on, and the choice is kept on refresh (sheet 30.1).
+
+## [1.25.0] - 2026-12-08
+
+### Added
+- Fault Location section: four tables under the loop table: Residual compensation, Fault phasors, Pre-fault phasors and Line parameter summary (sheet 32).
+- Hide icon (crossed eye, open eye to show again) on the Digital Event Chart, Signal Timing and Sequence of Events. Each folds to its header, is not printed while hidden, and is kept on refresh (sheet 33-35).
+
+### Changed
+- Digital Event Chart: the hide icon now hides only the chart; Signal Timing and Sequence of Events stay (sheet 33). Show All Digital Events & SOE in the visibility menu works as before.
+- Time Line: stays pinned to the end of the Digital Event Chart. When hidden it is no longer pinned and sits in its place after the analog charts (sheet 31).
+
+## [1.24.0] - 2026-12-08
+
+### Added
+- Impedance Analysis: Zones button with a zone builder for quadrilateral positive-sequence zones on both R-X plots (sheet 30.17). Each zone has direction, reach in % of the line impedance (from the Fault Analysis line parameters), characteristic angle (default line angle), right resistive reach for PP and PG (left side is half), and top-line tilt. Shared settings: 4th quadrant angle (default 15°), 2nd quadrant angle (default 115°), load R and load angle (load cut-out), and primary or secondary ohms. Defaults: Z1 80 % F, Z2 120 % F, Z3 200 % F, Z4 20 % R. Kept on refresh.
+- Zone builder: Export RIO writes the zones as an OMICRON RIO file (LL and LN shapes), which the RIO import reads back (sheet 30.18).
+
+### Changed
+- Impedance Analysis: dragging on the R axis zooms R only, and dragging on the X axis zooms X only. Fit brings back the equal R and X scale (sheet 30.15).
+
+## [1.23.0] - 2026-12-08
+
+### Added
+- Fault Analysis: RMD impedance (reactance method with fault-angle correction) for phase-phase (I2) and phase-ground (I2 or I0) loops. The loop impedance is taken on the line angle so the fault resistance drops out, and Rf est. still uses the measured loop. Impedance Analysis plots follow the same choice (sheet 29.9b).
+- Parallel Line Effect: switch to invert the parallel line IN (sheet 29.14).
+- Impedance Analysis: phase-ground loops use the mutual compensation (k0M or krM/kxM with the parallel line IN) while the Fault Analysis mutual switch is on and the IN ratio gate passes, the same as in Fault Analysis (sheet 29.9d).
+
+### Changed
+- Auto fault type: ground faults now use the I0 and I2 change (sector check with the phase current changes). This fixes two-phase-to-ground faults with high fault resistance that were read as phase-phase. 40 of 40 synthetic cases (all 10 types, 0 to 50 Ω) are correct, up from 37 (sheet 29.6).
+- "Modified Takagi" no longer says "ground faults". "Impedance, phase-ground" fits on one line (sheet 29.12, 29.13).
+
+### Fixed
+- Fault Analysis pop-up no longer changes size when the mutual compensation switch is toggled (sheet 29.11).
+
+## [1.22.0] - 2026-12-08
+
+### Added
+- Phasor View: crossed-eye hide icon on the section and on each phasor diagram (sheet 27.6).
+- Harmonic View: C1 and C2 buttons again. C1 is on by default, C2 can be on alone or with C1, and one always stays on (sheet 28.1).
+
+## [1.21.3] - 2026-12-07
+
+### Added
+- Time Line: hide icon (crossed eye) beside the signal drop-down. It folds the chart away and leaves the slim pinned header, and the eye icon shows it again. Kept on refresh.
+
+## [1.21.2] - 2026-12-07
+
+### Fixed
+- Impedance Analysis: zone lines no longer disappear at strong zoom. Lines are clipped to the visible area before drawing, because the 10 kΩ ends of open shapes became pixel positions the canvas would not draw.
+
+### Changed
+- Impedance Analysis: Fit (and the automatic range) is centred on R = 0, X = 0 and is wide enough for everything shown.
+
+## [1.21.1] - 2026-12-07
+
+### Fixed
+- Impedance Analysis zoom: after a normal double-click, the next drag (within 3 s) draws the zoom box. Keeping the second click pressed and dragging also still works.
+
+### Added
+- Impedance Analysis: drag on the R or X axis to zoom (right / up zooms in, left / down zooms out). R and X zoom together, so the scale stays equal, and a hint shows on hover.
+
+## [1.21.0] - 2026-12-07
+
+### Added
+- Axis zoom on the time charts (desktop mouse): hovering the time axis or the value axis shows a hint, and dragging there zooms that axis only.
+  - Time axis: drag right to zoom in, left to zoom out. All charts follow.
+  - Value axis: drag up to zoom in, down to zoom out. Only that chart changes.
+  - A double-click on the axis resets it.
+- Impedance Analysis: double-click and drag on an R-X plot to zoom to a box (R and X keep the same scale). The Fit button (icon) puts the automatic range back.
+- Impedance Analysis: a RIO file dropped on the page is imported. The import dialog opens in the folder of the open record where the browser allows it (Chrome, Edge).
+- Impedance Analysis: hide icon on each R-X chart, next to its Table button.
+
+### Changed
+- Impedance Analysis: import and remove RIO are icon buttons, and the file name is shown in their tooltips instead of the header and the notes.
+- Impedance Analysis: the V / I lists and the k0 fields are removed. The voltage and current groups and the residual compensation (k0, or kr/kx when chosen) come from Fault Analysis (Line Signals, line parameters and the phase-ground impedance choice). With no line parameters the ground loops use V / I.
+- Impedance Analysis: the section Hide button is an icon.
+- Impedance Analysis: a legend entry switches off everything with that name: a loop together with its C1/C2 points, or a zone with all its parts (for example both sides of LOAD). Switched-off entries are left out of Fit and are kept on refresh.
+- Impedance Analysis: the mouse wheel scrolls the page instead of zooming (pinch zoom stays on touch screens).
+- Impedance Analysis: the k0 and Zones notes under the tables are removed.
+
+### Fixed
+- Impedance Analysis: the R-X range is written to the chart's live options, so a box zoom (and Fit after zoom or pan) always applies.
+
+## [1.20.0] - 2026-12-07
+
+### Added
+- Fault Location section on the main page, after Impedance Analysis: fault type, distance, distance range, loop impedance, fault timing (inception, clearing, duration, fault and pre-fault times, mutual status), a chart of the distance over the fault window with the fault time marked, and the loop table. Buttons: C1 takes the pre-fault time from cursor C1, C2 takes the fault time from cursor C2 (both off by default: automatic timing), Settings opens the Fault Analysis pop-up, and a hide icon.
+- Fault timing: inception and clearing are found from the currents. Auto fault time is the steadiest part of the fault window, and auto pre-fault is one cycle before inception. Distance range = 10th to 90th percentile of the distance over the fault window.
+- Fault Analysis: Parallel Line Effect panel with the parallel line IN, a mutual compensation switch, and a minimum IN / IN parallel ratio (80 % by default). Compensation is blocked automatically when the actual ratio is below the setting.
+
+### Changed
+- Fault Analysis pop-up is regrouped into Line Signals, Fault Timing (fault type, fault at Auto/C1/C2, new pre-fault at Auto/record start/C1/C2), Parallel Line Effect, Algorithms and Line parameters.
+- Fault Analysis results are live: they follow every input, selection and cursor move. The Calculate button is removed.
+- Fault Analysis: the phase-ground impedance list keeps k0 and kr/kx only. Uncompensated and the parallel-line entries are removed, since the Parallel Line Effect panel now controls the mutual compensation.
+- Auto fault type uses the superimposed phase-to-phase current changes and the residual current change, with the zero-sequence voltage as a check. Tested correct on AG, BC, BCG, ABC, CG with 10 Ω Rf, and CA synthetic faults, and on the Haripur AB record.
+
+### Fixed
+- Fault Analysis: clicking a row label no longer opens its drop-down list; only a click on the list does.
+
+## [1.19.1] - 2026-12-07
+
+### Changed
+- Harmonic View: the Table button sits on the title row beside the hide icon, both the same height.
+- Harmonic View: works at C1 only; the C1/C2 buttons, the Cursor column and the C1 labels are removed.
+
+## [1.19.0] - 2026-12-07
+
+### Added
+- Harmonic View: a hide icon (crossed eye) on each bar chart takes that chart out of the Show selection; the Show buttons bring it back.
+- Harmonic View: each bar chart's height can be dragged at its bottom edge (kept on refresh).
+
+### Changed
+- Harmonic View: the Table button shows the table in its own space under the bar chart instead of over it (kept on refresh). Rows and columns are swapped: one row per signal and cursor, columns Fund, DC %, THD %, I2/I1 %, Fund %, H2 % ... (scrolls sideways when wide). Print shows it under the bars too.
+- Harmonic View: the section Hide/Show button is a crossed-eye / eye icon.
+
+### Fixed
+- Harmonic View on phones: the bar charts use their full 230 px height (they were shrinking to 150 px).
+
+## [1.18.1] - 2026-12-07
+
+### Changed
+- Impedance Analysis: the C1 and C2 tables sit side by side under each plot, and both cursors are always marked on the R-X plots; the C1/C2 buttons are removed.
+
+## [1.18.0] - 2026-12-07
+
+### Added
+- Time Line: one shared time chart after the analog charts, with the C1 and C2 cursors. It stays pinned at the top of the window while the Phasor, Harmonic and Impedance sections scroll by, and scrolls away at the digital chart. Click, drag, zoom and pan work as on the analog charts. A drop-down picks the signal or group shown (kept on refresh).
+
+### Changed
+- Phasor View and Harmonic View cards no longer have their own time line; the shared Time Line replaces them (it is not printed).
+- Impedance Analysis: the C1 slider is removed; C1 and C2 are set on the Time Line (C1/C2 buttons still choose which points and table rows are shown).
+
+## [1.17.1] - 2026-12-07
+
+### Changed
+- Impedance Analysis: the C1 slider now sits above both the Phase-Phase and the Phase-Ground plot (they move together).
+- Impedance Analysis: the R-X plots are limited to ±100 Ω.
+- Impedance Analysis: R and X always use the same Ω per pixel (after Fit, zoom, pan and resizing), so circles and angles are not squeezed.
+
+## [1.17.0] - 2026-12-07
+
+### Added
+- Impedance Analysis: a C1 slider under the Show buttons moves C1 through the record (drag, or the arrow keys once it has focus); the R-X points, the tables and every other chart follow. The plots keep their range while sliding; Fit returns to the automatic range.
+
+### Changed
+- Impedance Analysis: the R-X plots are limited to ±300 Ω (automatic range and zoom), and the value table sits in the middle under each plot.
+
+## [1.16.0] - 2026-12-06
+
+### Added
+- Fault Analysis button (red, lightning icon) in the header opens a pop-up for one-ended fault location at C1 (or C2):
+  - Signals: three-phase line voltage and line current groups, and an optional parallel-line neutral current channel.
+  - Line parameters per km (length; R1, X1, B1; R0, X0, B0; mutual R0M, X0M), entered in primary or secondary ohms and converted with the VT/CT ratio of the chosen channels to the ohms shown by the P/S switch. B is stored for later use.
+  - Fault type: Auto (from the superimposed phase currents and the residual current against the first full cycle of the record) or chosen from AG ... ABC.
+  - Location algorithms (phase-phase and phase-ground lists): reactance, impedance magnitude, Takagi, modified Takagi (ground faults).
+  - Impedance algorithms for phase-ground loops: uncompensated, k0, k0 + k0M (parallel line), kr/kx (RE/RL, XE/XL), kr/kx + krM/kxM.
+  - Calculate shows the fault type, distance (km and % of the line, flagged when outside the line), loop impedance, a table of every faulted loop (R, X, Z, distance, estimated fault resistance), the residual compensation factors k0, k0M, kr, kx, krM, kxM worked out from the line parameters, and the phase currents and voltages at the fault.
+  - The settings are kept after a refresh and in a saved configuration.
+
+## [1.15.1] - 2026-12-06
+
+### Fixed
+- RIO import, checked against a SIPROTEC 5 (7SA87) RIO file: zones with AUTOCLOSE NO (such as load encroachment) are drawn as open shapes running off the plot instead of being closed back to the origin; TYPE NONTRIPPING zones are dashed and TRIPPING zones solid; labels without quotes are read.
+- RIO zones are in secondary ohms (unless IMPPRIM YES). They are now converted to primary ohms with the VT and CT ratios from the file (VPRIM-LL / VNOM and IPRIM / INOM) when the P/S switch is on P, so they line up with the measured impedances.
+- Zones with the same label (for example the two LOAD sectors) share one colour and one legend entry. Far ends of open zones are left out when fitting the plot.
+
+## [1.15.0] - 2026-12-06
+
+### Added
+- Impedance Analysis: C1 and C2 buttons in the header choose which cursor points are marked on the R-X plots and listed in the tables. C1 is on by default; C2 alone or both can be chosen, and the last one on cannot be switched off.
+- Impedance Analysis: an Import RIO button reads an OMICRON RIO file and draws its active distance zones on the R-X plots, phase-ground zones (FAULTLOOP LN) on the Phase-Ground plot, phase-phase zones (LL) on the Phase-Phase plot and the rest on both. Zone shapes from LINE, LINEP, ARC, ARCP, CIRCLE, MHO and LENS elements are drawn; trip zones solid, other zones dashed. The file name button removes the zones. The zones are kept after a refresh.
+- Impedance Analysis: each diagram has a drag handle at its bottom to make it taller or shorter, and a Table button to show or hide its table (shown by default). Both are kept after a refresh.
+
+### Changed
+- Impedance Analysis: the time lines inside the cards are removed; the locus follows the time range shown on the analog charts.
+- Impedance Analysis: the R-X plot uses the full width of the card, with the same ohms per pixel on both axes, and fits to the cursor points, the zones and the origin. Load in the resistive region is no longer squeezed.
+- Impedance Analysis: the table lists C1 and C2 one under the other (a block of three loops per cursor) instead of side by side, and units are shown as Ω without pri/sec.
+
+## [1.14.0] - 2026-12-06
+
+### Added
+- Phasor View: a drag handle under the two circles of each diagram makes them bigger or smaller (desktop). Each diagram keeps its own size after a refresh.
+- Harmonic View: C1 and C2 buttons in the header choose which cursor the bars, THD line and table show. C1 is on by default; C2 alone or both can be chosen, and the last one on cannot be switched off. The choice is kept after a refresh.
+- Harmonic View: a Table button on each card shows the harmonic table over the bar chart, inside the card (press again to hide it). The time line above stays usable while it is open, and the table updates as C1 and C2 are moved.
+
+### Changed
+- Phasor View: the magnitude and angle lines under each circle are centred.
+- Harmonic View: the bar chart uses the full width of the card, and the THD of each signal is shown in a line above it. On screen the table is shown with the Table button; print still shows it beside the bars.
+
+## [1.13.0] - 2026-12-06
+
+### Added
+- Impedance Analysis: a new section after Harmonic View with two cards, Phase-Phase (loops AB, BC, CA: Z = (Va − Vb) / (Ia − Ib)) and Phase-Ground (loops AG, BG, CG: Z = Va / (Ia + k0·IN), IN = IA + IB + IC). Each card has an R-X plot with the impedance locus of its three loops over the time range shown on its time line, C1 (circle) and C2 (diamond) points, and a table of Z, θ, R and X for each loop at C1 and C2. Impedances use the fundamental phasors from the FFT window, methodology and frequency source in the top bar, and are in primary or secondary ohms following the P/S switch.
+- Impedance Analysis header: V and I selects pick the three-phase voltage and current groups (the first ones found by default); k0 magnitude and angle set the residual compensation for the phase-ground loops (default 0, which gives Z = V / I).
+- The R-X plot zooms with the mouse wheel or pinch and pans by dragging; Fit returns it to the C1 and C2 points. Like the other analysis sections it has Show buttons, Hide/Show and its own time lines with C1/C2, and it prints. Its settings are kept after a refresh and in a saved configuration.
+
+### Fixed
+- Phasor View and Harmonic View: the Show selection is now also kept after a refresh.
+
+## [1.12.0] - 2026-12-06
+
+### Added
+- Harmonic View: a new section after Phasor View. For each chart it shows a bar chart of DC and harmonics 2 to 31 as % of the fundamental at C1 (solid) and C2 (lighter), and a table with the fundamental value, DC %, THD %, I2/I1 %, Fund % (100%) and each harmonic % for C1 and C2. Harmonics are measured over a window of 1, 2, 4 or 10 cycles (Window select, default 2), using the same Relay (Causal) or Centred methodology as the rest of the page. Like Phasor View it has Show buttons, its own time line per chart with C1/C2 cursors, and it prints. The table header (signal names and C1/C2) stays in view while the table is scrolled. Calculated (complex) channels are left out. Angles of individual harmonics are not shown.
+- Phasor View and Harmonic View: a Hide/Show button at the right of each section header folds the section down to its title. Hidden sections are skipped in print. The hidden state, the Show selection and the harmonic window are kept after a refresh and in a saved configuration.
+
+## [1.11.0] - 2026-12-06
+
+### Added
+- Phasor View: a new section after the analog charts showing the fundamental phasors at C1 and C2, one diagram per row. Each diagram has a C1 circle and a C2 circle side by side, drawn to the same scale with rings at 50% and 100% of its largest phasor, and lists each phasor's magnitude and angle underneath. A three-phase group shows all three phasors in one circle; each single signal has its own. It follows the reference angle, matches the theme and prints.
+- Phasor View: a row of Show buttons picks which signals or signal groups to display. Any number can be switched on at once; All shows every chart.
+- Phasor View: each diagram has its own time line above it, like the analog charts, showing its signals with the C1 and C2 cursors. Cursors are set, dragged and zoomed there exactly as on the analog charts and stay in step with every other chart. Each circle is labelled with its cursor and time (for example C1 · 20.000 ms).
+- Chart order: each analog and group chart has a grip (⠿) at the left of its header. Drag it up or down to put the charts in any order; the page scrolls when the grip is held near the top or bottom. The order is kept after a refresh, a settings change and in a saved configuration, and the Phasor View and print follow it. Phasor View, the digital chart, Signal Timing and Sequence of Events stay in their place below.
+
 ## [1.10.3] - 2026-12-04
 
 ### Added
@@ -10,12 +367,14 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 - Desktop: resting the mouse on the trigger line shows the absolute trigger time (date and time from the record) at the bottom of the line.
 
 ### Changed
+- Reference angle: when an analog channel is chosen, every angle at both cursors is now measured from that channel's angle at C1. The reference channel shows 0° at C1, and at C2 it shows how far it has turned since C1. (Before, C2 angles were measured from the reference channel at C2.) Angles no longer show as -0.00°.
 - Export COMTRADE: the exported files take the name of the loaded record (for example FAULT01.cfg and FAULT01.dat, or FAULT01.cff) instead of export.cfg / export.dat.
 - Value tables: column widths rebalanced for four columns (Parameter a little narrower, the value columns equal).
 - Print: the Digital Event Chart is no longer squeezed onto one page. Each page is filled with as many signals as fit (about 31), and only the rest go on to the next page, so a chart of up to about 31 signals prints on one page. Every page has its own time axis, cursors and trigger line, with names beside the middle of their traces. The pages are drawn as canvases, ready at once, so they are in place when the browser prints.
 - Print: Signal Timing and Sequence of Events use smaller text (7.5 pt) with tighter rows and columns, so more rows fit on each page.
 
 ### Fixed
+- Sequence of Events: the table's frame now ends after the C2 column instead of stretching across the whole width with an empty area.
 - Print: a blank page no longer appears after the Digital Event Chart. Each digital page is now sized to fit the page.
 - Dragging a chart taller: table rows (headings included) now grow with the chart's plot area and fill the extra room, instead of falling behind it. In a group, rows no longer push the chart taller than the drag. Each new drag no longer makes the chart jump 5 px.
 
