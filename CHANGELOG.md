@@ -2,6 +2,19 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.39.2] - 2026-12-13
+
+### Added
+- CFG / DAT saved as .txt: the iPhone Files app, mail and chat apps sometimes save the record files as .txt (rec.cfg.txt, rec.txt) or with no extension. Such files are now recognised by their contents (CFG: the channel count line; CFF: its section markers; DAT: the file left over next to the CFG, or ASCII sample lines) and opened as the record. A file that is neither still gives the "not a COMTRADE record" message.
+
+### Fixed
+- CFF files with the 2013 section header "--- file type: DAT ASCII ---" or "--- file type: DAT BINARY: n ---" (the standard form, and what the app's own CFF export writes) were refused as "Invalid CFF file format". They now open.
+
+## [1.39.1] - 2026-12-13
+
+### Fixed
+- Chart height could not be changed on phones and tablets: the drag handle under each chart only answered a mouse. It now works with touch too, and on phones it shows as a grey grip at the bottom right of each chart (drag up or down). Mouse behaviour on desktop is unchanged. Help and README updated.
+
 ## [1.39.0] - 2026-12-13
 
 ### Added

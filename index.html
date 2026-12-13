@@ -734,6 +734,11 @@
             /* Vertical swipes on a chart scroll the page; horizontal swipes pan the chart; pinch zooms */
             .canvas-container canvas { touch-action: pan-y !important; }
             .resizer { height: 16px; }
+            /* chart height on phones (1.39.1): a visible grip at the bottom right of each chart; drag it up or down */
+            .resizer { touch-action: none; }
+            .canvas-container > .resizer { height: 26px; width: 64px; left: auto; right: 0; bottom: -6px; }
+            .canvas-container > .resizer::after { content: ''; position: absolute; left: 12px; right: 12px; top: 10px; height: 6px; border-radius: 3px; background: var(--text-muted); opacity: 0.7; }
+            .canvas-container > .resizer:active::after { background: var(--primary-color); opacity: 1; }
 
             /* Pop-ups use the whole width and scroll inside */
             .modal-content { width: 94%; padding: 14px; max-height: 85vh; box-sizing: border-box; }
@@ -1256,8 +1261,9 @@
 <ul>
 <li><b>Install as an app:</b> <i>Help &rarr; Install as app</i>. On <b>Android</b> (Chrome, Edge, Samsung Internet) this asks to install straight away; otherwise use the browser menu <b>&#8942; &rarr; Install app</b> (or <i>Add to Home screen</i>). On <b>iPhone / iPad</b> open the page in Safari, tap <b>Share</b> (the square with the arrow) &rarr; <b>Add to Home Screen</b>. The app then opens full screen from its own icon.</li>
 <li><b>Works offline:</b> once the page has been opened with a connection, the app and its chart libraries are kept on the phone, so it opens and reads records with no signal (for example in a substation). When there is a connection the newest version is loaded automatically.</li>
-<li><b>Opening a record:</b> tap the drop area (or <i>File &rarr; Open</i>) and pick the <code>.cfg</code> and the <code>.dat</code> <b>together</b>: on iPhone tap <i>Browse</i>, then <i>Select</i> (top right) and tick both files; on Android long-press the first file, then tap the second. A single <code>.cff</code> needs no partner. Every file type is listed, so the phone never greys out the COMTRADE files. Records that arrive as a <code>.zip</code> (mail, WhatsApp) must be unzipped first: in the iPhone <i>Files</i> app tap the zip; on Android use <i>Files by Google</i> &rarr; <i>Extract</i>.</li>
+<li><b>Opening a record:</b> tap the drop area (or <i>File &rarr; Open</i>) and pick the <code>.cfg</code> and the <code>.dat</code> <b>together</b>: on iPhone tap <i>Browse</i>, then <i>Select</i> (top right) and tick both files; on Android long-press the first file, then tap the second. A single <code>.cff</code> needs no partner. Every file type is listed, so the phone never greys out the COMTRADE files. If the phone saved them as <code>.txt</code> (for example <code>rec.cfg.txt</code> or <code>rec.txt</code>) or without an extension, just pick them: the app reads their contents to tell the CFG from the DAT (and a CFF). Records that arrive as a <code>.zip</code> (mail, WhatsApp) must be unzipped first: in the iPhone <i>Files</i> app tap the zip; on Android use <i>Files by Google</i> &rarr; <i>Extract</i>.</li>
 <li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen; pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (toolbar) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
+<li><b>Chart height:</b> drag the grey grip at the bottom right of a chart up or down to make it shorter or taller.</li>
 <li><b>Turning the phone</b> to landscape gives the charts more width; the layout follows.</li>
 <li><b>Saved files</b> (configuration, export, event report, RIO) go to the browser's downloads: <i>Files &rarr; Downloads</i> on iPhone, the <i>Downloads</i> folder on Android. Print to PDF uses the phone's print / share sheet.</li>
 <li><b>Refresh keeps the record</b> on phones too. In the installed app the record and view are kept while the app stays open; <i>Recent records</i> in the File menu reopens a record later.</li>
@@ -1371,7 +1377,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 <ul>
 <li>One chart per signal or group; all time axes are linked (zoom and pan move them together). The black dashed line is the trigger (t = 0); hover on it to see the absolute trigger time.</li>
 <li><b>Mouse (desktop):</b> left click sets C1, right click sets C2, drag a cursor line to move it, left-drag draws a zoom box, right-drag pans. On the time axis drag right to zoom in and left to zoom out (all charts follow); on a value axis drag up or down (this chart only); double-click an axis to reset it. The mouse wheel scrolls the page. Hover a moment to read every value at that time (the nearest trace is highlighted).</li>
-<li><b>Touch:</b> tap moves the cursor chosen with the C1 / C2 switch, pinch zooms, horizontal swipe pans; vertical swipes scroll the page.</li>
+<li><b>Touch:</b> tap moves the cursor chosen with the C1 / C2 switch, pinch zooms, horizontal swipe pans; vertical swipes scroll the page; drag the grey grip at the bottom right of a chart to change its height.</li>
 <li><b>Chart header:</b> colour picker, title, show / hide values table, hide signal, wipe (delete) a math trace. The grip (&#8942;&#8942;) drags the chart to a new place; the order is kept. Drag the bottom edge of a chart to make it taller.</li>
 </ul>
 <h3>Value tables</h3>
@@ -1722,7 +1728,8 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         resizer.className = 'resizer';
         container.appendChild(resizer);
         let startY, startHeight;
-        resizer.addEventListener('mousedown', (e) => {
+        resizer.addEventListener('pointerdown', (e) => {   // pointer events: mouse as before, and touch on phones / tablets (1.39.1)
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
             e.preventDefault();
             startY = e.clientY;
             const cs0 = getComputedStyle(container), padV = parseFloat(cs0.paddingTop) + parseFloat(cs0.paddingBottom);
@@ -1738,12 +1745,14 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             
             const stopDrag = () => {
                 document.body.style.cursor = '';
-                document.removeEventListener('mousemove', doDrag);
-                document.removeEventListener('mouseup', stopDrag);
+                document.removeEventListener('pointermove', doDrag);
+                document.removeEventListener('pointerup', stopDrag);
+                document.removeEventListener('pointercancel', stopDrag);
             };
             
-            document.addEventListener('mousemove', doDrag);
-            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('pointermove', doDrag);
+            document.addEventListener('pointerup', stopDrag);
+            document.addEventListener('pointercancel', stopDrag);
         });
     }
 
@@ -2469,7 +2478,57 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         reader.readAsText(file);
     }
 
+    // 1.39.2: the iPhone Files app / mail / chat apps sometimes save the CFG and DAT as .txt (rec.cfg.txt, rec.txt) or with no
+    // extension. Such files are recognised by their contents and given back their real extension before the record is opened:
+    //   CFF  : has the "--- file type: CFG ---" and "--- file type: DAT ---" markers
+    //   CFG  : line 2 is the channel count line "TT,nnA,nnD"
+    //   JSON : a saved configuration ({ ... })
+    //   DAT  : the one file left over once its CFG is found (binary DAT has no signature of its own), or ASCII lines "n,timestamp,values..."
+    const KNOWN_EXT = ['cfg', 'dat', 'cff', 'json'];
+    function sniffRecordFile(file) {
+        return new Promise((resolve) => {
+            const rd = new FileReader();
+            rd.onload = () => {
+                const bytes = new Uint8Array(rd.result), text = new TextDecoder('iso-8859-1').decode(bytes);
+                const lines = text.split(/\r\n|\n|\r/);
+                if (/---\s*file type:\s*CFG\s*---/i.test(text) && /---\s*file type:\s*DAT\b/i.test(text)) return resolve('cff');
+                if (lines.length > 2 && /^\s*\d+\s*,\s*\d+\s*A\s*,\s*\d+\s*D\s*,?\s*$/i.test(lines[1])) return resolve('cfg');
+                if (/^\s*\{/.test(text)) return resolve('json');
+                if (/^\s*\d+\s*,\s*[-+\d.eE]*\s*(,\s*[-+\d.eE]*\s*){1,}$/.test(lines[0]) && /^\s*\d+\s*,/.test(lines[1] || '')) return resolve('dat?');
+                resolve(null);
+            };
+            rd.onerror = () => resolve(null);
+            rd.readAsArrayBuffer(file.slice(0, 65536));   // only the start is read; the CFF markers sit near the top
+        });
+    }
+    async function fixRecordFileTypes(files) {
+        files = Array.from(files || []);
+        const extOf = (f) => f.name.includes('.') ? f.name.split('.').pop().toLowerCase() : '';
+        const unknown = files.filter(f => !KNOWN_EXT.includes(extOf(f)) && !/\.rio$/i.test(f.name));
+        if (!unknown.length) return files;
+        const stem = (f) => { let n = f.name.replace(/\.txt$/i, ''); const m = n.match(/\.(cfg|dat|cff|json)$/i); return { base: m ? n.slice(0, -m[0].length) : (n.includes('.') && !/\.txt$/i.test(f.name) ? n.slice(0, n.lastIndexOf('.')) : n), ext: m ? m[1].toLowerCase() : null }; };
+        const kinds = new Map();
+        for (const f of unknown) { const st = stem(f); kinds.set(f, st.ext || await sniffRecordFile(f)); }
+        const has = (k) => files.some(f => extOf(f) === k) || [...kinds.values()].includes(k);
+        // a binary DAT cannot be recognised on its own: the single unrecognised file next to a CFG is its DAT
+        const left = unknown.filter(f => !kinds.get(f) || kinds.get(f) === 'dat?');
+        if (has('cfg') && !has('dat') && left.length === 1) kinds.set(left[0], 'dat');
+        left.forEach(f => { if (kinds.get(f) === 'dat?') kinds.set(f, has('cfg') ? 'dat' : null); });
+        const cfgBase = (() => { const c = files.find(f => extOf(f) === 'cfg') || unknown.find(f => kinds.get(f) === 'cfg'); return c ? stem(c).base : null; })();
+        return files.map(f => {
+            const k = kinds.get(f); if (!k) return f;
+            const base = (k === 'dat' && cfgBase) ? cfgBase : stem(f).base;
+            try { return new File([f], base + '.' + k, { type: f.type, lastModified: f.lastModified }); } catch (e) { return f; }
+        });
+    }
     function handleFiles(files) {
+        const list = Array.from(files || []);
+        if (list.some(f => !KNOWN_EXT.includes(f.name.includes('.') ? f.name.split('.').pop().toLowerCase() : '') && !/\.rio$/i.test(f.name))) {
+            fixRecordFileTypes(list).then(handleRecordFiles); return;
+        }
+        handleRecordFiles(list);
+    }
+    function handleRecordFiles(files) {
         let hasCFG = false, hasDAT = false, cffOrJson = false;
         
         Array.from(files).forEach(f => {
@@ -2481,7 +2540,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         if (!hasCFG && !hasDAT && !cffOrJson) {   // 1.39.0: phones list every file type, so say why nothing opened
             if (files && files.length) {
                 const names = Array.from(files).map(f => f.name).join(', ');
-                alert(/\.zip$/i.test(names) ? `"${names}" is a zip file. Unzip it first (iPhone: tap it in the Files app; Android: Files > Extract), then pick the .cfg and .dat together.` : `"${names}" is not a COMTRADE record. Pick the .cfg and .dat files together, or a single .cff (or a saved configuration .json).`);
+                alert(/\.zip$/i.test(names) ? `"${names}" is a zip file. Unzip it first (iPhone: tap it in the Files app; Android: Files > Extract), then pick the .cfg and .dat together.` : `"${names}" is not a COMTRADE record (its contents were checked too). Pick the .cfg and .dat files together, or a single .cff (or a saved configuration .json).`);
             }
             return;
         }
@@ -2510,7 +2569,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
                     filesLoaded.baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
                     const buffer = e.target.result; const bytes = new Uint8Array(buffer); const headLength = Math.min(bytes.length, 2 * 1024 * 1024);
                     const headText = new TextDecoder('iso-8859-1').decode(bytes.subarray(0, headLength));
-                    const cfgMatch = headText.match(/---\s*file type:\s*CFG\s*---/i); const datMatch = headText.match(/---\s*file type:\s*DAT\s*---/i);
+                    const cfgMatch = headText.match(/---\s*file type:\s*CFG\s*---/i); const datMatch = headText.match(/---\s*file type:\s*DAT\b[^\r\n]*?---/i);   // 2013 CFF: 'DAT ASCII' or 'DAT BINARY: <bytes>' (1.39.2)
                     if (cfgMatch && datMatch) {
                         const cfgStart = cfgMatch.index + cfgMatch[0].length; const nextSecMatch = headText.substring(cfgStart).match(/---\s*file type:/i);
                         const cfgEnd = nextSecMatch ? cfgStart + nextSecMatch.index : datMatch.index; filesLoaded.cfg = headText.substring(cfgStart, cfgEnd).trim();
@@ -3465,7 +3524,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.39.0', APP_RELEASE = '13 Dec 2026';
+    const APP_VERSION = '1.39.2', APP_RELEASE = '13 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
