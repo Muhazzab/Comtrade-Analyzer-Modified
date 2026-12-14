@@ -2,6 +2,19 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.42.0] - 2026-12-15
+
+### Added
+- CT summing also from Fault Analysis, Line Signals: a "CT summing…" button opens the same Sum CT currents dialog over the pop-up, and the new line current is selected in the pop-up at once (sheet SN 29.28).
+
+### Changed
+- Fault location results depend only on the Location algorithms (PP / PG): the Loop impedance and the R, X, Z columns of the loop table now show the location loop (k0-compensated for phase-ground, plain for phase-phase) for every impedance method. The pop-up adds the chosen impedance method's value on its own line ("Impedance method"); the R-X diagram still uses the chosen method (sheet SN 29.24).
+- Harmonic View table: turned on screen too (one row per quantity, one column per signal and cursor, as in print) with taller rows (sheet SN 25.5c).
+- Frequency and ROCOF value tables: rows grow with the chart, so the table is as tall as the chart, also while its height is dragged (no 1.5× limit), and no units in the table (Max / Min and Inst; the chart title has the unit, so small ROCOF values are no longer shown in mHz/s) (sheet SN 51.5, 51.9).
+
+### Fixed
+- Autoreclose dead time from the analog signals: a line voltage (or current) that comes back within 100 ms of the line going dead is no longer taken as the reclosure; the search goes on for the real one (sheet SN 47.12).
+
 ## [1.41.0] - 2026-12-14
 
 ### Added

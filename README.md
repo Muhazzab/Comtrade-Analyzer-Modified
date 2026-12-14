@@ -56,7 +56,7 @@ These change how every value in the app is calculated.
 | **Scale P / S** | Primary or secondary values, using the ratios in the CFG. Impedances follow (Ω pri = Ω sec × VT ratio / CT ratio). |
 | **Methodology** | *Relay (Causal)*: window ends at the sample, as a relay sees it. *Centered*: window centred on the sample, so steps line up with the waveform. |
 | **AFC Source** | *Fixed (Nominal)* uses the CFG frequency. Choosing a voltage signal tracks the real frequency, so phasors don't rotate at off-nominal frequency. |
-| **ROCOF window** | Window (power cycles) for the ROCOF (Hz/s) trace, shown when a frequency is available. The list sits on the ROCOF chart itself. Frequency and ROCOF charts are 300 px tall (a dragged height stays when the window changes) and show only the instantaneous value plus the record's maximum and minimum. |
+| **ROCOF window** | Window (power cycles) for the ROCOF (Hz/s) trace, shown when a frequency is available. The list sits on the ROCOF chart itself. Frequency and ROCOF charts are 300 px tall (a dragged height stays when the window changes) and show only the instantaneous value plus the record's maximum and minimum, without units; the table rows grow with the chart. |
 | **RMS Win / FFT Win** | 1, 2 or 5 cycles for true RMS and for every phasor (DFT). Longer filters better but responds more slowly. |
 | **Ref Angle** | *Abs (0°)*, or a channel: all angles are then measured from that channel at C1, for both cursors. |
 
@@ -103,7 +103,7 @@ The **Time Line** is a small chart pinned under the header while you scroll thro
 - **Transformed trace:** analog → complex (phasor) trace, or back.
 - **Math trace:** (A × m∠φ) op (B × m∠φ) with + − × /, Power (S = V·I\*) and 3-phase power. × and / ask for the unit of the result.
 - **Sequence components:** adds I0, I1, I2 (or V0, V1, V2) traces of a group. 3I0 = Ia + Ib + Ic is the residual current IN.
-- **Sum CT currents (double breaker):** adds two 3-phase CT groups phase by phase in primary amperes into a new line-current group (higher CT ratio); the input groups are hidden and Fault Analysis uses the line current.
+- **Sum CT currents (double breaker):** adds two 3-phase CT groups phase by phase in primary amperes into a new line-current group (higher CT ratio); the input groups are hidden and Fault Analysis uses the line current. Also a button in Fault Analysis, Line Signals.
 - **Adjust trigger time:** correct a wrong relay clock (DD/MM/YYYY,HH:mm:ss.ffffff).
 
 ### 7. Phasor View
@@ -112,7 +112,7 @@ A phasor diagram for each group, with one circle at C1 and one at C2. Use **Show
 
 ### 8. Harmonic View
 
-The harmonic spectrum at C1 for each signal, in % of the fundamental, with THD. The **Table** button lists the fundamental, DC, THD, I2/I1 and each harmonic. The window is 1, 2, 4 or 10 cycles. Use it for inrush (high 2nd harmonic), over-excitation (5th), CT saturation (DC and even harmonics) and arcing faults.
+The harmonic spectrum at C1 for each signal, in % of the fundamental, with THD. The **Table** button lists the fundamental, DC, THD, I2/I1 and each harmonic (one row per quantity, one column per signal). The window is 1, 2, 4 or 10 cycles. Use it for inrush (high 2nd harmonic), over-excitation (5th), CT saturation (DC and even harmonics) and arcing faults.
 
 ### 9. Impedance Analysis (R-X)
 
@@ -134,7 +134,7 @@ Open with the toolbar button or **F2**. It needs a three-phase voltage group and
 5. **Parallel line effect:** switch on mutual compensation with the parallel line IN channel. It is used only while |IN|/|INp| ≥ the set ratio (default 80 %), so faults on the parallel line don't over-reach.
 6. **Algorithms:** impedance method (k0, kr-kx, RMD, SARC) and location method (Reactance, Impedance, Takagi, Modified Takagi, Negative-sequence Takagi, Long-line reactance/Takagi for lines over about 150 km).
 
-**Results:** fault type, distance (km and %), distance range (p10–p90), loop impedance, inception/clearing/duration, and a per-loop table with an Rf estimate.
+**Results:** fault type, distance (km and %), distance range (p10–p90), loop impedance, inception/clearing/duration, and a per-loop table with an Rf estimate. These depend only on the Location algorithms; the impedance method changes only the impedance shown on its own line and in the R-X diagram.
 
 **Fault Location section** (on the page, printed with the report): distance-versus-time chart (a flat line means a trustworthy result), line parameter and residual compensation tables, pre-fault and fault phasor tables, and **C1/C2** buttons to tie the pre-fault/fault times to the cursors.
 

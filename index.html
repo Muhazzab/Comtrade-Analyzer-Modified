@@ -477,8 +477,8 @@
         .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
         .hv-table-wrap { flex: 0 0 auto; max-width: 55%; max-height: 300px; overflow: auto; }
         .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.85em; margin: 0; overflow: visible; }
-        .stats-table.hv-table.hv-turned { display: none; }
-        .stats-table.hv-table th, .stats-table.hv-table td { padding: 4px 9px; font-family: monospace, monospace; text-align: right; width: auto; }
+        .stats-table.hv-table.hv-wide { display: none; }   /* 1.42.0, NHM 25.5c: screen shows the turned table too (one row per quantity), taller rows */
+        .stats-table.hv-table th, .stats-table.hv-table td { padding: 7px 12px; font-family: monospace, monospace; text-align: right; width: auto; }
         .stats-table.hv-table th { text-align: center; font-family: inherit; }
         .stats-table.hv-table td:first-child { text-align: left; font-family: inherit; }
         .stats-table.hv-table tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.12); }
@@ -1184,7 +1184,7 @@
 </div>
 
 <!-- Modal: Sequence Components -->
-<div class="modal" id="ctSumModal">
+<div class="modal" id="ctSumModal" style="z-index: 1100;">
     <div class="modal-content">
         <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Sum CT currents (double breaker)</h3><button class="close-btn" onclick="document.getElementById('ctSumModal').style.display='none'">&times;</button></div>
         <div class="modal-body">
@@ -1281,7 +1281,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
-<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
+<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. A voltage or current back within 100 ms of the line going dead is not taken as a reclosure. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -1310,7 +1310,7 @@
 <dt>Scale P / S</dt><dd>Show <b>P</b>rimary or <b>S</b>econdary values. Conversion uses the primary and secondary ratios in the CFG of each channel. Impedances follow: &Omega; pri = &Omega; sec &times; (VT ratio / CT ratio).</dd>
 <dt>Methodology</dt><dd><b>Relay (Causal)</b>: each RMS or phasor value is calculated from the window that <i>ends</i> at the sample, as a relay does in real time (the value lags the waveform by one window). <b>Centered</b>: the window is centred on the sample (half before, half after), so steps line up with the waveform; useful for post-fault timing studies.</dd>
 <dt>AFC Source</dt><dd>Adaptive frequency compensation. <b>Fixed (Nominal)</b> uses the CFG nominal frequency. Choosing a signal (normally a voltage) tracks the real frequency from its positive-going zero crossings (one-cycle moving average, limited to 10 &ndash; 120 Hz); the RMS / DFT window length and the phasor reference then follow that frequency, so phasors don't rotate during off-nominal frequency. The tracked frequency is also shown as the <i>AFC Frequency</i> trace.</dd>
-<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller (300 px; a height you drag stays when the ROCOF window is changed), have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times; they are left out of the Phasor and Harmonic View.</dd>
+<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller (300 px; a height you drag stays when the ROCOF window is changed), have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times, without units (the chart title has the unit); the table rows grow with the chart, so the table is as tall as the chart. They are left out of the Phasor and Harmonic View.</dd>
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Abs (0&deg;)</b> shows angles against a fixed rotating reference. Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible.</dd>
@@ -1377,7 +1377,7 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 
 <section id="help-ctsum" data-toc="Sum CT currents (double breaker)" class="help-sub">
 <h3>Sum CT currents (double breaker)</h3>
-<p>In a breaker-and-a-half or double-breaker bay the line current is the sum of the two breaker CTs. <b>Tools &rarr; Sum CT currents</b>: choose the two 3-phase current groups and name the line current. Phase by phase the two currents are added sample by sample in primary amperes; the new channels (name A, B, C) take the higher of the two CT ratios, so the P / S switch still works. They form a new 3-phase group, the two input groups are hidden (Views &amp; Visibility shows them again), and Fault Analysis uses the new line current. Like a math trace, it can be wiped from its chart.</p>
+<p>In a breaker-and-a-half or double-breaker bay the line current is the sum of the two breaker CTs. <b>Tools &rarr; Sum CT currents</b>: choose the two 3-phase current groups and name the line current. Phase by phase the two currents are added sample by sample in primary amperes; the new channels (name A, B, C) take the higher of the two CT ratios, so the P / S switch still works. They form a new 3-phase group, the two input groups are hidden (Views &amp; Visibility shows them again), and Fault Analysis uses the new line current. It is also in Fault Analysis, Line Signals: <b>CT summing&hellip;</b> (the new current is selected there at once). Like a math trace, it can be wiped from its chart.</p>
 </section>
 
 <section id="help-seq" data-toc="Sequence components" class="help-sub">
@@ -1441,7 +1441,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-harmonic" data-toc="Harmonic View">
 <h2>Harmonic View</h2>
-<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic. In print the table is turned (one row per quantity, one column per signal) so it stays readable. The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
+<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic: one row per quantity, one column per signal (on screen and in print). The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
 <span class="help-f">H<sub>h</sub> = (&radic;2 / N) | &Sigma; x[k]&middot;e<sup>&minus;j h &theta;[k]</sup> |      h = 1 &hellip; 31 (or up to half the sample rate)
 DC = &Sigma; x[k] / N
 THD = &radic;( &Sigma;<sub>h&ge;2</sub> H<sub>h</sub>&sup2; ) / H<sub>1</sub> &times; 100 %</span>
@@ -1496,6 +1496,7 @@ Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])     
 <h3>Line signals and line parameters</h3>
 <ul>
 <li><b>Line voltage / Line current:</b> the three-phase groups of the protected line.</li>
+<li><b>Double breaker, CT summing&hellip;:</b> adds the two breaker CTs of a breaker-and-a-half or double-breaker bay into one line current and selects it, see <a data-go="ctsum">Sum CT currents</a>.</li>
 <li><b>Line parameters</b> per km, primary or secondary ohms: length, R1, X1, B1, R0, X0, B0 and the zero-sequence mutual impedance R0M, X0M to a parallel line. B1 and B0 (&micro;S/km) are used only by the long-line methods. Export / import the parameters as JSON with the icons.</li>
 <li>Derived factors (shown in the Fault Location section):</li>
 </ul>
@@ -1547,7 +1548,7 @@ I<sub>ref</sub> = &Delta;I<sub>loop</sub> (Takagi), IN (modified Takagi), I2 of 
 <section id="help-fa-results" data-toc="Results" class="help-sub">
 <h3>Results</h3>
 <ul>
-<li><b>Fault type</b> (detected or selected), <b>distance</b> in km and % of the line for the main loop (for multi-phase faults the phase-phase loop with the smallest impedance), <b>distance range</b> (10th to 90th percentile of the distance over the fault window, plus median and full range; a wide range means an evolving fault or a poor window), loop impedance.</li>
+<li><b>Fault type</b> (detected or selected), <b>distance</b> in km and % of the line for the main loop (for multi-phase faults the phase-phase loop with the smallest impedance), <b>distance range</b> (10th to 90th percentile of the distance over the fault window, plus median and full range; a wide range means an evolving fault or a poor window), loop impedance. All of these depend only on the Location algorithms (PP / PG): the loop impedance and the R, X, Z of the table are the location loop (k0-compensated for phase-ground, plain for phase-phase), whatever impedance method is chosen. The pop-up shows the chosen method's impedance on its own line (Impedance method); the R-X diagram in Impedance Analysis uses it too.</li>
 <li>Inception, clearing, duration, fault and pre-fault times, mutual status, warnings.</li>
 <li>Per-loop table: R, X, Z, distance, % and <b>Rf est. = R<sub>loop</sub> &minus; d&middot;R1</b> (fault resistance estimate).</li>
 <li>Two-ended results when a remote record is open, see <a data-go="tabs">Two-ended analysis</a>.</li>
@@ -1758,9 +1759,18 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     const ROW_GROW_MAX = 1.5;
     // heights dragged on the frequency / ROCOF charts, kept when the charts are rebuilt (e.g. a new ROCOF window, 1.41.0)
     const keptChartH = {};
+    // frequency / ROCOF value table: its rows grow with the chart, without a limit, so the table is as tall as the chart
+    // (1.42.0, NHM 51.5); set when the chart is built and while its height is dragged
+    function fitFreqRows(container) {
+        const row = container.closest('.chart-row'), tbl = row && row.querySelector('.analog-stats'); if (!tbl) return;
+        row.style.setProperty('--row-pad', '0px'); const h0 = tbl.getBoundingClientRect().height, H = container.getBoundingClientRect().height; if (!h0 || !H) return;
+        const n = [...tbl.querySelectorAll('tr')].filter(tr => tr.style.display !== 'none').length || 1;
+        row.style.setProperty('--row-pad', Math.max(0, (H - h0) / (2 * n)).toFixed(2) + 'px');
+    }
     function addResizer(container) {
         let baseHeight = 0, basePlot = 0; // the chart's height and plot-area height before it was first dragged
         const growRows = (h) => {
+            if (container.dataset.keepH) { fitFreqRows(container); return; }
             const row = container.closest('.chart-row'); if (!row) return;
             const tr = row.querySelector('.analog-stats tbody tr'); if (!tr) return;
             const wrap = tr.closest('.table-section > div'); if (!wrap) return;
@@ -2483,6 +2493,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         virtualSignals.push({ type: 'createGroup', id: 'vs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), name, count: 3, channelNames: names });
         g1.hidden = true; g2.hidden = true; faState.i = name;   // Fault Analysis takes the new line current
         document.getElementById('ctSumModal').style.display = 'none'; processDataAndRender(true); saveViewState();
+        const fm = document.getElementById('faultModal'); if (fm && fm.style.display === 'flex') openFaultAnalysis();   // opened from Fault Analysis: refresh its signal lists
     });
 
     document.getElementById('openSeqModalBtn').addEventListener('click', () => {
@@ -3625,7 +3636,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.41.0', APP_RELEASE = '14 Dec 2026';
+    const APP_VERSION = '1.42.0', APP_RELEASE = '15 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -3714,15 +3725,18 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             if (V && vPre > 0) for (let k = tm.kInc; k < n; k++) if (V[k] < 0.2 * vPre) { kOff = k; how = 'voltage'; break; }
             if (kOff < 0 && tm.cleared) kOff = tm.kClr;
             if (kOff < 0) return null;
-            // back: the voltage over 80 % of pre-fault, or the current over its level, for one cycle
-            const back = (arr, lvl) => { for (let k = kOff + N; k < n - N; k++) if (arr[k] > lvl) { let ok = true; for (let j = k; j < k + N; j += Math.max(1, N >> 3)) if (arr[j] <= lvl) { ok = false; break; } if (ok) return k; } return -1; };
-            const kV = how === 'voltage' ? back(V, 0.8 * vPre) : -1, kI = back(I, iOn), cands = [kV, kI].filter(k => k > 0);
             // the rms lags by up to a cycle: the exact edges from the samples themselves (largest phase over 30 % of its level)
             const inst = (g, k) => Math.max(...g.g.indices.map(i => Math.abs(signalData[i][k] || 0)));
             if (how === 'voltage') { const lv = 0.3 * Math.SQRT2 * vPre; for (let k = kOff; k > tm.kInc; k--) if (inst(vg, k) > lv) { kOff = k + 1; break; } }
+            // a return sooner than 100 ms after the line went dead is not a reclosure (1.42.0, NHM 47.12): the search starts there
+            // and needs a rise past the level after it (a signal already back before 100 ms is no reclosure at all)
+            const sec = timeUnit === 'ms' ? 1000 : 1; let kMin = kOff + 1; while (kMin < n && (timeData[kMin] - timeData[kOff]) / sec < 0.1) kMin++;
+            // back: the voltage over 80 % of pre-fault, or the current over its level, for one cycle
+            const back = (arr, lvl) => { for (let k = Math.max(kOff + N, kMin + N - 1); k < n - N; k++) if (arr[k] > lvl && arr[k - 1] <= lvl) { let ok = true; for (let j = k; j < k + N; j += Math.max(1, N >> 3)) if (arr[j] <= lvl) { ok = false; break; } if (ok) return k; } return -1; };
+            const kV = how === 'voltage' ? back(V, 0.8 * vPre) : -1, kI = back(I, iOn), cands = [kV, kI].filter(k => k > 0);
             if (!cands.length) return { kOff, kOn: -1, how };
             const useV = kV > 0 && (kI < 0 || kV <= kI), g = useV ? vg : ig, lvl = 0.3 * Math.SQRT2 * (useV ? vPre : iOn);
-            let kOn = Math.min(...cands); for (let k = Math.max(kOff + 1, kOn - N - 1); k <= kOn; k++) if (inst(g, k) > lvl) { kOn = k; break; }
+            let kOn = Math.min(...cands); for (let k = Math.max(kMin, kOn - N - 1); k <= kOn; k++) if (inst(g, k) > lvl) { kOn = k; break; }
             let reFault = false; for (let k = kOn; k < Math.min(n, kOn + 10 * N); k++) if (I[k] > 0.5 * If) { reFault = true; break; }
             return { kOff, kOn, how: kV > 0 && (kI < 0 || kV <= kI) ? 'voltage' : how === 'voltage' ? 'voltage and current' : 'current', reFault };
         } catch (e) { return null; }
@@ -4706,12 +4720,14 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         else { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th><th class="c12-head" title="C1 − C2: instantaneous and RMS subtracted as numbers, phasors subtracted as vectors">C1−C2</th></tr></thead><tbody><tr><td>Inst</td><td id="c1-inst-${idx}" class="val-t1">--</td><td id="c2-inst-${idx}" class="val-t2">--</td><td id="d-inst-${idx}" class="val-d">--</td></tr><tr><td>RMS</td><td id="c1-rms-${idx}" class="val-t1">--</td><td id="c2-rms-${idx}" class="val-t2">--</td><td id="d-rms-${idx}" class="val-d">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${idx}" class="val-t1">--</td><td id="c2-mag-${idx}" class="val-t2">--</td><td id="d-mag-${idx}" class="val-d">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${idx}" class="val-t1">--</td><td id="c2-pha-${idx}" class="val-t2">--</td><td id="d-pha-${idx}" class="val-d">--</td></tr></tbody></table>`; }
         if (isFreq && !channel.isComplex) {
             const tb = tableWrapper.querySelector('tbody'); [...tb.rows].forEach((tr, i) => { if (i > 0) tr.style.display = 'none'; });
-            const a = signalData[idx], u = channel.units, f = timeUnit === 'ms' ? 1 : 1000; let iMx = -1, iMn = -1;
+            const a = signalData[idx], f = timeUnit === 'ms' ? 1 : 1000; let iMx = -1, iMn = -1;
             for (let k = 0; k < a.length; k++) { const v = a[k]; if (!isFinite(v)) continue; if (iMx < 0 || v > a[iMx]) iMx = k; if (iMn < 0 || v < a[iMn]) iMn = k; }
-            const cell = (k) => k < 0 ? '--' : `${(+a[k]).toFixed(isRocof ? 3 : 4)} ${u} <span style="color:var(--text-muted)">at ${(timeData[k] * f).toFixed(1)} ms</span>`;
+            // no unit in the table (1.42.0, NHM 51.9): the chart title carries it
+            const cell = (k) => k < 0 ? '--' : `${(+a[k]).toFixed(isRocof ? 3 : 4)} <span style="color:var(--text-muted)">at ${(timeData[k] * f).toFixed(1)} ms</span>`;
             tb.insertAdjacentHTML('beforeend', `<tr class="fr-max"><td>Max</td><td colspan="3" style="text-align:left">${cell(iMx)}</td></tr><tr class="fr-min"><td>Min</td><td colspan="3" style="text-align:left">${cell(iMn)}</td></tr>`);
         }
         tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
+        if (isFreq && !channel.isComplex) { fitFreqRows(canvasContainer); requestAnimationFrame(() => fitFreqRows(canvasContainer)); }
 
         const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
         for(let i=0; i<timeData.length; i++) chartFormattedData[i] = { x: timeData[i], y: sourceArr[i] / scale };
@@ -5522,7 +5538,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 if (cursor1 !== null && cursor2 !== null && document.getElementById(`c1-inst-${cIdx}`) && document.getElementById(`c2-inst-${cIdx}`)) {
                     let m1 = calculateMetrics(idx1, cIdx, rmsCycles, fftCycles); let m2 = calculateMetrics(idx2, cIdx, rmsCycles, fftCycles);
                     let inst1 = m1.inst / scale, rms1 = m1.rms / scale, fMag1 = m1.mag / scale; let inst2 = m2.inst / scale, rms2 = m2.rms / scale, fMag2 = m2.mag / scale;
-                    let suffix = ""; if (rms1 > 0 && rms1 < 1 && rms2 > 0 && rms2 < 1) { inst1 *= 1000; rms1 *= 1000; fMag1 *= 1000; inst2 *= 1000; rms2 *= 1000; fMag2 *= 1000; suffix = " " + getShiftedUnit(baseUnit); }
+                    // frequency / ROCOF: no unit in the table, so no milli shift either (1.42.0, NHM 51.9)
+                    let suffix = ""; if (!isFreqChannel(cIdx) && rms1 > 0 && rms1 < 1 && rms2 > 0 && rms2 < 1) { inst1 *= 1000; rms1 *= 1000; fMag1 *= 1000; inst2 *= 1000; rms2 *= 1000; fMag2 *= 1000; suffix = " " + getShiftedUnit(baseUnit); }
                     let p1 = m1.phaRaw; let p2 = m2.phaRaw;
                     if (!channel.isRatio) { p1 -= refPhase1; p2 -= refPhase2; }
                     while (p1 > 180) p1 -= 360; while (p1 <= -180) p1 += 360; while (p2 > 180) p2 -= 360; while (p2 <= -180) p2 += 360;
@@ -5984,8 +6001,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 if (!show[k]) return;
                 body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td>` + (both ? `<td class="c${k + 1}-txt">C${k + 1}</td>` : '') + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
             }));
-            // print: the same values turned (one row per quantity, one column per signal and cursor), so it fits the page
-            // at a readable size (1.41.0, sheet SN 25.5c)
+            // the same values turned (one row per quantity, one column per signal and cursor): printed since 1.41.0 and
+            // shown on screen since 1.42.0 (sheet SN 25.5c); the wide table is kept in the markup but hidden
             const tcols = []; sp.forEach((pair, i) => pair.forEach((s, k) => { if (show[k]) tcols.push({ s, i, k }); }));
             const thead = '<tr><th>Quantity</th>' + tcols.map(t => `<th style="color:${cols[t.i]}">${escapeHtml(names[t.i])}${both ? ` <span class="c${t.k + 1}-txt">C${t.k + 1}</span>` : ''}</th>`).join('') + '</tr>';
             const tbody = cols2.map(c => `<tr><td>${c[0]}</td>` + tcols.map(t => `<td>${t.s ? c[1](t.s, card.indices[t.i]) : '--'}</td>`).join('') + '</tr>').join('');
@@ -7041,12 +7058,20 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
   <div><span>Fault type</span><b>${r.type}</b><em>${r.auto ? 'detected' : 'selected'}</em></div>
   <div><span>Distance (${main.name})</span>${dist}</div>
   <div><span>Distance range</span>${rng}</div>
-  <div><span>Loop impedance</span><b>${faPol(main.Z, 3)} ${ohm.split(' ')[0]}</b><em>${r.viewS ? 'secondary' : 'primary'} ohms</em></div>
+  <div><span>Loop impedance</span><b>${faPol(main.Zraw || main.Z, 3)} ${ohm.split(' ')[0]}</b><em>${r.viewS ? 'secondary' : 'primary'} ohms${main.Zraw && /G/.test(main.name) ? ' · k0 loop' : ''}</em></div>
 </div>
 <div class="fa-timing"><span><b>Inception</b> ${tm ? T(tm.kInc) + ' ' + tu : 'not found'}</span><span><b>Clearing</b> ${tm ? (tm.cleared ? T(tm.kClr) + ' ' + tu : 'not in the record') : '--'}</span><span><b>Duration</b> ${tm && tm.cleared ? fmt(dur, 1) + ' ms' : '--'}</span><span><b>Fault at</b> ${T(r.kF)} ${tu} (${atTxt})</span><span><b>Pre-fault at</b> ${T(r.kP)} ${tu} (${preTxt})</span><span><b>Mutual</b> ${r.mutStatus}</span></div>`;
         h += r.warn.map(w => `<div class="fa-warn">${w}</div>`).join('');
         if (inSection) h += '<div class="fa-range-chart"><canvas></canvas></div>';
-        const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(l.Z.r)}</td><td>${fmt(l.Z.i)}</td><td>${faPol(l.Z)}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt((l.Zraw || l.Z).r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
+        // the location results show the location loop (k0 loop for PG, plain loop for PP), never the impedance method's value
+        // (1.42.0, NHM 29.24: the location depends only on the Location and PP/PG selections); the pop-up adds the method's value below
+        const lz = (l) => l.Zraw || l.Z;
+        const rows = r.loops.map(l => `<tr class="${l === main ? 'fa-main' : ''}"><td>${l.name}</td><td>${fmt(lz(l).r)}</td><td>${fmt(lz(l).i)}</td><td>${faPol(lz(l))}</td><td>${fmt(l.d, 2)}</td><td>${fmt(pct(l.d), 1)}</td><td>${fmt((l.Zraw || l.Z).r - l.d * r.Z1.r)}</td><td>${FA_LOC[l.method] ? FA_LOC[l.method].split(' (')[0] : l.method}</td></tr>`).join('');
+        const methG = faState.impPG !== 'k0' && r.loops.some(l => /G/.test(l.name)), methP = faState.impPP !== 'loop' && r.loops.some(l => !/G/.test(l.name));
+        if (!inSection && (methG || methP)) {
+            const shown = r.loops.filter(l => /G/.test(l.name) ? methG : methP);
+            h += `<div class="fa-hint fa-imp-meth"><b>Impedance method</b> (${[methG ? 'PG ' + FA_IMP_PG[faState.impPG] : '', methP ? 'PP ' + FA_IMP_PP[faState.impPP] : ''].filter(Boolean).join(', ')}, shown in Impedance Analysis; it does not change the location): ${shown.map(l => `${l.name} ${faPol(l.Z, 3)} ${ohm.split(' ')[0]}`).join(' · ')}</div>`;
+        }
         h += `<table class="stats-table fa-table"><thead><tr><th>Loop</th><th>R (${ohm})</th><th>X (${ohm})</th><th>Z</th><th>Distance (km)</th><th>%</th><th>Rf Est. (${ohm})</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>`;
         h += twoEndHTML(r, inSection);
         if (inSection) {
@@ -7103,6 +7128,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     <section class="fa-box"><h4>Line Signals</h4>
       ${row('Line voltage', 'v', '')}
       ${row('Line current', 'i', '')}
+      <div class="fa-row"><span>Double breaker</span><button type="button" class="btn-action btn-small" id="fa-ctsum" title="Sum the two CT currents of a double breaker (breaker-and-a-half) bay into one line current">CT summing…</button></div>
       <div class="fa-hint" id="fa-ratio-hint"></div>
     </section>
     <section class="fa-box"><h4>Fault Timing</h4>
@@ -7152,6 +7178,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             m.addEventListener('change', (e) => { if (e.target.type === 'number') fixLeadingZero(e.target); paintFaDeps(); });
             m.querySelector('#fa-lp-export').addEventListener('click', exportLineParams);
             m.querySelector('#fa-lp-import').addEventListener('click', importLineParams);
+            m.querySelector('#fa-ctsum').addEventListener('click', openCtSum);   // 1.42.0, NHM 29.28: CT summing also from the Signals panel
         }
         // fill the signal lists for the record that is open now
         const c = faChannels(), fill = (id, list, val, none) => {
