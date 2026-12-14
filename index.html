@@ -477,7 +477,6 @@
         .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
         .hv-table-wrap { flex: 0 0 auto; max-width: 55%; max-height: 300px; overflow: auto; }
         .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.85em; margin: 0; overflow: visible; }
-        .stats-table.hv-table.hv-wide { display: none; }   /* 1.42.0, NHM 25.5c: screen shows the turned table too (one row per quantity), taller rows */
         .stats-table.hv-table th, .stats-table.hv-table td { padding: 7px 12px; font-family: monospace, monospace; text-align: right; width: auto; }
         .stats-table.hv-table th { text-align: center; font-family: inherit; }
         .stats-table.hv-table td:first-child { text-align: left; font-family: inherit; }
@@ -576,6 +575,7 @@
             body.print-stack .chart-row[id^="row-A-"] .table-section table, body.print-stack .chart-row[id^="row-G-"] .table-section table { width: 100% !important; margin: 0 !important; }
             body.print-stack .chart-row[id^="row-A-"] .table-section > .action-box, body.print-stack .chart-row[id^="row-G-"] .table-section > .action-box { display: none !important; }
             body.print-stack .chart-row.print-break-after { break-after: page !important; page-break-after: always !important; }
+            body.print-stack .chart-row:has(.canvas-container[data-keep-h]) { --row-pad: 0px !important; }   /* frequency / ROCOF: compact tables, both charts on one page */
 			
 			#row-D {
 				display: block !important; 
@@ -650,7 +650,7 @@
             .zv-table-wrap[style*="display: none"] { display: none !important; }
             .hv-table-wrap { max-height: none !important; overflow: visible !important; }
             .pv-card > .hv-table-wrap { display: block !important; overflow: visible !important; max-width: 100% !important; margin-top: 6px !important; } .hv-tbtn, .hv-hide, .hv-resizer { display: none !important; }
-            .stats-table.hv-table { font-size: 8pt !important; } .stats-table.hv-table.hv-wide { display: none !important; } .stats-table.hv-table.hv-turned { display: table !important; margin: 0 !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
+            .stats-table.hv-table { font-size: 8pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
             .analysis-section > .chart-header, .analysis-section > .pv-pick { break-after: avoid; page-break-after: avoid; }
             .print-dig-pages { display: block !important; }
             .print-dig-page { display: block; width: 100%; height: auto; max-height: 172mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
@@ -1281,7 +1281,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
-<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. A voltage or current back within 100 ms of the line going dead is not taken as a reclosure. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
+<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. A close signal, voltage or current back within 100 ms of the breaker opening or the line going dead is not taken as a reclosure. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -1310,7 +1310,7 @@
 <dt>Scale P / S</dt><dd>Show <b>P</b>rimary or <b>S</b>econdary values. Conversion uses the primary and secondary ratios in the CFG of each channel. Impedances follow: &Omega; pri = &Omega; sec &times; (VT ratio / CT ratio).</dd>
 <dt>Methodology</dt><dd><b>Relay (Causal)</b>: each RMS or phasor value is calculated from the window that <i>ends</i> at the sample, as a relay does in real time (the value lags the waveform by one window). <b>Centered</b>: the window is centred on the sample (half before, half after), so steps line up with the waveform; useful for post-fault timing studies.</dd>
 <dt>AFC Source</dt><dd>Adaptive frequency compensation. <b>Fixed (Nominal)</b> uses the CFG nominal frequency. Choosing a signal (normally a voltage) tracks the real frequency from its positive-going zero crossings (one-cycle moving average, limited to 10 &ndash; 120 Hz); the RMS / DFT window length and the phasor reference then follow that frequency, so phasors don't rotate during off-nominal frequency. The tracked frequency is also shown as the <i>AFC Frequency</i> trace.</dd>
-<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller (300 px; a height you drag stays when the ROCOF window is changed), have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times, without units (the chart title has the unit); the table rows grow with the chart, so the table is as tall as the chart. They are left out of the Phasor and Harmonic View.</dd>
+<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller (300 px; a height you drag stays when the ROCOF window is changed), have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times, without units (the chart title has the unit); the table is half the chart's default height and keeps its rows when the chart is dragged taller (the chart cannot be made shorter than 300 px). In print, frequency and ROCOF charts share a page of their own. They are left out of the Phasor and Harmonic View.</dd>
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Abs (0&deg;)</b> shows angles against a fixed rotating reference. Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible.</dd>
@@ -1441,7 +1441,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-harmonic" data-toc="Harmonic View">
 <h2>Harmonic View</h2>
-<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic: one row per quantity, one column per signal (on screen and in print). The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
+<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic: one row per signal, the harmonics in columns (on screen and in print). The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
 <span class="help-f">H<sub>h</sub> = (&radic;2 / N) | &Sigma; x[k]&middot;e<sup>&minus;j h &theta;[k]</sup> |      h = 1 &hellip; 31 (or up to half the sample rate)
 DC = &Sigma; x[k] / N
 THD = &radic;( &Sigma;<sub>h&ge;2</sub> H<sub>h</sub>&sup2; ) / H<sub>1</sub> &times; 100 %</span>
@@ -1759,18 +1759,21 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     const ROW_GROW_MAX = 1.5;
     // heights dragged on the frequency / ROCOF charts, kept when the charts are rebuilt (e.g. a new ROCOF window, 1.41.0)
     const keptChartH = {};
-    // frequency / ROCOF value table: its rows grow with the chart, without a limit, so the table is as tall as the chart
-    // (1.42.0, NHM 51.5); set when the chart is built and while its height is dragged
+    // frequency / ROCOF value table: fixed rows, the table half as tall as the chart at its default height (1.43.0, NHM 52.5;
+    // 1.42.0 made it as tall as the chart). Dragging the chart taller does not change the rows; the chart cannot be made
+    // shorter than its default height.
+    const FREQ_CHART_H = 300;
     function fitFreqRows(container) {
         const row = container.closest('.chart-row'), tbl = row && row.querySelector('.analog-stats'); if (!tbl) return;
-        row.style.setProperty('--row-pad', '0px'); const h0 = tbl.getBoundingClientRect().height, H = container.getBoundingClientRect().height; if (!h0 || !H) return;
+        const cs = getComputedStyle(container), H = 0.5 * (FREQ_CHART_H + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom));
+        row.style.setProperty('--row-pad', '0px'); const h0 = tbl.getBoundingClientRect().height; if (!h0) return;
         const n = [...tbl.querySelectorAll('tr')].filter(tr => tr.style.display !== 'none').length || 1;
         row.style.setProperty('--row-pad', Math.max(0, (H - h0) / (2 * n)).toFixed(2) + 'px');
     }
     function addResizer(container) {
         let baseHeight = 0, basePlot = 0; // the chart's height and plot-area height before it was first dragged
         const growRows = (h) => {
-            if (container.dataset.keepH) { fitFreqRows(container); return; }
+            if (container.dataset.keepH) return;   // frequency / ROCOF: rows stay as they are
             const row = container.closest('.chart-row'); if (!row) return;
             const tr = row.querySelector('.analog-stats tbody tr'); if (!tr) return;
             const wrap = tr.closest('.table-section > div'); if (!wrap) return;
@@ -1799,7 +1802,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             document.body.style.cursor = 'ns-resize';
             
             const doDrag = (e) => {
-                const newHeight = Math.max(80, startHeight + e.clientY - startY);
+                const newHeight = Math.max(container.dataset.keepH ? FREQ_CHART_H : 80, startHeight + e.clientY - startY);
                 container.style.height = newHeight + 'px';
                 growRows(newHeight + padV);
             };
@@ -1819,7 +1822,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     }
 
     // Charts taller than this (screen px) are drawn shorter for printing so each fits on a page.
-    const PRINT_STACK_W = 1000, PRINT_GROUP_H = 430, PRINT_SINGLE_H = 125;   // stacked print layout: chart width and heights (A4 landscape)
+    const PRINT_STACK_W = 1000, PRINT_GROUP_H = 430, PRINT_SINGLE_H = 125, PRINT_FREQ_H = 160;   // stacked print layout: chart width and heights (A4 landscape)
     const PRINT_MAX_CHART_PX = 480, PRINT_MIN_CHART_PX = 150, PRINT_TALL_TABLES_PX = 600, PRINT_EST_CANVAS_W = 655;
     function refreshDigitalChart() { const d = charts.find(c => c.canvas && c.canvas.closest('#row-D')); if (d) { d.options.scales.y.position = digitalNamesOnRight() ? 'right' : 'left'; d.update('none'); } }
     function preparePrintLayout() {
@@ -1834,20 +1837,22 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             row.classList.toggle('print-tall', !!tables && tables.getBoundingClientRect().height > PRINT_TALL_TABLES_PX);
         });
         // Page layout (Nahid's design): every chart prints full width with its value tables side by side underneath;
-        // a three-phase group chart gets a page of its own, single-signal charts go two to a page.
+        // a three-phase group chart gets a page of its own, single-signal charts go two to a page. Frequency and ROCOF charts
+        // share a page of their own, taller, never with another kind of chart (1.43.0, NHM 25.5d).
         document.body.classList.add('print-stack');
         const rows = [...document.querySelectorAll('.chart-row')].filter(r => /^row-[AG]-/.test(r.id) && r.style.display !== 'none');
+        const kind = (r) => !r ? '' : r.id.startsWith('row-G-') ? 'G' : r.querySelector('.canvas-container[data-keep-h]') ? 'F' : 'S';
         let singles = 0;
         rows.forEach((row, i) => {
-            const group = row.id.startsWith('row-G-'), next = rows[i + 1];
+            const group = row.id.startsWith('row-G-'), next = rows[i + 1], k = kind(row);
             const chart = charts.find(c => c.canvas && c.canvas.closest('.chart-row') === row), cont = chart && chart.canvas.parentElement;
             if (cont) {
                 if (cont.dataset.printOrigHeight === undefined) cont.dataset.printOrigHeight = cont.style.height;
                 cont.dataset.printOrigWidth = cont.style.width;
-                cont.style.width = PRINT_STACK_W + 'px'; cont.style.height = (group ? PRINT_GROUP_H : PRINT_SINGLE_H) + 'px'; chart.resize();
+                cont.style.width = PRINT_STACK_W + 'px'; cont.style.height = (group ? PRINT_GROUP_H : k === 'F' ? PRINT_FREQ_H : PRINT_SINGLE_H) + 'px'; chart.resize();
             }
             let brk;
-            if (group) { brk = true; singles = 0; } else { singles++; brk = singles === 2 || !next || next.id.startsWith('row-G-'); if (brk) singles = 0; }
+            if (group) { brk = true; singles = 0; } else { singles++; brk = singles === 2 || !next || kind(next) !== k; if (brk) singles = 0; }
             row.classList.toggle('print-break-after', brk);
         });
     }
@@ -3636,7 +3641,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.42.0', APP_RELEASE = '15 Dec 2026';
+    const APP_VERSION = '1.43.0', APP_RELEASE = '15 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -3756,8 +3761,15 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const AR = /\b79\b|auto.?recl|\bAR\b|reclos|\bA\/R\b/i, k0 = Math.max(1, tm.kInc - 1), msF = timeUnit === 'ms' ? 1 : 1000, ms = (a, b) => ((timeData[b] - timeData[a]) * msF).toFixed(0) + ' ms';
         const start = rise(AR, /block|blk|>|ready|success|lock|close|cls/i, k0);
         const openK = cb ? cb.k : tm.cleared ? tm.kClr : -1;
-        let close = rise(AR, /block|blk|>|success|lock|progress|start/i, k0); if (close && !/clos|cls|cmd|recl/i.test(close.nm)) close = null;
-        if (!close && openK > 0) close = rise(/(cb|52|brk|breaker|bkr).*(clos|cls)|closed/i, /cmd|manual|open|ready|>/i, openK + 1);
+        // a close sooner than 100 ms after the breaker opened is no reclosure (contact bounce, a slow open signal): the next one
+        // from there on is taken (1.43.0, NHM 47.12)
+        let kMin = openK > 0 ? openK : -1; if (openK > 0) while (kMin < timeData.length - 1 && (timeData[kMin] - timeData[openK]) * msF < 100) kMin++;
+        const findClose = (from) => {
+            let c = rise(AR, /block|blk|>|success|lock|progress|start/i, from); if (c && !/clos|cls|cmd|recl/i.test(c.nm)) c = null;
+            if (!c && openK > 0) c = rise(/(cb|52|brk|breaker|bkr).*(clos|cls)|closed/i, /cmd|manual|open|ready|>/i, Math.max(from, openK + 1));
+            return c;
+        };
+        let close = findClose(k0); if (close && kMin > 0 && close.k < kMin) close = findClose(kMin);
         const ok = rise(/success/i, /block|blk|>|unsucc/i, k0), lock = rise(/unsucc|lock.?out|definit|final trip|\b86\b/i, /block|blk|>/i, k0);
         // shown only when there is something to say (1.40.0): an autoreclose that started or reclosed
         if (!close) return fromAnalog() || (start ? `<span title="${escapeHtml(start.nm.trim())}">started, no reclosure in the record</span>` : '');
@@ -3765,7 +3777,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const reTrip = trip ? rise(/trip|trp/i, /block|blk|recv|rx\b|fail/i, close.k + 1) : null;
         const res = lock || reTrip ? `<b style="color:#dc2626">unsuccessful</b>${reTrip ? ', re-trip ' + ms(close.k, reTrip.k) + ' after reclosing' : ''}` : okK > 0 ? '<b style="color:#10b981">successful</b>' : 'reclosed';
         // dead time from the signals; without a breaker-open time, from the line voltage / current
-        const dead = openK > 0 && close.k > openK ? ms(openK, close.k) : A && A.kOn > 0 ? ms(A.kOff, A.kOn) + ` (from the line ${A.how})` : '--';
+        const dead = openK > 0 && close.k >= kMin ? ms(openK, close.k) : A && A.kOn > 0 ? ms(A.kOff, A.kOn) + ` (from the line ${A.how})` : '--';
         return `<span title="${escapeHtml(close.nm.trim())}">dead time <b>${dead}</b></span>, ${res}`;
     }
     function showFaultSummary() {
@@ -4671,7 +4683,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const isFreq = isFreqChannel(idx), isRocof = isFreq && /hz\/s/i.test(channel.units || '');
         // frequency / ROCOF: 300 px (1.41.0, was 200; others 120), and a dragged height stays when the chart is rebuilt
         if (isFreq) canvasContainer.dataset.keepH = channel.name + '|' + channel.units;
-        canvasContainer.style.height = isFreq ? (keptChartH[canvasContainer.dataset.keepH] || '300px') : '120px';
+        canvasContainer.style.height = isFreq ? (keptChartH[canvasContainer.dataset.keepH] || FREQ_CHART_H + 'px') : '120px';
         const canvas = document.createElement('canvas'); canvas.style.flexGrow = '1';
         canvasContainer.appendChild(canvas); canvasSec.appendChild(header); canvasSec.appendChild(canvasContainer);
         addResizer(canvasContainer);
@@ -6001,12 +6013,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 if (!show[k]) return;
                 body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td>` + (both ? `<td class="c${k + 1}-txt">C${k + 1}</td>` : '') + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
             }));
-            // the same values turned (one row per quantity, one column per signal and cursor): printed since 1.41.0 and
-            // shown on screen since 1.42.0 (sheet SN 25.5c); the wide table is kept in the markup but hidden
-            const tcols = []; sp.forEach((pair, i) => pair.forEach((s, k) => { if (show[k]) tcols.push({ s, i, k }); }));
-            const thead = '<tr><th>Quantity</th>' + tcols.map(t => `<th style="color:${cols[t.i]}">${escapeHtml(names[t.i])}${both ? ` <span class="c${t.k + 1}-txt">C${t.k + 1}</span>` : ''}</th>`).join('') + '</tr>';
-            const tbody = cols2.map(c => `<tr><td>${c[0]}</td>` + tcols.map(t => `<td>${t.s ? c[1](t.s, card.indices[t.i]) : '--'}</td>`).join('') + '</tr>').join('');
-            card.tableWrap.innerHTML = `<table class="stats-table hv-table hv-wide"><thead>${head}</thead><tbody>${body}</tbody></table><table class="stats-table hv-table hv-turned"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+            // one row per signal, the harmonics in columns, on screen and in print (1.43.0, NHM 25.5c; 1.41.0 / 1.42.0 had it turned)
+            card.tableWrap.innerHTML = `<table class="stats-table hv-table hv-wide"><thead>${head}</thead><tbody>${body}</tbody></table>`;
         });
     }
 

@@ -2,6 +2,16 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.43.0] - 2026-12-15
+
+### Changed
+- Harmonic View table: back to one row per signal with the harmonics in columns, on screen and in print (Nahid: harmonics in columns, analog quantities in rows); the taller rows of 1.42.0 are kept (sheet SN 25.5c).
+- Print: frequency and ROCOF charts share a page of their own (never with other charts), with compact value tables (sheet SN 25.5d).
+- Frequency and ROCOF value tables: half the height of 1.42.0 (half the chart's default height), and the rows no longer grow when the chart is dragged taller; the chart cannot be dragged shorter than its default 300 px (sheet SN 52.5).
+
+### Fixed
+- Autoreclose from the breaker / 79 signals: a close sooner than 100 ms after the breaker opened (e.g. a bouncing breaker-closed contact) was taken as the reclosure, giving dead times like 4 ms. It is now skipped and the next close is used (sheet SN 47.12).
+
 ## [1.42.0] - 2026-12-15
 
 ### Added
