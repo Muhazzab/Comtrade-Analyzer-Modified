@@ -2,6 +2,21 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.40.0] - 2026-12-14
+
+### Added
+- Travelling Wave (Bewley lattice) section after the Fault Location (sheet SN 53). Distance along the line across, time after the fault downwards: the waves leaving the fault both ways, their reflections at both buses and their splitting at the fault (reflected and passed on), with the arrivals at each bus marked and listed (time, time from the first wave, path). *Single-ended*: d = v (t2 − t1) / 2, or L − v (t2 − t1) / 2 for a fault in the far half (the half is taken from the impedance result). *Double-ended*: d = (L + v (tL − tR)) / 2 from the first wave at each end, on one clock through the L / R sync. Shown only for records sampled at 20 kHz or more (Nahid: relay records at 1 to 10 kHz are too slow for travelling waves, so the section is not built for them). Drawn automatically from the travelling waves (Clarke alpha current fronts against the pre-fault noise); if no front is found, from the two-ended impedance result or the Fault Analysis distance. Controls: mode, distance (Auto or typed), wave velocity (default 294 km/ms) and time span (2 to 8 line transit times); hide icon; View menu, View presets, print options and Help (? on the section).
+- Frequency and ROCOF charts: taller (200 px), no C/A switch, the value table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times. The ROCOF window list moved from the header onto each ROCOF chart. Frequency and ROCOF traces are no longer offered in the Phasor and Harmonic View.
+
+### Changed
+- Phase-phase RMD resistance: RF now follows the Impedance Calculator (IF = 3 (I2a − I2b), turned by the PP compensation angle, full RF added; was RF / 2 with IF = I2a − I2b). Matches the Excel example exactly (ZAB 14.658 + j22.042 Ω) (sheet SN 29).
+- Fault location no longer depends on the impedance method: the distance, the main loop and the automatic fault time always use the k0-compensated loop, so k0, kr-kx, RMD and SARC change only the impedance shown (sheet SN 29.24).
+- Fault headsup and report: the Autoreclose line is shown only when the autoreclose started or a reclosing happened (no more "not started").
+- Tables (Signal Timing, Sequence of Events, Fault Location, Impedance, transformer): cell borders drawn once, so the lines meet cleanly at the corners and edges.
+
+### Fixed
+- Negative-sequence Takagi gave a wrong distance for a three-phase fault (no negative-sequence current); plain Takagi is now used for it, with a warning.
+
 ## [1.39.2] - 2026-12-13
 
 ### Added

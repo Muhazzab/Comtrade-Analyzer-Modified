@@ -63,6 +63,7 @@
         .mb-item .mb-chk { width: 14px; text-align: center; color: var(--primary-color); font-weight: 700; flex: none; }
         .mb-item em { margin-left: auto; padding-left: 18px; font-style: normal; color: var(--text-muted); font-size: 0.9em; }
         .mb-sep { height: 1px; background: var(--border-color); margin: 4px 0; }
+        .rocof-win { height: 28px; padding: 2px 4px; font-size: 0.8em; max-width: 90px; }
         .fa-modal.fa-xf .fa-grid > section:not(.fa-xf-box) { display: none; }
         .fa-modal:not(.fa-xf) .fa-xf-box { display: none; }
         .fa-rt label { font-size: 0.72em; padding: 3px 10px; }
@@ -74,6 +75,15 @@
         .tx-body { padding: 6px 12px 12px; }
         .tx-chart { position: relative; height: 300px; margin: 8px 0; }
         .tx-group { max-width: 220px; }
+        .bw-tools label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85em; color: var(--text-muted); }
+        .bw-tools input { width: 74px; height: 28px; padding: 2px 6px; }
+        .bw-tools select { height: 28px; padding: 2px 6px; }
+        .bw-body { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px 12px 12px; }
+        .bw-chart { position: relative; flex: 3 1 420px; height: 420px; min-width: 0; }
+        .bw-side { flex: 2 1 300px; min-width: 0; font-size: 0.9em; }
+        .bw-side > div { margin: 4px 0 8px; }
+        .bw-tables { display: flex; flex-wrap: wrap; gap: 10px; }
+        .bw-tables .bw-table { flex: 1 1 140px; width: auto; }
         .mb-ico { width: 18px; height: 18px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: #fff; }
         .mb-ico svg { width: 12px; height: 12px; }
         .mb-ico.mb-ico-plain { color: var(--text-muted); }
@@ -185,8 +195,10 @@
         
         .table-section { width: 340px; min-width: 340px; display: flex; flex-direction: column; justify-content: flex-start; gap: 0px; }
         
-        .stats-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.85em; background: var(--table-bg); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
-        .stats-table th, .stats-table td { border: 1px solid var(--border-color); padding: 6px 8px; text-align: center; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .stats-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border-top: 1px solid var(--border-color); border-left: 1px solid var(--border-color); font-size: 0.85em; background: var(--table-bg); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+        /* separate borders (each cell draws its right and bottom edge, the table its top and left), so the lines meet
+           cleanly at the rounded corners and a sticky header keeps its lines while the table scrolls (1.40.0) */
+        .stats-table th, .stats-table td { border: 0; border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); padding: 6px 8px; text-align: center; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .stats-table th { background: var(--table-th); font-weight: bold; position: sticky; top: 0; }
         .stats-table th:first-child, .stats-table td:first-child { width: 30%; background: var(--table-td); font-weight: bold; text-align: left; color: var(--text-muted); }
         .stats-table th:nth-child(2), .stats-table td:nth-child(2), .stats-table th:nth-child(3), .stats-table td:nth-child(3) { width: 35%; }
@@ -213,14 +225,17 @@
         .stats-table.analog-stats th.c12-head { color: var(--c12-head); }
         
         /* Signal Timing Table overrides */
-        .stats-table.soe-table { width: max-content; table-layout: auto; border-collapse: collapse; margin: 0; }
-        .stats-table.soe-table th, .stats-table.soe-table td { padding: 6px 12px; white-space: nowrap; text-align: center; width: auto; border: 1px solid var(--border-color); }
+        .stats-table.soe-table { width: max-content; table-layout: auto; margin: 0; }
+        .stats-table.soe-table th, .stats-table.soe-table td { padding: 6px 12px; white-space: nowrap; text-align: center; width: auto; }
         .stats-table.soe-table th:first-child, .stats-table.soe-table td:first-child { width: auto; background: transparent; font-weight: normal; color: var(--text-main); text-align: left; }
         .stats-table.soe-table th { background: var(--table-th) !important; font-weight: bold !important; color: var(--text-main) !important; }
 
         /* Chronological SOE Table overrides */
-        .stats-table.chron-table { width: max-content; table-layout: auto; border-collapse: collapse; margin: 0; }
-        .stats-table.chron-table th, .stats-table.chron-table td { padding: 6px 12px; white-space: nowrap; text-align: center; width: auto; border: 1px solid var(--border-color); }
+        .stats-table.chron-table { width: max-content; table-layout: auto; margin: 0; }
+        /* the SOE table sits in a framed box: the frame is its outer edge, so its last column and last row draw none */
+        .stats-table.chron-table tr > :last-child { border-right: 0; }
+        .stats-table.chron-table tbody tr:last-child td { border-bottom: 0; }
+        .stats-table.chron-table th, .stats-table.chron-table td { padding: 6px 12px; white-space: nowrap; text-align: center; width: auto; }
         .stats-table.chron-table th:nth-child(4), .stats-table.chron-table td:nth-child(4) { text-align: left; }
         .stats-table.chron-table th:nth-child(5), .stats-table.chron-table td:nth-child(5) { min-width: 100px; text-align: center; } /* Wider State Column */
         .stats-table.chron-table th:first-child, .stats-table.chron-table td:first-child { width: auto; background: transparent; font-weight: normal; color: var(--text-main); text-align: center; }
@@ -590,7 +605,7 @@
 				page-break-inside: auto !important;
 			}
             
-            .stats-table { background: #fff !important; }
+            .stats-table { background: #fff !important; border-collapse: collapse !important; }
             .stats-table th, .stats-table td { 
 				position: static !important;
 				border: 1px solid #cbd5e1 !important; 
@@ -613,7 +628,7 @@
             body.print-hide-digital #row-D { display: none !important; }
             body.print-hide-timing #row-SignalTiming { display: none !important; }
             body.print-hide-soe #row-Chronological-SOE { display: none !important; }
-            body.print-hide-pv #row-PhasorView, body.print-hide-hv #row-HarmonicView, body.print-hide-zv #row-ImpedanceView, body.print-hide-fl #row-FaultLocation, body.print-hide-tx #row-TransformerAnalysis { display: none !important; }
+            body.print-hide-pv #row-PhasorView, body.print-hide-hv #row-HarmonicView, body.print-hide-zv #row-ImpedanceView, body.print-hide-fl #row-FaultLocation, body.print-hide-tx #row-TransformerAnalysis, body.print-hide-bw #row-Bewley { display: none !important; }
 
             /* Fix blank / near-blank pages: */
             /* 1. A flex body can stop some browsers from splitting the report across pages. */
@@ -819,6 +834,7 @@
         <button type="button" class="mb-item" data-sec="row-HarmonicView"><span class="mb-chk"></span>Harmonic View</button>
         <button type="button" class="mb-item" data-sec="row-ImpedanceView"><span class="mb-chk"></span>Impedance Analysis</button>
         <button type="button" class="mb-item" data-sec="row-FaultLocation"><span class="mb-chk"></span>Fault Location</button>
+        <button type="button" class="mb-item" data-sec="row-Bewley"><span class="mb-chk"></span>Travelling Wave (Bewley)</button>
         <button type="button" class="mb-item" data-sec="row-TransformerAnalysis"><span class="mb-chk"></span>Transformer Analysis</button>
         <button type="button" class="mb-item" data-sec="row-D"><span class="mb-chk"></span>Digital Event Chart</button>
         <button type="button" class="mb-item" data-sec="row-SignalTiming"><span class="mb-chk"></span>Signal Timing</button>
@@ -1214,6 +1230,7 @@
             <div class="vis-item print-opt-sec" data-row="row-HarmonicView"><input type="checkbox" id="printOptHarmonic" checked><label for="printOptHarmonic">Harmonic View</label></div>
             <div class="vis-item print-opt-sec" data-row="row-ImpedanceView"><input type="checkbox" id="printOptImpedance" checked><label for="printOptImpedance">Impedance Analysis</label></div>
             <div class="vis-item print-opt-sec" data-row="row-FaultLocation"><input type="checkbox" id="printOptFaultLoc" checked><label for="printOptFaultLoc">Fault Location</label></div>
+            <div class="vis-item print-opt-sec" data-row="row-Bewley"><input type="checkbox" id="printOptBewley" checked><label for="printOptBewley">Travelling Wave (Bewley)</label></div>
             <div class="vis-item print-opt-sec" data-row="row-TransformerAnalysis"><input type="checkbox" id="printOptTx" checked><label for="printOptTx">Transformer Analysis</label></div>
             <div style="display: flex; gap: 10px; margin-top: 20px;">
                 <button id="execPrintBtn" class="btn-default" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;">
@@ -1248,7 +1265,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
-<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing). Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
+<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -1277,7 +1294,7 @@
 <dt>Scale P / S</dt><dd>Show <b>P</b>rimary or <b>S</b>econdary values. Conversion uses the primary and secondary ratios in the CFG of each channel. Impedances follow: &Omega; pri = &Omega; sec &times; (VT ratio / CT ratio).</dd>
 <dt>Methodology</dt><dd><b>Relay (Causal)</b>: each RMS or phasor value is calculated from the window that <i>ends</i> at the sample, as a relay does in real time (the value lags the waveform by one window). <b>Centered</b>: the window is centred on the sample (half before, half after), so steps line up with the waveform; useful for post-fault timing studies.</dd>
 <dt>AFC Source</dt><dd>Adaptive frequency compensation. <b>Fixed (Nominal)</b> uses the CFG nominal frequency. Choosing a signal (normally a voltage) tracks the real frequency from its positive-going zero crossings (one-cycle moving average, limited to 10 &ndash; 120 Hz); the RMS / DFT window length and the phasor reference then follow that frequency, so phasors don't rotate during off-nominal frequency. The tracked frequency is also shown as the <i>AFC Frequency</i> trace.</dd>
-<dt>ROCOF Win</dt><dd>Shown when there is a frequency to work from: the AFC frequency (AFC Source set to a signal) or a frequency (Hz) channel in the record. Each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). A longer window gives a smoother ROCOF.</dd>
+<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller, have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times; they are left out of the Phasor and Harmonic View.</dd>
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Abs (0&deg;)</b> shows angles against a fixed rotating reference. Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible.</dd>
@@ -1488,18 +1505,18 @@ kr  = RE/RL = (R0 &minus; R1) / (3&middot;R1)    kx = XE/XL = (X0 &minus; X1) / 
 <dl>
 <dt>Traditional Method (k0)</dt><dd>Z = V<sub>a</sub> / (I<sub>a</sub> + k0&middot;IN + k0M&middot;INp), with complex k0 = (Z0 &minus; Z1) / (3&middot;Z1). Used by most relays (ABB, SEL, GE, MiCOM residual compensation). Fault resistance appears in R and, with infeed from the other end, also tilts X.</dd>
 <dt>Classical Method (kr-kx)</dt><dd>Separate real factors kr = RE/RL = (R0 &minus; R1) / (3&middot;R1) and kx = XE/XL = (X0 &minus; X1) / (3&middot;X1), as Siemens relays set them: R and X found separately from V = R&middot;(Ia + kr&middot;IN + krM&middot;INp) + jX&middot;(Ia + kx&middot;IN + kxM&middot;INp) (two real equations, two unknowns).</dd>
-<dt>Reactance Method (RMD)</dt><dd>Siemens-style reactance method: X is found with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle), so fault resistance does not change it. R = X&middot;cot &phi; + R<sub>F</sub>, where R<sub>F</sub> is the fault resistance referred to the loop current (always with 3I2 as the fault current, as SIGRA). Phase-phase loops use the same formula with I2<sub>a</sub> &minus; I2<sub>b</sub> as the fault current and add half of R<sub>F</sub> (the loop sees half the resistance between the two phases, as the traditional loop impedance does).</dd>
+<dt>Reactance Method (RMD)</dt><dd>Siemens-style reactance method: X is found with a polarising current I<sub>p</sub> that is in phase with the fault current (I2 or I0 of the faulted phase, chosen as <i>RMD ref.</i>, turned by the compensation angle), so fault resistance does not change it. R = X&middot;cot &phi; + R<sub>F</sub>, where R<sub>F</sub> is the fault resistance referred to the loop current (always with 3I2 as the fault current, as SIGRA). Phase-phase loops use the same formula with 3&middot;(I2<sub>a</sub> &minus; I2<sub>b</sub>) as the fault current (turned by the phase-phase compensation angle), as the Impedance Calculator does.</dd>
 <dt>Separate RF Method (SARC)</dt><dd>MiCOM-style: the k0 loop impedance is split into the line part (on the line angle) and the rest; the rest (fault resistance seen with the compensated current) is referred to the phase current, so the fault resistance is shown separately and at its true value per phase. X is kept.</dd>
 </dl>
 <p><b>Impedance, phase-phase:</b> <i>Traditional Method</i> is the plain loop V<sub>LL</sub> / I<sub>LL</sub>; <i>Reactance Method (RMD)</i> uses I2<sub>a</sub> &minus; I2<sub>b</sub> as the polarising current.</p>
-<p>The impedance method changes only the impedance shown (tables, R-X plots). The distance always uses the compensated loop (k0, or kr/kx when chosen), so choosing RMD or SARC does not move the fault. The RMD-type distance is the <i>Negative-sequence Takagi</i> location method (the same formula).</p>
+<p>The impedance method changes only the impedance shown (tables, R-X plots). The distance, the main loop and the automatic fault time always use the k0-compensated loop, so no impedance method (k0, kr-kx, RMD or SARC) moves the fault: the location depends only on the location method. The RMD-type distance is the <i>Negative-sequence Takagi</i> location method (the same formula).</p>
 <p><b>Location (distance to fault)</b>, single-ended, d in km:</p>
 <dl>
 <dt>Reactance</dt><dd>d = X<sub>loop</sub> / X1. Correct for a solid fault; fault resistance with infeed from the other end adds an error.</dd>
 <dt>Impedance magnitude</dt><dd>d = |Z<sub>loop</sub>| / |Z1|. Simple but sensitive to fault resistance.</dd>
 <dt>Takagi</dt><dd>Uses the superimposed loop current &Delta;I<sub>loop</sub> (fault minus pre-fault) as the reference for the fault current, which removes the effect of load flow.</dd>
 <dt>Modified Takagi</dt><dd>As Takagi with the residual current IN (3I0) as reference; better for ground faults on loaded lines where pre-fault data are poor.</dd>
-<dt>Negative-sequence Takagi</dt><dd>Reference = the loop's negative-sequence current I2; not affected by load or zero-sequence mutual coupling.</dd>
+<dt>Negative-sequence Takagi</dt><dd>Reference = the loop's negative-sequence current I2; not affected by load or zero-sequence mutual coupling. A three-phase fault has no I2, so plain Takagi is used for it (with a warning).</dd>
 <dt>Long-line reactance / Takagi</dt><dd>Distributed-parameter line (uses B1, B0): the measured sequence voltages and currents are carried along the line, V(d) = V&middot;cosh &gamma;d &minus; Zc&middot;I&middot;sinh &gamma;d, I(d) = I&middot;cosh &gamma;d &minus; V/Zc&middot;sinh &gamma;d (&gamma; = &radic;(z&middot;y), Zc = &radic;(z/y)). The fault is where the loop voltage is in phase with the polarising current; found by bisection. Use on long lines (&gt; 150 km) where line charging matters. Mutual coupling is not modelled.</dd>
 </dl>
 <span class="help-f">Takagi type:  d = Im(V<sub>loop</sub> &middot; I<sub>ref</sub>*) / Im(Z1 &middot; I<sub>loop</sub> &middot; I<sub>ref</sub>*)
@@ -1524,6 +1541,17 @@ I<sub>ref</sub> = &Delta;I<sub>loop</sub> (Takagi), IN (modified Takagi), I2 of 
 <li>Tables: Line Parameter Summary, Residual Compensation (k0, k0M, kr, kx, krM, kxM), Pre-Fault Phasors and Fault Phasors (IA, IB, IC, IN, IN parallel, VA, VB, VC). With a remote record loaded, the phasor tables add a Remote column (Local is always first).</li>
 <li>Two-ended result row with a drop-down to choose the method (default: best).</li>
 <li>The C1 / C2 buttons are the same in the L and R tabs, and the Remote column shows the other end's phasors at the same instants (through the sync offset).</li>
+</ul>
+</section>
+
+<section id="help-bewley" data-toc="Travelling Wave (Bewley)">
+<h2>Travelling Wave (Bewley lattice)</h2>
+<p>Shown only for line records sampled at 20 kHz or more (fast enough for travelling waves; relay records at 1 to 10 kHz do not get it), after the Fault Location. It needs the line length from Fault Analysis. Distance from this record's bus runs across, time after the fault runs down. The waves leave the fault both ways (red), reflect at both buses and split at the fault into a reflected and a passed-on wave (blue). Dots mark the arrivals at each bus; the orange marks are the arrivals the formula uses. The tables list the first six arrivals at each bus, their time from the first one and their path (F fault, L / R bus).</p>
+<ul>
+<li><b>Single-ended</b>: d = v&middot;(t2 &minus; t1) / 2, t1 the first wave and t2 the next one at this bus. For a fault in the far half the next wave comes from the other bus instead, so d = L &minus; v&middot;(t2 &minus; t1) / 2; one end alone cannot tell the halves apart, so the automatic distance takes the half from the impedance result.</li>
+<li><b>Double-ended</b>: d = (L + v&middot;(t<sub>L</sub> &minus; t<sub>R</sub>)) / 2 from the first wave at each bus, both on one clock (the L / R sync offset). Open the other end in its tab.</li>
+<li><b>d</b>: the fault distance from this bus. Empty (Auto): from the travelling waves (the first and next fronts of the Clarke alpha current change, against the noise before the fault); if no front is found, the two-ended impedance result (double-ended, both records open), else the Fault Analysis distance. Type a value to draw any other distance.</li>
+<li><b>v</b>: wave velocity in km/ms (default 294, about 0.98 of light, for overhead lines; cables about 150 to 180). <b>Span</b>: the time shown, in line transit times L/v.</li>
 </ul>
 </section>
 
@@ -1576,7 +1604,7 @@ m  = Im(V<sub>loop</sub> &middot; I<sub>p</sub>*) / Im(u1 &middot; I<sub>loop</s
 X  = m&middot;sin &phi;
 R  = X&middot;cot &phi; + R<sub>F</sub>,   R<sub>F</sub> = Im(V<sub>loop</sub> &middot; (Z1&middot;I<sub>loop</sub>)*) / Im(3I2 &middot; (Z1&middot;I<sub>loop</sub>)*)     (phase-ground)
 I<sub>p</sub> = I2 of the faulted phase (or I0), turned by the compensation angle
-PP loops: I<sub>p</sub> = I<sub>F</sub> = I2a &minus; I2b,   R = X&middot;cot &phi; + R<sub>F</sub>/2,   R<sub>F</sub> = Im(V<sub>ab</sub> &middot; (Z1&middot;I<sub>ab</sub>)*) / Im(I<sub>F</sub> &middot; (Z1&middot;I<sub>ab</sub>)*)</span>
+PP loops: I<sub>p</sub> = I<sub>F</sub> = 3&middot;(I2a &minus; I2b) (turned by the PP angle),   R = X&middot;cot &phi; + R<sub>F</sub>,   R<sub>F</sub> = Im(V<sub>ab</sub> &middot; (Z1&middot;I<sub>ab</sub>)*) / Im(I<sub>F</sub> &middot; (Z1&middot;I<sub>ab</sub>)*)</span>
 <p>X is free of fault resistance because the fault-resistance drop is in phase with I<sub>p</sub>. R<sub>F</sub> is the fault resistance as seen in the loop, found the same way with the loop current as reference; this matches SIGRA and the Impedance Calculator.</p>
 <h3>SARC (MiCOM)</h3>
 <span class="help-f">Zm = V<sub>a</sub> / I<sub>loop</sub>     (k0 loop)
@@ -1962,7 +1990,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         document.body.classList.toggle('print-hide-digital', hideDigital);
         document.body.classList.toggle('print-hide-timing', hideTiming);
         document.body.classList.toggle('print-hide-soe', hideSoe);
-        [['printOptPhasor', 'pv'], ['printOptHarmonic', 'hv'], ['printOptImpedance', 'zv'], ['printOptFaultLoc', 'fl'], ['printOptTx', 'tx']].forEach(([id, c]) => document.body.classList.toggle('print-hide-' + c, !document.getElementById(id).checked));
+        [['printOptPhasor', 'pv'], ['printOptHarmonic', 'hv'], ['printOptImpedance', 'zv'], ['printOptFaultLoc', 'fl'], ['printOptTx', 'tx'], ['printOptBewley', 'bw']].forEach(([id, c]) => document.body.classList.toggle('print-hide-' + c, !document.getElementById(id).checked));
 
         document.getElementById('printModal').style.display = 'none';
         window.print();
@@ -2954,7 +2982,8 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         let incPh = null;
         try { const c = faChannels(); const ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; const tm = ig ? faTiming(ig) : null; if (tm) inc = timeData[tm.kInc] / (timeUnit === 'ms' ? 1000 : 1); if (ig) incPh = faPhaseInception(ig); } catch (e) {}
         try { recStoreEnd(faCompute()); } catch (e) {}
-        info[recTab] = { name: filesLoaded.baseName, station: cfgData.stationName, trigUs: parseComtradeTime(cfgData.triggerTimeStr), inc, incPh };
+        let tw = null; try { const P = bwParams(); tw = bwDetect(P.len, P.v); } catch (e) {}
+        info[recTab] = { name: filesLoaded.baseName, station: cfgData.stationName, trigUs: parseComtradeTime(cfgData.triggerTimeStr), inc, incPh, tw };
         sessSet(REC_INFO_KEY, info); paintRecTabs();
     }
     // the time offset in seconds: a time t on the local record is t + offset on the remote record
@@ -3277,7 +3306,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         ['#printModal .modal-header h3', 'print'], ['#visModal .modal-header h3', 'vis'], ['#exportModal .modal-header h3', 'export'],
         ['#faultModal .modal-header h3', 'fault'], ['#zbModal .modal-header h3', 'zones'], ['#recSyncModal .modal-header h3', 'tabs'],
         ['#row-TimeLine > .chart-header h3', 'timeline'], ['#row-PhasorView > .chart-header h3', 'phasor'], ['#row-HarmonicView > .chart-header h3', 'harmonic'],
-        ['#row-ImpedanceView > .chart-header h3', 'impedance'], ['#row-FaultLocation > .chart-header h3', 'location'], ['#row-TransformerAnalysis > .chart-header h3', 'transformer'], ['#recInfoModal .modal-header h3', 'tools'], ['#aboutModal .modal-header h3', 'start'],
+        ['#row-ImpedanceView > .chart-header h3', 'impedance'], ['#row-FaultLocation > .chart-header h3', 'location'], ['#row-TransformerAnalysis > .chart-header h3', 'transformer'], ['#row-Bewley > .chart-header h3', 'bewley'], ['#recInfoModal .modal-header h3', 'tools'], ['#aboutModal .modal-header h3', 'start'],
         ['#row-D .chart-header h3', 'digital'], ['#row-SignalTiming .chart-header h3', 'timing'], ['#row-Chronological-SOE .chart-header h3', 'soe']
     ];
     // Fault Analysis pop-up: one ? on each of its panels
@@ -3461,9 +3490,9 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     }
 
     // ---- View presets (View menu): show one set of canvases and take the others off
-    const VIEW_PRESETS = { fault: ['row-PhasorView', 'row-ImpedanceView', 'row-FaultLocation', 'row-TransformerAnalysis'], timing: ['row-D', 'row-SignalTiming', 'row-Chronological-SOE'] };
+    const VIEW_PRESETS = { fault: ['row-PhasorView', 'row-ImpedanceView', 'row-FaultLocation', 'row-Bewley', 'row-TransformerAnalysis'], timing: ['row-D', 'row-SignalTiming', 'row-Chronological-SOE'] };
     function applyViewPreset(p) {
-        const all = ['row-PhasorView', 'row-HarmonicView', 'row-ImpedanceView', 'row-FaultLocation', 'row-TransformerAnalysis', 'row-D', 'row-SignalTiming', 'row-Chronological-SOE'].filter(id => document.getElementById(id));
+        const all = ['row-PhasorView', 'row-HarmonicView', 'row-ImpedanceView', 'row-FaultLocation', 'row-Bewley', 'row-TransformerAnalysis', 'row-D', 'row-SignalTiming', 'row-Chronological-SOE'].filter(id => document.getElementById(id));
         const on = p === 'all' ? all : VIEW_PRESETS[p] || all;
         all.forEach(id => setViewSection(id, on.includes(id)));
         const first = on.map(id => document.getElementById(id)).find(Boolean); if (first && p !== 'all') first.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3524,7 +3553,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.39.2', APP_RELEASE = '13 Dec 2026';
+    const APP_VERSION = '1.40.0', APP_RELEASE = '14 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -3609,13 +3638,13 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             return best;
         };
         const AR = /\b79\b|auto.?recl|\bAR\b|reclos|\bA\/R\b/i, k0 = Math.max(1, tm.kInc - 1), msF = timeUnit === 'ms' ? 1 : 1000, ms = (a, b) => ((timeData[b] - timeData[a]) * msF).toFixed(0) + ' ms';
-        const arSigs = D.some(d => AR.test(d.name || ''));
         const start = rise(AR, /block|blk|>|ready|success|lock|close|cls/i, k0);
         const openK = cb ? cb.k : tm.cleared ? tm.kClr : -1;
         let close = rise(AR, /block|blk|>|success|lock|progress|start/i, k0); if (close && !/clos|cls|cmd|recl/i.test(close.nm)) close = null;
         if (!close && openK > 0) close = rise(/(cb|52|brk|breaker|bkr).*(clos|cls)|closed/i, /cmd|manual|open|ready|>/i, openK + 1);
         const ok = rise(/success/i, /block|blk|>|unsucc/i, k0), lock = rise(/unsucc|lock.?out|definit|final trip|\b86\b/i, /block|blk|>/i, k0);
-        if (!close) return start ? `<span title="${escapeHtml(start.nm.trim())}">started, no reclosure in the record</span>` : arSigs ? 'not started' : '';
+        // shown only when there is something to say (1.40.0): an autoreclose that started or reclosed
+        if (!close) return start ? `<span title="${escapeHtml(start.nm.trim())}">started, no reclosure in the record</span>` : '';
         const okK = ok && /success/i.test(ok.nm) && !/unsucc/i.test(ok.nm) ? ok.k : -1;
         const reTrip = trip ? rise(/trip|trp/i, /block|blk|recv|rx\b|fail/i, close.k + 1) : null;
         const res = lock || reTrip ? `<b style="color:#dc2626">unsuccessful</b>${reTrip ? ', re-trip ' + ms(close.k, reTrip.k) + ' after reclosing' : ''}` : okK > 0 ? '<b style="color:#10b981">successful</b>' : 'reclosed';
@@ -3885,7 +3914,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const srcs = [];
             for (let i = 0; i < cfgData.originalNumA; i++) { const ch = cfgData.analogs[i]; if (ch && /^hz$/i.test(ch.units || '') && signalData[i]) srcs.push([signalData[i], 'ROCOF ' + ch.name]); }
             if (globalFTrackArr) srcs.push([globalFTrackArr, 'ROCOF (AFC)']);
-            document.getElementById('rocofGroup').style.display = srcs.length ? '' : 'none';
+            document.getElementById('rocofGroup').style.display = 'none';   // the window list sits on each ROCOF chart (1.40.0)
             const W = Math.max(1, Math.round((parseInt(document.getElementById('rocofWindowSelect').value) || 5) * cfgData.sampleRate / (cfgData.nominalFreq || 50)));
             srcs.forEach(([f, name]) => {
                 const n = f.length, out = new Float32Array(n);
@@ -4519,7 +4548,10 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         titleBox.appendChild(colorPicker); titleBox.appendChild(titleText); header.appendChild(titleBox);
         
         const canvasContainer = document.createElement('div'); canvasContainer.className = 'canvas-container';
-        canvasContainer.style.height = '120px';
+        // frequency (Hz) and ROCOF (Hz/s) charts: taller by default, no C/A switch, only the instantaneous value plus the
+        // record's maximum and minimum in the table, and the ROCOF window on the ROCOF chart itself (1.40.0)
+        const isFreq = isFreqChannel(idx), isRocof = isFreq && /hz\/s/i.test(channel.units || '');
+        canvasContainer.style.height = isFreq ? '200px' : '120px';
         const canvas = document.createElement('canvas'); canvas.style.flexGrow = '1';
         canvasContainer.appendChild(canvas); canvasSec.appendChild(header); canvasSec.appendChild(canvasContainer);
         addResizer(canvasContainer);
@@ -4554,11 +4586,25 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             if (!wiped) { toggleVisibility('row-A-', idx, false); }
         };
         
-        actionBox.appendChild(btnAC); actionBox.appendChild(hideBtn); actionBox.appendChild(deleteBtn); tableSec.appendChild(actionBox);
+        if (isRocof) {
+            const hs = document.getElementById('rocofWindowSelect'), ws = hs.cloneNode(true); ws.removeAttribute('id'); ws.removeAttribute('onchange'); ws.className = 'rocof-win'; ws.value = hs.value;
+            ws.title = 'ROCOF window in power cycles: df/dt over this many cycles';
+            ws.addEventListener('change', () => { hs.value = ws.value; processDataAndRender(true); });
+            actionBox.appendChild(ws);
+        }
+        if (!isFreq) actionBox.appendChild(btnAC);
+        actionBox.appendChild(hideBtn); actionBox.appendChild(deleteBtn); tableSec.appendChild(actionBox);
         
         const tableWrapper = document.createElement('div'); tableWrapper.style.width = '100%';
         if (channel.isComplex) { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1c-head">C1</th><th class="c2c-head">C2</th><th class="c12-head" title="C1 − C2: instantaneous and RMS subtracted as numbers, phasors subtracted as vectors">C1−C2</th></tr></thead><tbody><tr><td>Mag</td><td id="c1-magC-${idx}" class="val-t1">--</td><td id="c2-magC-${idx}" class="val-t2">--</td><td id="d-magC-${idx}" class="val-d">--</td></tr><tr><td>Angle</td><td id="c1-angC-${idx}" class="val-t1">--</td><td id="c2-angC-${idx}" class="val-t2">--</td><td id="d-angC-${idx}" class="val-d">--</td></tr><tr><td>Real</td><td id="c1-realC-${idx}" class="val-t1">--</td><td id="c2-realC-${idx}" class="val-t2">--</td><td id="d-realC-${idx}" class="val-d">--</td></tr><tr><td>Imag</td><td id="c1-imagC-${idx}" class="val-t1">--</td><td id="c2-imagC-${idx}" class="val-t2">--</td><td id="d-imagC-${idx}" class="val-d">--</td></tr></tbody></table>`; } 
         else { tableWrapper.innerHTML = `<table class="stats-table analog-stats"><thead><tr><th>Parameter</th><th class="c1-head">C1</th><th class="c2-head">C2</th><th class="c12-head" title="C1 − C2: instantaneous and RMS subtracted as numbers, phasors subtracted as vectors">C1−C2</th></tr></thead><tbody><tr><td>Inst</td><td id="c1-inst-${idx}" class="val-t1">--</td><td id="c2-inst-${idx}" class="val-t2">--</td><td id="d-inst-${idx}" class="val-d">--</td></tr><tr><td>RMS</td><td id="c1-rms-${idx}" class="val-t1">--</td><td id="c2-rms-${idx}" class="val-t2">--</td><td id="d-rms-${idx}" class="val-d">--</td></tr><tr><td>Fund Mag</td><td id="c1-mag-${idx}" class="val-t1">--</td><td id="c2-mag-${idx}" class="val-t2">--</td><td id="d-mag-${idx}" class="val-d">--</td></tr><tr><td>Phase Ang</td><td id="c1-pha-${idx}" class="val-t1">--</td><td id="c2-pha-${idx}" class="val-t2">--</td><td id="d-pha-${idx}" class="val-d">--</td></tr></tbody></table>`; }
+        if (isFreq && !channel.isComplex) {
+            const tb = tableWrapper.querySelector('tbody'); [...tb.rows].forEach((tr, i) => { if (i > 0) tr.style.display = 'none'; });
+            const a = signalData[idx], u = channel.units, f = timeUnit === 'ms' ? 1 : 1000; let iMx = -1, iMn = -1;
+            for (let k = 0; k < a.length; k++) { const v = a[k]; if (!isFinite(v)) continue; if (iMx < 0 || v > a[iMx]) iMx = k; if (iMn < 0 || v < a[iMn]) iMn = k; }
+            const cell = (k) => k < 0 ? '--' : `${(+a[k]).toFixed(isRocof ? 3 : 4)} ${u} <span style="color:var(--text-muted)">at ${(timeData[k] * f).toFixed(1)} ms</span>`;
+            tb.insertAdjacentHTML('beforeend', `<tr class="fr-max"><td>Max</td><td colspan="3" style="text-align:left">${cell(iMx)}</td></tr><tr class="fr-min"><td>Min</td><td colspan="3" style="text-align:left">${cell(iMn)}</td></tr>`);
+        }
         tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
 
         const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
@@ -4978,7 +5024,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         tableWrapper.style.width = '100%';
         tableWrapper.style.marginTop = '10px';
 
-        let tableHTML = `<table class="stats-table soe-table" style="border: none; margin: 0;">
+        let tableHTML = `<table class="stats-table soe-table" style="margin: 0;">
             <thead>
                 <tr>
                     <th style="text-align: left; position: sticky; top: 0; z-index: 2; padding-left: 10px;">Signal Name</th>`;
@@ -5473,6 +5519,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     const pvState = { id: 'row-PhasorView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], sizes: {} };
     const hvState = { id: 'row-HarmonicView', noTimeline: true, iconToggle: true, sel: null, collapsed: false, cards: [], cycles: 2, show: [true, false], heights: {}, tables: {} };   // show: C1, C2 (at least one on)
     const cleanChName = (i) => cfgData.analogs[i].name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();
+    // frequency and ROCOF traces (unit Hz or Hz/s): no phasor or harmonic content to show
+    function isFreqChannel(i) { const a = cfgData && cfgData.analogs[i]; return !!a && /^hz(\/s)?$/i.test((a.units || '').trim()); }   // the CFG unit (the shown one may carry a k prefix)
     function analysisCardList(groupedChannels, keep) {
         const cards = [];
         customGroups.forEach((g, gIdx) => {
@@ -5588,7 +5636,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const zone = document.createElement('div'); zone.className = 'analysis-zone'; zone.id = 'analysisZone';
         document.getElementById('workspaceContainer').appendChild(zone);
         createTimeLineRow(groupedChannels);
-        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow(); createFaultLocationRow(); createTransformerRow();
+        createPhasorViewRow(groupedChannels); createHarmonicViewRow(groupedChannels); createImpedanceViewRow(); createFaultLocationRow(); createBewleyRow(); createTransformerRow();
         if (!zone.querySelector('.analysis-section')) zone.remove();
     }
     // ---- Time Line: one chart of a chosen analog signal (or group) with the C1 and C2 cursors, placed after the analog
@@ -5637,7 +5685,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     let phasorVals = {};
     const PV_SIZE = 300;
     function createPhasorViewRow(groupedChannels) {
-        createAnalysisSection(pvState, 'Phasor View', analysisCardList(groupedChannels, () => true), (card, el) => {
+        createAnalysisSection(pvState, 'Phasor View', analysisCardList(groupedChannels, i => !isFreqChannel(i)), (card, el) => {
             // hide icon at the right of the card title: takes this diagram out of the Show selection
             const t = el.querySelector('.pv-title'); t.classList.add('hv-title');
             const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
@@ -5729,7 +5777,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         return { dc, mag, hmax, thd: mag[1] > 0 ? 100 * Math.sqrt(sq) / mag[1] : NaN };
     }
     function createHarmonicViewRow(groupedChannels) {
-        createAnalysisSection(hvState, 'Harmonic View', analysisCardList(groupedChannels, i => !cfgData.analogs[i].isComplex), (card, el) => {
+        createAnalysisSection(hvState, 'Harmonic View', analysisCardList(groupedChannels, i => !cfgData.analogs[i].isComplex && !isFreqChannel(i)), (card, el) => {
             // hide icon at the right of the card title: takes this chart out of the Show selection
             const t = el.querySelector('.pv-title'); t.classList.add('hv-title');
             const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'section-toggle section-toggle-icon hv-hide'; hb.innerHTML = ICON_EYE_OFF; hb.title = `Hide ${card.title} (show it again with the Show buttons)`;
@@ -6342,9 +6390,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const m = cMul(V, cConj(Ip)).i / cMul(cMul(kc.u1, Il), cConj(Ip)).i * P.zMult;
             const Z = cScale(kc.u1, m);
             // phase-ground: R = X cot(line angle) + RF, RF = Im(V (Z1 I)*) / Im(3 I2 (Z1 I)*) (as Fault Analysis)
-            // phase-phase: the same with IF = I2a - I2b (the fault current of a phase-phase fault), and half of RF (the loop
-            // sees half the resistance between the phases, as the traditional loop impedance does)
-            { const ZI = cConj(cMul(kc.u1, Il)), IF = loop.length !== 3 ? cScale(zvPolCurrent(P, loop, k, false), 3) : zvPolCurrent(P, loop, k, false), RF = cMul(V, ZI).i / cMul(IF, ZI).i * P.zMult * (loop.length === 3 ? FA_PP_RF : 1); if (isFinite(RF)) Z.r += RF; }
+            // phase-phase: the same with IF = 3 (I2a - I2b) turned by the PP compensation angle (as the Impedance Calculator)
+            { const ZI = cConj(cMul(kc.u1, Il)), IF = loop.length !== 3 ? cScale(zvPolCurrent(P, loop, k, false), 3) : cMul(zvPolCurrent(P, loop, k, false), cx(Math.cos(ta), Math.sin(ta))), RF = cMul(V, ZI).i / cMul(IF, ZI).i * P.zMult * (loop.length === 3 ? FA_PP_RF : 1); if (isFinite(RF)) Z.r += RF; }
             return isFinite(Z.r) && isFinite(Z.i) ? [Z.r, Z.i] : null;
         }
         let R = (vr * ir + vi * ii) / den * P.zMult; const X = (vi * ir - vr * ii) / den * P.zMult;
@@ -6518,8 +6565,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // inception (or at C1, or from the first cycle of the record).
     const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', twoEndSel: 'best', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
         mutOn: false, mutRatio: '80', ipInv: false, rmdRef: 'I2', rmdAngPP: '0', rmdAngPG: '0', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false,
-        recType: 'auto', tx2: '15', tx5: '30', txSat: '20', txGroup: null, txCollapsed: false };
-    let FA_PP_RF = 0.5;   // phase-phase RMD: share of RF added to R
+        recType: 'auto', tx2: '15', tx5: '30', txSat: '20', txGroup: null, txCollapsed: false,
+        bwMode: 'single', bwD: '', bwV: '', bwN: '4', bwCollapsed: false };
+    const FA_PP_RF = 1 / 3;   // phase-phase RMD: RF with IF = 3 (I2a - I2b), as the Impedance Calculator (1.40.0; was RF/2 with IF = I2a - I2b)
     const FA_PARAMS = ['len', 'R1', 'X1', 'B1', 'R0', 'X0', 'B0', 'R0M', 'X0M'];
     const FA_LOC = { react: 'Reactance (X loop / X1)', imp: 'Impedance magnitude (|Z loop| / |Z1|)', takagi: 'Takagi (superimposed current)', mtakagi: 'Modified Takagi (zero-sequence current)', nstakagi: 'Negative-sequence Takagi (I2)', llreact: 'Long-line reactance (uses B1, B0)', lltakagi: 'Long-line Takagi (uses B1, B0)' };
     const FA_IMP_PP = { loop: 'Traditional Method', rmd: 'Reactance Method (RMD)' };
@@ -6756,7 +6804,12 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 if (!r.hasParams) return NaN;
                 if (method === 'react') return Zl.i / Z1.i;
                 if (method === 'imp') return cAbs(Zl) / cAbs(Z1);
-                if (method === 'nstakagi') { const Ip = lp.length === 2 ? cSub(I2ph[lp[0]], I2ph[lp[1]]) : I2ph[lp[0]]; return cMul(Vl, cConj(Ip)).i / cMul(cMul(Z1, Il), cConj(Ip)).i; }
+                if (method === 'nstakagi') {
+                    const Ip = lp.length === 2 ? cSub(I2ph[lp[0]], I2ph[lp[1]]) : I2ph[lp[0]];
+                    // a three-phase fault has no negative sequence: plain Takagi instead (1.40.0)
+                    if (cAbs(Ip) >= 0.05 * cAbs(Il)) return cMul(Vl, cConj(Ip)).i / cMul(cMul(Z1, Il), cConj(Ip)).i;
+                    r.nsFallback = true; method = 'takagi';
+                }
                 if (method === 'llreact' || method === 'lltakagi') return faLongLine(V, I, lp, method === 'lltakagi' ? dIl : null, r, Zl.i / Z1.i);
                 const ref = method === 'mtakagi' ? cConj(IN) : cConj(dIl);   // Takagi: superimposed loop current; modified: residual current
                 return cMul(Vl, ref).i / cMul(cMul(Z1, Il), ref).i;
@@ -6769,7 +6822,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                     const A = cAdd(cAdd(I[a], cScale(IN, r.kr)), useM ? cScale(INp, r.krM) : cx(0, 0)), B = cAdd(cAdd(I[a], cScale(IN, r.kx)), useM ? cScale(INp, r.kxM) : cx(0, 0));
                     const det = A.r * B.r + A.i * B.i; Zl = cx((Vl.r * B.r + Vl.i * B.i) / det, (A.r * Vl.i - A.i * Vl.r) / det);
                 } else Zl = cDiv(Vl, Il);
-                const Zraw = Zl;
+                // the distance, the main loop and the automatic fault time always use the k0 loop, whatever impedance method is
+                // chosen (1.40.0, RKS: the location depends only on the location algorithm)
+                const Zraw = cDiv(Vl, Il);
                 if (faState.impPG === 'rmd' && rmdOK) {
                     Zl = rmd(Vl, Il, faState.rmdRef === 'I0' ? cScale(IN, 1 / 3) : I2ph[a], faState.rmdAngPG);
                     // R = X cot(line angle) + RF, RF = Im(V (Z1 I)*) / Im(IF (Z1 I)*) with IF = 3 I2 of the phase (always I2, as SIGRA)
@@ -6782,8 +6837,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             if (phs.length >= 2) [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => phs.includes(a) && phs.includes(b)).forEach(([a, b]) => {
                 const Vl = cSub(V[a], V[b]), Il = cSub(I[a], I[b]), Zraw = cDiv(Vl, Il), dIl = cSub(Il, cSub(P.I[a], P.I[b]));
                 let Zl = faState.impPP === 'rmd' && rmdOK ? rmd(Vl, Il, cSub(I2ph[a], I2ph[b]), faState.rmdAngPP) : Zraw;
-                // R = X cot(line angle) + RF/2, RF = Im(V (Z1 I)*) / Im(IF (Z1 I)*) with IF = I2a - I2b (as the phase-ground loops)
-                if (faState.impPP === 'rmd' && rmdOK) { const ZI = cConj(cMul(u1, Il)), RF = cMul(Vl, ZI).i / cMul(cSub(I2ph[a], I2ph[b]), ZI).i * FA_PP_RF; if (isFinite(RF)) Zl = cx(Zl.r + RF, Zl.i); }
+                // R = X cot(line angle) + RF, RF = Im(V (Z1 I)*) / Im(IF (Z1 I)*) with IF = 3 (I2a - I2b) turned by the PP
+                // compensation angle (as the Impedance Calculator)
+                if (faState.impPP === 'rmd' && rmdOK) { const t = (parseFloat(faState.rmdAngPP) || 0) * Math.PI / 180, ZI = cConj(cMul(u1, Il)), RF = cMul(Vl, ZI).i / cMul(cMul(cSub(I2ph[a], I2ph[b]), cx(Math.cos(t), Math.sin(t))), ZI).i * FA_PP_RF; if (isFinite(RF)) Zl = cx(Zl.r + RF, Zl.i); }
                 out.push({ name: 'ABC'[a] + 'ABC'[b], Z: Zl, Zraw, d: locate(Vl, Il, dIl, Zraw, faState.locPP === 'mtakagi' ? 'react' : faState.locPP, [a, b]), method: faState.locPP });
             });
             const pp = out.filter(l => !/G/.test(l.name));
@@ -6826,6 +6882,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         r.useM = mutFor(kF);
         r.mutStatus = !faState.mutOn ? 'off' : !ipCh ? 'Choose the parallel line IN to use it.' : r.useM ? `active (IN / IN parallel = ${isFinite(r.mutRatioAct) ? r.mutRatioAct.toFixed(0) : '--'} %)` : `blocked: IN / IN parallel = ${r.mutRatioAct.toFixed(0)} % is below ${mutSet} %`;
         if ((/^ll/.test(faState.locPG) || /^ll/.test(faState.locPP)) && !(parseFloat(faState.B1) > 0)) r.warn.push('Long-line method without B1: the line is taken as lumped.');
+        if (r.nsFallback) r.warn.push('No negative-sequence current in the loop (three-phase fault): Takagi is used instead of negative-sequence Takagi.');
         if ((faState.impPG === 'rmd' || faState.impPG === 'sarc' || faState.impPP === 'rmd') && !(isFinite(R1) && X1 > 0)) r.warn.push('RMD and SARC need R1 and X1 for the line angle; the plain loop impedance is shown.');
         r.loops = loopsAt(kF, type, r.useM); r.main = r.loops.main; r.F = F; r.IN = INf; r.P = P;
         if (!r.main) return { err: 'No loop for this fault type.' };
@@ -7062,8 +7119,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         requestAnimationFrame(() => {
             faRefreshPending = false;
             const m = document.getElementById('faultModal'), open = m && m.style.display === 'flex', sec = document.getElementById('row-FaultLocation');
-            const showSec = sec && !faState.collapsed && sec.style.display !== 'none';
-            if (!open && !showSec) { if (sec) paintFaultButtons(); if (faRecType() === 'xfmr') drawTransformerRow(); return; }
+            const showSec = sec && !faState.collapsed && sec.style.display !== 'none', bw = document.getElementById('row-Bewley'), showBw = bw && !faState.bwCollapsed;
+            if (!open && !showSec && !showBw) { if (sec) paintFaultButtons(); if (faRecType() === 'xfmr') drawTransformerRow(); return; }
             if (faRecType() === 'xfmr') { if (open) m.querySelector('#fa-result').innerHTML = txResultHTML(txAnalyseAll()); drawTransformerRow(); return; }
             const r = faCompute();
             if (open) {
@@ -7074,6 +7131,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             }
             recStoreEnd(r);
             if (sec) { paintFaultButtons(); if (showSec) drawFaultLocation(r); }
+            if (showBw) drawBewley(r);
         });
     }
 
@@ -7237,7 +7295,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const hv = document.getElementById('row-HarmonicView'); if (hv) { setViewSection('row-HarmonicView', true); hv.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
     // the record type changed: the Fault Location (line) or Transformer Analysis section follows
-    function rebuildTypeSections() { createFaultLocationRow(); createTransformerRow(); refreshFaultResults(); }
+    function rebuildTypeSections() { createFaultLocationRow(); createBewleyRow(); createTransformerRow(); refreshFaultResults(); }
 
     // ---- Fault Location section on the main page (after the Impedance Analysis): the live result, a chart of the
     // distance over the fault window, and the loop table. C1 takes the pre-fault time from cursor C1, C2 the fault time
@@ -7302,6 +7360,161 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                     y: { min: lo - 0.1 * (hi - lo), max: hi + 0.1 * (hi - lo), title: { display: true, text: 'Distance (km)', color: txt }, ticks: { color: txt, includeBounds: false }, grid: { color: grid } } } },
             plugins: [marks]
         });
+    }
+
+    // ---- Travelling wave: Bewley lattice diagram (after the Fault Location). Distance along the line across, time
+    // from the fault inception downwards. The waves leave the fault both ways, reflect at both buses and split at the
+    // fault (reflected and passed on). Single-ended: the local bus sees the first wave at d/v and the wave reflected
+    // from the fault at 3d/v, so d = v (t2 - t1) / 2. Double-ended: the first waves reach the local bus at d/v and the
+    // remote bus at (L - d)/v, so d = (L + v (tL - tR)) / 2 with both times on one clock (the L/R sync offset).
+    const BW_V0 = 294;   // km/ms, about 0.98 of the speed of light (overhead line)
+    let bwChart = null;
+    function bwParams() {
+        const len = parseFloat(faState.len), v = parseFloat(faState.bwV) > 0 ? parseFloat(faState.bwV) : BW_V0;
+        return { len, v, span: [2, 3, 4, 6, 8].includes(+faState.bwN) ? +faState.bwN : 4, mode: faState.bwMode === 'double' ? 'double' : 'single' };
+    }
+    // the travelling-wave arrivals in a record sampled fast enough (20 kHz or more): the Clarke alpha (aerial) mode of
+    // the phase currents, its sample-to-sample change against the noise before the fault; the first front (t1) and
+    // the next front within 2L/v (t2). Times in seconds on the record's own clock.
+    function bwDetect(len, v) {
+        if (!cfgData || !(cfgData.sampleRate >= 20000)) return null;
+        const c = faChannels(), ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; if (!ig || ig.g.indices.length < 3) return null;
+        const tm = faTiming(ig); if (!tm) return null;
+        const [a, b, cc] = ig.g.indices.map(i => signalData[i]), n = timeData.length, fs = cfgData.sampleRate, N = tm.N, f = timeUnit === 'ms' ? 1000 : 1;
+        const al = (k) => (2 * a[k] - b[k] - cc[k]) / 3, d = (k) => al(k) - al(k - 1);
+        // the noise: the change before the fault (spread of the 50/60 Hz slope included)
+        const k0 = Math.max(2, tm.kInc - 2 * N), k1 = Math.max(k0 + 4, tm.kInc - Math.round(N / 4)); let s = 0, m = 0;
+        for (let k = k0; k < k1; k++) { const x = Math.abs(d(k)); s += x * x; m++; }
+        const thr = 6 * Math.sqrt(s / Math.max(1, m)) + 1e-12;
+        let kA = -1; for (let k = Math.max(2, tm.kInc - N); k < Math.min(n, tm.kInc + N); k++) if (Math.abs(d(k)) > thr) { kA = k; break; }
+        if (kA < 0) return null;
+        let p1 = 0; for (let k = kA; k < Math.min(n, kA + 4); k++) p1 = Math.max(p1, Math.abs(d(k)));
+        // the next front: after the first front has passed (4 samples), within the longest path 2L/v (plus 4 samples)
+        const kMax = len > 0 && v > 0 ? kA + Math.ceil(2 * len / v / 1000 * fs) + 4 : kA + N / 4;
+        let kB = -1; for (let k = kA + 4; k < Math.min(n, kMax); k++) if (Math.abs(d(k)) > Math.max(thr, 0.2 * p1)) { kB = k; break; }
+        return { t1: timeData[kA] / f, t2: kB > 0 ? timeData[kB] / f : null, k1: kA, k2: kB, fs };
+    }
+    // the lattice: segments [x0, t0, x1, t1, kind], kind 0 = first waves, 1 = later reflections; arrivals at both buses
+    function bwLattice(len, d, v, tmax) {
+        const seg = [], arr = { L: [], R: [] }, eps = 1e-9, seen = new Set();
+        const q = [{ x: d, t: 0, dir: -1, g: 0, p: 'F' }, { x: d, t: 0, dir: 1, g: 0, p: 'F' }];
+        while (q.length && seg.length < 3000) {
+            const w = q.shift(); if (w.t >= tmax - eps) continue;
+            const key = `${w.x.toFixed(6)}|${w.t.toFixed(6)}|${w.dir}`; if (seen.has(key)) continue; seen.add(key);
+            let x1;
+            if (w.dir < 0) x1 = w.x > d + eps ? d : 0; else x1 = w.x < d - eps ? d : len;
+            const t1 = w.t + Math.abs(x1 - w.x) / v;
+            if (t1 > tmax) { seg.push([w.x, w.t, w.x + w.dir * (tmax - w.t) * v, tmax, w.g ? 1 : 0]); continue; }
+            seg.push([w.x, w.t, x1, t1, w.g ? 1 : 0]);
+            if (Math.abs(x1) < eps || Math.abs(x1 - len) < eps) {
+                const end = Math.abs(x1) < eps ? 'L' : 'R'; arr[end].push({ t: t1, p: w.p + end }); q.push({ x: x1, t: t1, dir: -w.dir, g: w.g + 1, p: w.p + end });
+            } else {   // at the fault: reflected back and passed on
+                q.push({ x: x1, t: t1, dir: -w.dir, g: w.g + 1, p: w.p + 'F' }); q.push({ x: x1, t: t1, dir: w.dir, g: w.g + 1, p: w.p });
+            }
+            q.sort((a, b) => a.t - b.t);
+        }
+        ['L', 'R'].forEach(e => { arr[e].sort((a, b) => a.t - b.t); arr[e] = arr[e].filter((x, i, A) => i === 0 || x.t - A[i - 1].t > 1e-7); });
+        return { seg, arr };
+    }
+    // the distance from this record's bus: typed in, or the travelling-wave result, or the two-ended result, or the
+    // Fault Analysis one (the two-ended results are from the L bus)
+    function bwDistance(r, P) {
+        const fromL = (d) => recTab === 'R' ? P.len - d : d;
+        if (faState.bwD !== '' && faState.bwD !== undefined && isFinite(parseFloat(faState.bwD))) return { d: parseFloat(faState.bwD), src: 'typed in' };
+        const info = recInfo(), me = info[recTab] || {};
+        if (P.mode === 'double' && info.L && info.R && info.L.tw && info.R.tw) {
+            // both on the local record's clock: a remote time minus the sync offset
+            const tL = info.L.tw.t1, tR = info.R.tw.t1 - recOffset().off, d = (P.len + P.v * 1000 * (tL - tR)) / 2;
+            if (isFinite(d)) return { d: fromL(d), src: 'travelling waves, both ends', tw: { tL, tR } };
+        }
+        const tw = me.tw || null;
+        if (P.mode === 'single' && tw && tw.t2 !== null) {
+            // near half: t2 is the wave from the fault (d = v dt / 2); far half: from the other bus (d = L - v dt / 2).
+            // One end cannot tell them apart, so the half is taken from the impedance distance when there is one.
+            const dN = P.v * 1000 * (tw.t2 - tw.t1) / 2, zi = r && r.main && isFinite(r.main.d) ? r.main.d : NaN, far = isFinite(zi) && Math.abs(zi - (P.len - dN)) < Math.abs(zi - dN);
+            if (isFinite(dN)) return { d: far ? P.len - dN : dN, src: `travelling waves, this end (${far ? 'far' : 'near'} half${isFinite(zi) ? ', from the impedance distance' : ''})`, tw };
+        }
+        if (P.mode === 'double') { const te = twoEndCompute(r); if (te && te.best) { const b = te.rows.find(x => x.id === te.best); if (b && isFinite(b.d)) return { d: fromL(b.d), src: `two-ended impedance (${b.name})` }; } }
+        if (r && r.main && isFinite(r.main.d)) return { d: r.main.d, src: 'Fault Analysis (impedance, this end)' };
+        return null;
+    }
+    function createBewleyRow() {
+        const old = document.getElementById('row-Bewley'); if (old) old.remove(); if (bwChart) { bwChart.destroy(); bwChart = null; }
+        // only for records sampled fast enough for travelling waves (Nahid: off below 20 kHz)
+        const c = faChannels(); if (!cfgData || !c.A.length || faRecType() === 'xfmr' || !(cfgData.sampleRate >= 20000)) return;
+        if (faState.bwMode === undefined) faState.bwMode = 'single';
+        const row = document.createElement('div'); row.className = 'chart-row print-new-page analysis-section'; row.id = 'row-Bewley'; row.style.flexDirection = 'column';
+        row.innerHTML = `<div class="chart-header"><h3 style="margin:0; color:var(--primary-color);">Travelling Wave (Bewley Lattice)</h3><div class="section-tools bw-tools">
+<select class="bw-mode" title="Single-ended: the waves seen at this end. Double-ended: the first waves at both ends (open the other end in its tab)"><option value="single">Single-ended</option><option value="double">Double-ended</option></select>
+<label title="Fault distance from the local (L) bus in km. Empty: automatic (travelling waves when the record is sampled at 20 kHz or more, otherwise the impedance result)">d <input type="number" class="bw-d" step="any" min="0" placeholder="Auto"> km</label>
+<label title="Wave velocity in km/ms (light: 299.8; overhead line about 290-296; cable about 150-180)">v <input type="number" class="bw-v" step="any" min="1" placeholder="${BW_V0}"> km/ms</label>
+<select class="bw-n" title="Time shown, in line transit times (L / v)">${[2, 3, 4, 6, 8].map(x => `<option value="${x}">${x} × L/v</option>`).join('')}</select>
+<button type="button" class="section-toggle section-toggle-icon bw-tog"></button></div></div>
+<div class="bw-body"><div class="bw-chart"><canvas></canvas></div><div class="bw-side"></div></div>`;
+        const zone = document.getElementById('analysisZone') || document.getElementById('workspaceContainer'), fl = document.getElementById('row-FaultLocation');
+        if (fl && fl.parentElement === zone) fl.after(row); else zone.appendChild(row);
+        const q = (s) => row.querySelector(s);
+        q('.bw-mode').value = faState.bwMode; q('.bw-d').value = faState.bwD || ''; q('.bw-v').value = faState.bwV || ''; q('.bw-n').value = String(faState.bwN || 4);
+        const ch = () => { faState.bwMode = q('.bw-mode').value; faState.bwD = q('.bw-d').value; faState.bwV = q('.bw-v').value; faState.bwN = q('.bw-n').value; saveViewState(); refreshFaultResults(); };
+        ['.bw-mode', '.bw-n'].forEach(s => q(s).addEventListener('change', ch)); ['.bw-d', '.bw-v'].forEach(s => q(s).addEventListener('input', ch));
+        const tog = q('.bw-tog'), apply = () => { row.classList.toggle('section-collapsed', !!faState.bwCollapsed); tog.innerHTML = faState.bwCollapsed ? ICON_EYE : ICON_EYE_OFF; tog.title = faState.bwCollapsed ? 'Show the Bewley lattice' : 'Hide the Bewley lattice (it is then not printed either)'; };
+        tog.addEventListener('click', () => { faState.bwCollapsed = !faState.bwCollapsed; apply(); saveViewState(); refreshFaultResults(); });
+        apply();
+    }
+    function drawBewley(r) {
+        const row = document.getElementById('row-Bewley'); if (!row || faState.bwCollapsed || row.style.display === 'none') return;
+        const side = row.querySelector('.bw-side'), box = row.querySelector('.bw-chart'), P = bwParams();
+        if (bwChart) { bwChart.destroy(); bwChart = null; }
+        const msg = (t) => { box.style.display = 'none'; side.innerHTML = `<div class="fa-hint">${t}</div>`; };
+        if (!(P.len > 0)) return msg('Enter the line length in Fault Analysis (Settings) to draw the lattice.');
+        const D = bwDistance(r, P);
+        if (!D) return msg('No fault distance yet: type one in (d), or enter the line parameters in Fault Analysis.');
+        const d = Math.min(P.len, Math.max(0, D.d)), tT = P.len / P.v * 1000, tmax = P.span * tT;   // µs
+        const v = P.v / 1000;   // km/µs
+        const lat = bwLattice(P.len, d, v, tmax);
+        box.style.display = '';
+        const txt = getTextColor(), grid = getGridColor(), pts = (k) => { const o = []; lat.seg.filter(s => s[4] === k).forEach(s => { o.push({ x: s[0], y: s[1] }, { x: s[2], y: s[3] }, { x: NaN, y: NaN }); }); return o; };
+        const single = P.mode === 'single', aL = lat.arr.L, aR = lat.arr.R, me = recTab, ot = recTab === 'L' ? 'R' : 'L';
+        // the arrivals the formula uses
+        const use = single ? aL.slice(0, 2).map(a => ({ x: 0, y: a.t })) : [aL[0] && { x: 0, y: aL[0].t }, aR[0] && { x: P.len, y: aR[0].t }].filter(Boolean);
+        const ds = [
+            { label: 'First waves', data: pts(0), borderColor: '#dc2626', borderWidth: 2, pointRadius: 0, spanGaps: false },
+            { label: 'Reflections', data: pts(1), borderColor: '#3b82f6', borderWidth: 1.1, pointRadius: 0, spanGaps: false },
+            { label: 'Arrivals', data: aL.map(a => ({ x: 0, y: a.t })).concat(aR.map(a => ({ x: P.len, y: a.t }))), showLine: false, pointRadius: 3, pointBackgroundColor: txt, borderColor: txt },
+            { label: single ? 'Used: t1, t2 (local)' : 'Used: tL, tR', data: use, showLine: false, pointRadius: 7, pointStyle: 'rectRot', pointBackgroundColor: '#f59e0b', borderColor: '#b45309' }
+        ];
+        const marks = { id: 'bwMarks', afterDraw: (c) => {
+            const a = c.chartArea, xs = c.scales.x, ys = c.scales.y, ctx = c.ctx, px = xs.getPixelForValue(d); ctx.save();
+            ctx.strokeStyle = '#dc2626'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+            ctx.setLineDash([]); ctx.strokeStyle = txt; ctx.lineWidth = 2; [0, P.len].forEach(x => { const p = xs.getPixelForValue(x); ctx.beginPath(); ctx.moveTo(p, a.top); ctx.lineTo(p, a.bottom); ctx.stroke(); });
+            ctx.fillStyle = txt; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(`${me} bus`, xs.getPixelForValue(0) + 22, a.top - 4); ctx.fillText(`${ot} bus`, xs.getPixelForValue(P.len) - 22, a.top - 4);
+            ctx.fillStyle = '#dc2626'; ctx.fillText(`F ${d.toFixed(2)} km`, Math.min(a.right - 40, Math.max(a.left + 40, px)), a.top - 4);
+            ctx.restore();
+        } };
+        bwChart = new Chart(box.querySelector('canvas').getContext('2d'), { type: 'scatter', data: { datasets: ds }, plugins: [marks],
+            options: { responsive: true, maintainAspectRatio: false, animation: false, showLine: true, clip: false, layout: { padding: { top: 18, right: 8 } },
+                plugins: { legend: { display: true, position: 'bottom', labels: { color: txt, boxWidth: 14, font: { size: 10 } } }, tooltip: { enabled: true, callbacks: { label: (c) => `${c.parsed.x.toFixed(2)} km, ${c.parsed.y.toFixed(1)} µs` } }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: false }, pinch: { enabled: false } }, pan: { enabled: false } } },
+                scales: { x: { type: 'linear', min: 0, max: P.len, title: { display: true, text: `Distance from the ${me} bus, this record's end (km)`, color: txt }, ticks: { color: txt }, grid: { color: grid } },
+                    y: { type: 'linear', min: 0, max: tmax, reverse: true, title: { display: true, text: 'Time after the fault (µs)', color: txt }, ticks: { color: txt, includeBounds: false }, grid: { color: grid } } } } });
+        // the table: arrivals at each bus, and the distance from them
+        const f1 = (x) => x.toFixed(1), path = (p) => p.replace(/[LR]/g, (e) => e === 'L' ? me : ot).split('').join('→');
+        const list = (A, nm) => `<table class="stats-table fa-table bw-table"><thead><tr><th>${nm}</th><th>t (µs)</th><th>Δt (µs)</th><th>Path</th></tr></thead><tbody>${A.slice(0, 6).map((a, i) => `<tr><td>${i + 1}</td><td>${f1(a.t)}</td><td>${i ? f1(a.t - A[0].t) : '--'}</td><td>${path(a.p)}</td></tr>`).join('')}</tbody></table>`;
+        let calc;
+        if (single) { const t1 = aL[0] ? aL[0].t : NaN, t2 = aL[1] ? aL[1].t : NaN, near = d <= P.len / 2;
+            calc = `Single-ended: ${near ? 'd = v (t2 − t1) / 2' : 'd = L − v (t2 − t1) / 2'} = ${near ? '' : P.len + ' − '}${(P.v / 1000).toFixed(4)} × ${f1(t2 - t1)} / 2 = <b>${(near ? v * (t2 - t1) / 2 : P.len - v * (t2 - t1) / 2).toFixed(2)} km</b><div class="fa-hint">t2 is the wave reflected from the fault for a fault in the near half, and the wave from the ${ot} bus for one in the far half; one end alone cannot tell the halves apart, so the automatic distance takes the half from the impedance result.</div>`; }
+        else { const tL = aL[0] ? aL[0].t : NaN, tR = aR[0] ? aR[0].t : NaN; calc = `Double-ended: d = (L + v (tL − tR)) / 2 = (${P.len} + ${(P.v / 1000).toFixed(4)} × (${f1(tL)} − ${f1(tR)})) / 2 = <b>${((P.len + v * (tL - tR)) / 2).toFixed(2)} km</b>`; }
+        let meas = '';
+        if (D.tw) {
+            if (D.tw.tL !== undefined) meas = `Measured first waves: L record ${(D.tw.tL * 1000).toFixed(4)} ms, R record ${(D.tw.tR * 1000).toFixed(4)} ms on the L record's clock (sync ${recOffset().how}).`;
+            else meas = `Measured at this end (${(D.tw.fs / 1000).toFixed(0)} kHz): first front t1 = ${(D.tw.t1 * 1000).toFixed(4)} ms, next front t2 = ${(D.tw.t2 * 1000).toFixed(4)} ms, Δt = ${((D.tw.t2 - D.tw.t1) * 1e6).toFixed(1)} µs.`;
+        } else if (D.src === 'typed in') meas = 'Distance typed in: the lattice shows the expected arrivals for it.';
+        else if (!(cfgData.sampleRate >= 20000)) meas = `This record is sampled at ${cfgData.sampleRate} Hz; travelling waves need about 20 kHz or more (1 µs ≈ ${(P.v / 1000).toFixed(2)} km), so the lattice shows the expected arrivals for the impedance distance.`;
+        else if (P.mode === 'double' && !(recInfo().L && recInfo().R)) meas = 'Open the other end in its tab for the double-ended travelling-wave location; until then the lattice uses the impedance distance.';
+        else if (P.mode === 'double') meas = 'A travelling-wave front was not found in both records; the lattice uses the impedance distance.';
+        else meas = 'No travelling-wave front was found in the currents.';
+        side.innerHTML = `<div class="bw-src">Fault at <b>${d.toFixed(2)} km</b> (${(100 * d / P.len).toFixed(1)} % of ${P.len} km), from ${D.src}. v = ${P.v} km/ms, line transit time L/v = ${f1(tT)} µs.</div>
+<div class="fa-hint">${meas}</div><div class="bw-calc">${calc}</div><div class="bw-tables">${list(aL, me + ' bus')}${list(aR, ot + ' bus')}</div>`;
     }
 
     function exportComtrade() {
