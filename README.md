@@ -62,7 +62,7 @@ These change how every value in the app is calculated.
 
 ### 4. Menu bar and toolbar
 
-The menu bar holds every toolbar action in words, with the same icons:
+The menu bar holds every toolbar action in words, with the same icons (on phones the toolbar icons are hidden and the menu bar is used):
 
 - **File:** open, recent records, record information, save/load configuration, export, print, close.
 - **View:** show or hide each section (a section switched off is removed from the page and from printing), presets (*Fault study*, *Timing*, *Show everything*), signals and groups, reset zoom, light/dark theme, fault headsup (F8).
