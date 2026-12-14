@@ -5,7 +5,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 ## [1.43.1] - 2026-12-14
 
 ### Changed
-- Phone layout: the row of toolbar icons is hidden to save space; every action is in the menu bar (Nahid). Desktop is unchanged.
+- Phone layout: the row of toolbar icons is hidden to save space; every action is in the menu bar (Nahid). The settings row (Scale, Methodology, AFC source, windows, reference angle) is folded away too and opens from a settings icon at the right end of the menu bar; it folds again after a setting is changed or on a tap elsewhere (Nahid). Desktop is unchanged.
 
 ## [1.43.0] - 2026-12-15
 
