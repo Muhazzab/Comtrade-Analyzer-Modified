@@ -2,6 +2,23 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.41.0] - 2026-12-14
+
+### Added
+- Sum CT currents (double breaker), Tools menu (sheet SN 29.28): two 3-phase CT groups are added phase by phase in primary amperes into a new line-current group named by the user (channels name A, B, C, CT ratio = the higher of the two). The input groups are hidden (Views & Visibility shows them again) and Fault Analysis takes the new line current. Help section added.
+- Autoreclose dead time from the analog signals (sheet SN 47.12): when there are no 79 / breaker signals, or no breaker-open time, the dead time is taken from the line voltage disappearing (under 20 % of pre-fault) or the line current stopping, to the voltage (over 80 %) or current coming back, with the exact edges from the samples. A fault current again after reclosing is reported as unsuccessful. Shown in the headsup and the event report.
+
+### Changed
+- Frequency and ROCOF charts are taller (300 px, was 200 px), and a height you drag is kept when the charts are rebuilt, e.g. when the ROCOF window is changed (sheet SN 51.5, 51.8).
+- Harmonic View table: larger text and spacing on screen; in print it is turned (one row per quantity, one column per signal) at 8 pt instead of a 6.5 pt wide table (sheet SN 25.5c).
+
+### Fixed
+- Long-line reactance and long-line Takagi ignored the parallel-line mutual coupling, so with a parallel line in service they read up to 22 km long on a 100 km line even with compensation on. They now use the parallel line IN like the lumped methods (found by the SN 29.26 test matrix; now within 0.2 km).
+- Two-ended, unsynchronised (Novosel / Girgis): for faults far from the middle (e.g. 80-99 % of the line) it could keep the wrong one of the two distances that fit the magnitude equation (errors up to 76 km on a 100 km line) and Best could pick it. The distance kept is now the one whose angle between the records matches the pre-fault load flow; all such test cases are now within 0.01 km.
+- Two-ended: when the remote end saw too small a change to find its own fault window (weak end, fault resistance), the location stopped with "The two fault windows do not overlap". Its phasors are now taken at the local fault times from its whole record, with a note.
+- Two-ended fault loop with both-end I2: the phase-ground loop now includes the parallel line IN when mutual compensation is on.
+- Printed tables: borders did not join at the corners (rounded corners and the Sequence of Events frame drew a second border). In print, tables now have square corners and one border (sheet SN 34.3).
+
 ## [1.40.0] - 2026-12-14
 
 ### Added
