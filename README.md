@@ -56,7 +56,7 @@ These change how every value in the app is calculated.
 | **Scale P / S** | Primary or secondary values, using the ratios in the CFG. Impedances follow (Ω pri = Ω sec × VT ratio / CT ratio). |
 | **Methodology** | *Relay (Causal)*: window ends at the sample, as a relay sees it. *Centered*: window centred on the sample, so steps line up with the waveform. |
 | **AFC Source** | *Fixed (Nominal)* uses the CFG frequency. Choosing a voltage signal tracks the real frequency, so phasors don't rotate at off-nominal frequency. |
-| **ROCOF window** | Window (power cycles) for the ROCOF (Hz/s) trace, shown when a frequency is available. The list sits on the ROCOF chart itself. Frequency and ROCOF charts are 300 px tall (a dragged height stays when the window changes) and show only the instantaneous value plus the record's maximum and minimum, without units; the table rows grow with the chart. |
+| **ROCOF window** | Window (power cycles) for the ROCOF (Hz/s) trace, shown when a frequency is available. The list sits on the ROCOF chart itself. Frequency and ROCOF charts are 300 px tall (a dragged height stays when the window changes) and show only the instantaneous value plus the record's maximum and minimum, without units; the table rows keep their height when the chart is dragged taller (minimum 300 px). In print they share a page of their own. |
 | **RMS Win / FFT Win** | 1, 2 or 5 cycles for true RMS and for every phasor (DFT). Longer filters better but responds more slowly. |
 | **Ref Angle** | *Abs (0°)*, or a channel: all angles are then measured from that channel at C1, for both cursors. |
 
@@ -112,7 +112,7 @@ A phasor diagram for each group, with one circle at C1 and one at C2. Use **Show
 
 ### 8. Harmonic View
 
-The harmonic spectrum at C1 for each signal, in % of the fundamental, with THD. The **Table** button lists the fundamental, DC, THD, I2/I1 and each harmonic (one row per quantity, one column per signal). The window is 1, 2, 4 or 10 cycles. Use it for inrush (high 2nd harmonic), over-excitation (5th), CT saturation (DC and even harmonics) and arcing faults.
+The harmonic spectrum at C1 for each signal, in % of the fundamental, with THD. The **Table** button lists the fundamental, DC, THD, I2/I1 and each harmonic (one row per signal, harmonics in columns). The window is 1, 2, 4 or 10 cycles. Use it for inrush (high 2nd harmonic), over-excitation (5th), CT saturation (DC and even harmonics) and arcing faults.
 
 ### 9. Impedance Analysis (R-X)
 
