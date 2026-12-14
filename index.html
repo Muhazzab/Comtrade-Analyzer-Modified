@@ -476,8 +476,9 @@
         .hv-wrap { display: flex; gap: 16px; align-items: flex-start; margin-top: 8px; }
         .hv-bars { position: relative; flex: 1 1 0; min-width: 0; height: 280px; }
         .hv-table-wrap { flex: 0 0 auto; max-width: 55%; max-height: 300px; overflow: auto; }
-        .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.75em; margin: 0; overflow: visible; }
-        .stats-table.hv-table th, .stats-table.hv-table td { padding: 2px 8px; font-family: monospace, monospace; text-align: right; width: auto; }
+        .stats-table.hv-table { width: auto; table-layout: auto; font-size: 0.85em; margin: 0; overflow: visible; }
+        .stats-table.hv-table.hv-turned { display: none; }
+        .stats-table.hv-table th, .stats-table.hv-table td { padding: 4px 9px; font-family: monospace, monospace; text-align: right; width: auto; }
         .stats-table.hv-table th { text-align: center; font-family: inherit; }
         .stats-table.hv-table td:first-child { text-align: left; font-family: inherit; }
         .stats-table.hv-table tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.12); }
@@ -605,7 +606,8 @@
 				page-break-inside: auto !important;
 			}
             
-            .stats-table { background: #fff !important; border-collapse: collapse !important; }
+            .stats-table { background: #fff !important; border-collapse: collapse !important; border-radius: 0 !important; overflow: visible !important; }
+            .chron-wrap { border: none !important; border-radius: 0 !important; }   /* the table draws its own frame in print (1.41.0) */
             .stats-table th, .stats-table td { 
 				position: static !important;
 				border: 1px solid #cbd5e1 !important; 
@@ -648,7 +650,7 @@
             .zv-table-wrap[style*="display: none"] { display: none !important; }
             .hv-table-wrap { max-height: none !important; overflow: visible !important; }
             .pv-card > .hv-table-wrap { display: block !important; overflow: visible !important; max-width: 100% !important; margin-top: 6px !important; } .hv-tbtn, .hv-hide, .hv-resizer { display: none !important; }
-            .stats-table.hv-table { font-size: 6.5pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
+            .stats-table.hv-table { font-size: 8pt !important; } .stats-table.hv-table.hv-wide { display: none !important; } .stats-table.hv-table.hv-turned { display: table !important; margin: 0 !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
             .analysis-section > .chart-header, .analysis-section > .pv-pick { break-after: avoid; page-break-after: avoid; }
             .print-dig-pages { display: block !important; }
             .print-dig-page { display: block; width: 100%; height: auto; max-height: 172mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
@@ -855,6 +857,7 @@
         <button type="button" class="mb-item" data-click="openScaleModalBtn"><span class="mb-chk"></span>Scaled trace…</button>
         <button type="button" class="mb-item" data-click="openMathModalBtn"><span class="mb-chk"></span>Math trace…</button>
         <button type="button" class="mb-item" data-click="openSeqModalBtn"><span class="mb-chk"></span>Sequence components…</button>
+        <button type="button" class="mb-item" data-act="ctsum" title="Double breaker: add the currents of two CTs into the line current"><span class="mb-chk"></span>Sum CT currents (double breaker)…</button>
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-click="openTriggerModalBtn"><span class="mb-chk"></span>Adjust trigger time…</button>
         <button type="button" class="mb-item" data-click="boxZoomBtn"><span class="mb-chk"></span>Box zoom<em>Esc cancels</em></button>
@@ -1181,6 +1184,19 @@
 </div>
 
 <!-- Modal: Sequence Components -->
+<div class="modal" id="ctSumModal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Sum CT currents (double breaker)</h3><button class="close-btn" onclick="document.getElementById('ctSumModal').style.display='none'">&times;</button></div>
+        <div class="modal-body">
+            <div class="modal-field"><label>First 3-phase current group (e.g. bus CB CT):</label><select id="ctSum1"></select></div>
+            <div class="modal-field"><label>Second 3-phase current group (e.g. tie CB CT):</label><select id="ctSum2"></select></div>
+            <div class="modal-field"><label>Line current name:</label><input type="text" id="ctSumName" placeholder="e.g. LINE CT">
+                <small style="color: var(--text-muted); margin-top: 5px;">Phase by phase, the two currents are added in primary amperes; the new CT ratio is the higher of the two. The result is a new 3-phase group (name A, B, C); the two input groups are hidden (Views &amp; Visibility shows them again).</small></div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;"><button id="saveCtSumBtn" class="btn-seq" style="flex: 1;">Create line current</button></div>
+        </div>
+    </div>
+</div>
+
 <div class="modal" id="seqModal">
     <div class="modal-content">
         <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Sequence Components</h3><button class="close-btn" onclick="document.getElementById('seqModal').style.display='none'">&times;</button></div>
@@ -1265,7 +1281,7 @@
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
-<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
+<li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -1294,7 +1310,7 @@
 <dt>Scale P / S</dt><dd>Show <b>P</b>rimary or <b>S</b>econdary values. Conversion uses the primary and secondary ratios in the CFG of each channel. Impedances follow: &Omega; pri = &Omega; sec &times; (VT ratio / CT ratio).</dd>
 <dt>Methodology</dt><dd><b>Relay (Causal)</b>: each RMS or phasor value is calculated from the window that <i>ends</i> at the sample, as a relay does in real time (the value lags the waveform by one window). <b>Centered</b>: the window is centred on the sample (half before, half after), so steps line up with the waveform; useful for post-fault timing studies.</dd>
 <dt>AFC Source</dt><dd>Adaptive frequency compensation. <b>Fixed (Nominal)</b> uses the CFG nominal frequency. Choosing a signal (normally a voltage) tracks the real frequency from its positive-going zero crossings (one-cycle moving average, limited to 10 &ndash; 120 Hz); the RMS / DFT window length and the phasor reference then follow that frequency, so phasors don't rotate during off-nominal frequency. The tracked frequency is also shown as the <i>AFC Frequency</i> trace.</dd>
-<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller, have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times; they are left out of the Phasor and Harmonic View.</dd>
+<dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller (300 px; a height you drag stays when the ROCOF window is changed), have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times; they are left out of the Phasor and Harmonic View.</dd>
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Abs (0&deg;)</b> shows angles against a fixed rotating reference. Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible.</dd>
@@ -1359,6 +1375,11 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 <p>Result type <b>A</b> is a waveform; type <b>C</b> is a phasor trace whose waveform is drawn from the phasor. Math traces can be wiped (deleted) from their chart; traces that depend on them are named first.</p>
 </section>
 
+<section id="help-ctsum" data-toc="Sum CT currents (double breaker)" class="help-sub">
+<h3>Sum CT currents (double breaker)</h3>
+<p>In a breaker-and-a-half or double-breaker bay the line current is the sum of the two breaker CTs. <b>Tools &rarr; Sum CT currents</b>: choose the two 3-phase current groups and name the line current. Phase by phase the two currents are added sample by sample in primary amperes; the new channels (name A, B, C) take the higher of the two CT ratios, so the P / S switch still works. They form a new 3-phase group, the two input groups are hidden (Views &amp; Visibility shows them again), and Fault Analysis uses the new line current. Like a math trace, it can be wiped from its chart.</p>
+</section>
+
 <section id="help-seq" data-toc="Sequence components" class="help-sub">
 <h3>Sequence components</h3>
 <span class="help-f">a = 1&ang;120&deg;
@@ -1420,7 +1441,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-harmonic" data-toc="Harmonic View">
 <h2>Harmonic View</h2>
-<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic. The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
+<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic. In print the table is turned (one row per quantity, one column per signal) so it stays readable. The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
 <span class="help-f">H<sub>h</sub> = (&radic;2 / N) | &Sigma; x[k]&middot;e<sup>&minus;j h &theta;[k]</sup> |      h = 1 &hellip; 31 (or up to half the sample rate)
 DC = &Sigma; x[k] / N
 THD = &radic;( &Sigma;<sub>h&ge;2</sub> H<sub>h</sub>&sup2; ) / H<sub>1</sub> &times; 100 %</span>
@@ -1517,7 +1538,7 @@ kr  = RE/RL = (R0 &minus; R1) / (3&middot;R1)    kx = XE/XL = (X0 &minus; X1) / 
 <dt>Takagi</dt><dd>Uses the superimposed loop current &Delta;I<sub>loop</sub> (fault minus pre-fault) as the reference for the fault current, which removes the effect of load flow.</dd>
 <dt>Modified Takagi</dt><dd>As Takagi with the residual current IN (3I0) as reference; better for ground faults on loaded lines where pre-fault data are poor.</dd>
 <dt>Negative-sequence Takagi</dt><dd>Reference = the loop's negative-sequence current I2; not affected by load or zero-sequence mutual coupling. A three-phase fault has no I2, so plain Takagi is used for it (with a warning).</dd>
-<dt>Long-line reactance / Takagi</dt><dd>Distributed-parameter line (uses B1, B0): the measured sequence voltages and currents are carried along the line, V(d) = V&middot;cosh &gamma;d &minus; Zc&middot;I&middot;sinh &gamma;d, I(d) = I&middot;cosh &gamma;d &minus; V/Zc&middot;sinh &gamma;d (&gamma; = &radic;(z&middot;y), Zc = &radic;(z/y)). The fault is where the loop voltage is in phase with the polarising current; found by bisection. Use on long lines (&gt; 150 km) where line charging matters. Mutual coupling is not modelled.</dd>
+<dt>Long-line reactance / Takagi</dt><dd>Distributed-parameter line (uses B1, B0): the measured sequence voltages and currents are carried along the line, V(d) = V&middot;cosh &gamma;d &minus; Zc&middot;I&middot;sinh &gamma;d, I(d) = I&middot;cosh &gamma;d &minus; V/Zc&middot;sinh &gamma;d (&gamma; = &radic;(z&middot;y), Zc = &radic;(z/y)). The fault is where the loop voltage is in phase with the polarising current; found by bisection. Use on long lines (&gt; 150 km) where line charging matters. With mutual compensation in use (phase-ground loops), the parallel line's zero-sequence drop d&middot;Z0M&middot;I0p is taken off the zero-sequence voltage and k0M&middot;IN<sub>p</sub> is added to the polarising current, as in the lumped methods.</dd>
 </dl>
 <span class="help-f">Takagi type:  d = Im(V<sub>loop</sub> &middot; I<sub>ref</sub>*) / Im(Z1 &middot; I<sub>loop</sub> &middot; I<sub>ref</sub>*)
 I<sub>ref</sub> = &Delta;I<sub>loop</sub> (Takagi), IN (modified Takagi), I2 of the loop (negative-sequence Takagi)</span>
@@ -1568,11 +1589,11 @@ I<sub>ref</sub> = &Delta;I<sub>loop</sub> (Takagi), IN (modified Takagi), I2 of 
 <h3>Two-ended methods</h3>
 <dl>
 <dt>Synchronised, positive sequence</dt><dd>V1 at the fault seen from both ends is equal: V<sub>L1</sub> &minus; d&middot;z1&middot;I<sub>L1</sub> = V<sub>R1</sub> &minus; (len &minus; d)&middot;z1&middot;I<sub>R1</sub>, so d = Re[(V<sub>L1</sub> &minus; V<sub>R1</sub> + len&middot;z1&middot;I<sub>R1</sub>) / (z1&middot;(I<sub>L1</sub> + I<sub>R1</sub>))]. Needs good time alignment. With B1 set, the long-line version.</dd>
-<dt>Unsynchronised, positive sequence (Novosel / Girgis)</dt><dd>Uses magnitudes only, |V<sub>L1</sub> &minus; d&middot;z1&middot;I<sub>L1</sub>| = |V<sub>R1</sub> &minus; (len &minus; d)&middot;z1&middot;I<sub>R1</sub>|, so the angle between the records doesn't matter (quadratic in d).</dd>
+<dt>Unsynchronised, positive sequence (Novosel / Girgis)</dt><dd>Uses magnitudes only, |V<sub>L1</sub> &minus; d&middot;z1&middot;I<sub>L1</sub>| = |V<sub>R1</sub> &minus; (len &minus; d)&middot;z1&middot;I<sub>R1</sub>|, so the angle between the records doesn't matter (quadratic in d). For a fault far from the middle two distances fit; the one kept gives the same angle between the two records as the pre-fault load flow.</dd>
 <dt>Synchronised, negative sequence (SEL)</dt><dd>As the first method with the negative-sequence quantities (complex, least squares); not affected by load, zero-sequence mutual coupling or fault resistance. Not for three-phase faults.</dd>
 <dt>Unsynchronised, negative sequence</dt><dd>Magnitude form with the negative-sequence networks: |(len &minus; d)&middot;z1 + Z<sub>R</sub>|&sup2; = k&sup2;&middot;|d&middot;z1 + Z<sub>L</sub>|&sup2;, with the source impedances Z = &minus;V2/I2 and k = |I2<sub>L</sub>/I2<sub>R</sub>|.</dd>
 <dt>Unsynchronised, zero sequence</dt><dd>The same with the zero-sequence networks (ground faults; needs R0, X0; affected by mutual coupling).</dd>
-<dt>Synchronised, fault loop with both-end I2</dt><dd>Local fault loop with the total fault current I2<sub>L</sub> + I2<sub>R</sub> as reference (Takagi type).</dd>
+<dt>Synchronised, fault loop with both-end I2</dt><dd>Local fault loop with the total fault current I2<sub>L</sub> + I2<sub>R</sub> as reference (Takagi type). With mutual compensation on, the phase-ground loop current includes k0M&middot;IN<sub>p</sub>.</dd>
 </dl>
 <p><b>Best</b> (&#9733;): the result that is on the line, steady over the overlap of both fault windows (small p90 &minus; p10 spread) and closest to the median of the other methods; zero sequence, and lumped methods when B1 is set, get a small handicap.</p>
 </section>
@@ -1735,6 +1756,8 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     // Rows only grow into room the chart has made: tables taller than the chart would stretch it, making the
     // chart grow faster than the drag.
     const ROW_GROW_MAX = 1.5;
+    // heights dragged on the frequency / ROCOF charts, kept when the charts are rebuilt (e.g. a new ROCOF window, 1.41.0)
+    const keptChartH = {};
     function addResizer(container) {
         let baseHeight = 0, basePlot = 0; // the chart's height and plot-area height before it was first dragged
         const growRows = (h) => {
@@ -1773,6 +1796,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             
             const stopDrag = () => {
                 document.body.style.cursor = '';
+                if (container.dataset.keepH) keptChartH[container.dataset.keepH] = container.style.height;
                 document.removeEventListener('pointermove', doDrag);
                 document.removeEventListener('pointerup', stopDrag);
                 document.removeEventListener('pointercancel', stopDrag);
@@ -2433,6 +2457,32 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             virtualSignals.push({ type: 'math', name: mName, unit: document.getElementById('mUnitInput').value || 'Calc', subType: subType, s1: s1Idx, mag1: mag1, ang1: ang1, s2: s2Idx, mag2: mag2, ang2: ang2, op: op, primary: p, secondary: s, ps: 'P' });
         }
         document.getElementById('mathModal').style.display = 'none'; processDataAndRender(true);
+    });
+
+    // ---- Double breaker: the line current is the sum of two CT currents (1.41.0, sheet SN 29.28). Three math '+' traces
+    // (sample by sample, in primary amperes, the higher CT ratio) grouped as one 3-phase line current; the inputs hidden.
+    const ctSumGroups = () => customGroups.map((g, i) => ({ g, i })).filter(({ g }) => g.indices.length === 3 && !g.indices.some(ix => !cfgData.analogs[ix] || cfgData.analogs[ix].deleted) && getUnitClass(cfgData.analogs[g.indices[0]].units) === 'A');
+    function openCtSum() {
+        if (!cfgData) return; const list = ctSumGroups();
+        if (list.length < 2) { alert('Two 3-phase current groups are needed. Group the phase currents of each CT first (Tools, Group signals).'); return; }
+        ['ctSum1', 'ctSum2'].forEach((id, k) => { const s = document.getElementById(id); s.innerHTML = list.map(({ g, i }) => `<option value="${i}">${escapeHtml(g.name)}</option>`).join(''); s.value = String(list[Math.min(k, list.length - 1)].i); });
+        document.getElementById('ctSumName').value = ''; document.getElementById('ctSumModal').style.display = 'flex'; setTimeout(() => document.getElementById('ctSumName').focus(), 0);
+    }
+    document.getElementById('saveCtSumBtn').addEventListener('click', () => {
+        const i1 = parseInt(document.getElementById('ctSum1').value), i2 = parseInt(document.getElementById('ctSum2').value), name = document.getElementById('ctSumName').value.trim();
+        const g1 = customGroups[i1], g2 = customGroups[i2];
+        if (!g1 || !g2 || i1 === i2) { alert('Choose two different current groups.'); return; }
+        if (!name) { alert('Enter a name for the line current.'); return; }
+        const names = ['A', 'B', 'C'].map(p => `${name} ${p}`);
+        if ([name].concat(names).some(n => isNameTaken(n))) { alert('Name already in use. Please choose a unique name.'); return; }
+        names.forEach((nm, k) => {
+            const c1 = cfgData.analogs[g1.indices[k]], c2 = cfgData.analogs[g2.indices[k]];
+            const r1 = (c1.primary || 1) / (c1.secondary || 1), r2 = (c2.primary || 1) / (c2.secondary || 1), hi = r1 >= r2 ? c1 : c2;
+            virtualSignals.push({ type: 'math', name: nm, unit: c1.units, subType: 'A', s1: g1.indices[k], mag1: 1, ang1: 0, s2: g2.indices[k], mag2: 1, ang2: 0, op: '+', primary: hi.primary || 1, secondary: hi.secondary || 1, ps: 'P', ctSum: true });
+        });
+        virtualSignals.push({ type: 'createGroup', id: 'vs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), name, count: 3, channelNames: names });
+        g1.hidden = true; g2.hidden = true; faState.i = name;   // Fault Analysis takes the new line current
+        document.getElementById('ctSumModal').style.display = 'none'; processDataAndRender(true); saveViewState();
     });
 
     document.getElementById('openSeqModalBtn').addEventListener('click', () => {
@@ -3141,7 +3191,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     function twoEndCompute(rLocal) {
         // only while both records are open (after Home the remote end's stored values must not come back)
         const info = recInfo(); if (!info.L || !info.R) return null;
-        const L = recEnd('L'), R = recEnd('R'); if (!L || !R) return null;
+        const L = recEnd('L'); let R = recEnd('R'); if (!L || !R) return null;
         const n = (k) => parseFloat(faState[k]), len = n('len'), R1 = n('R1'), X1 = n('X1'), B1 = n('B1');
         if (!(len > 0 && isFinite(R1) && X1 > 0)) return { err: 'Enter the line length, R1 and X1.' };
         // per-km values in primary ohms (secondary ones through the local end's VT/CT ratio)
@@ -3151,7 +3201,8 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         // the remote sample nearest a local time
         const remoteAt = (tL) => { const tR = tL + off; let best = -1, bd = Infinity; R.t.forEach((x, i) => { const d = Math.abs(x - tR); if (d < bd) { bd = d; best = i; } }); return best >= 0 && bd <= Math.max(R.dt, L.dt) ? best : -1; };
         const seq1 = (P) => faSeq(P)[1], seq2 = (P) => faSeq(P)[2];
-        const end = (E, i) => ({ V: E.V[i].map(cArr), I: E.I[i].map(cArr) });
+        const end = (E, i) => ({ V: E.V[i].map(cArr), I: E.I[i].map(cArr), Np: E.Np && E.Np[i] ? cArr(E.Np[i]) : null });
+        const R0M = n('R0M'), X0M = n('X0M'), z0m = faState.mutOn && (R0M || X0M) ? cx((R0M || 0) * kP, (X0M || 0) * kP) : null;   // parallel line, when mutual compensation is on
         // remote phasors turned into the local time reference: the two records' time zeros are the offset apart
         const rot = cx(Math.cos(2 * Math.PI * (cfgData.nominalFreq || 50) * off), Math.sin(2 * Math.PI * (cfgData.nominalFreq || 50) * off));
         const sync = (a, b) => {
@@ -3172,15 +3223,25 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
                 const g = cSqrt(cMul(z1, cx(0, b1))), zc = cSqrt(cDiv(z1, cx(0, b1))), VL = seq1(a.V), IL = seq1(a.I), VR = seq1(b.V), IR = seq1(b.I);
                 const vf = (V, I, d) => cSub(cMul(V, cCosh(cScale(g, d))), cMul(cMul(zc, I), cSinh(cScale(g, d))));
                 const f = (d) => cAbs(vf(VL, IL, d)) - cAbs(vf(VR, IR, len - d));
-                let best = NaN, pd = 0, pf = f(0);
-                for (let k = 1; k <= 200; k++) { const d = len * k / 200, fd = f(d); if (pf * fd <= 0) { let lo = pd, hi = d, fl = pf; for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2, fm = f(m); if (fl * fm <= 0) hi = m; else { lo = m; fl = fm; } } best = (lo + hi) / 2; break; } pd = d; pf = fd; }
-                if (isFinite(best)) return best;
+                const roots = []; let pd = 0, pf = f(0);
+                for (let k = 1; k <= 200; k++) { const d = len * k / 200, fd = f(d); if (pf * fd <= 0) { let lo = pd, hi = d, fl = pf; for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2, fm = f(m); if (fl * fm <= 0) hi = m; else { lo = m; fl = fm; } } roots.push((lo + hi) / 2); } pd = d; pf = fd; }
+                if (roots.length) return unsyncPick(roots, (d) => cArg(vf(VL, IL, d)) - cArg(vf(VR, IR, len - d)), () => { const P = L.pre, Q = R.pre; return P && Q ? cArg(vf(seq1(P.V.map(cArr)), seq1(P.I.map(cArr)), len)) - cArg(seq1(Q.V.map(cArr))) : NaN; });
             }
             // |A - d B| = |C + d D| with A = V_L1, B = z1 I_L1, C = V_R1 - len z1 I_R1, D = z1 I_R1
             const A = seq1(a.V), Bv = cMul(z1, seq1(a.I)), C = cSub(seq1(b.V), cMul(cScale(z1, len), seq1(b.I))), D = cMul(z1, seq1(b.I));
             const dot = (u, v) => u.r * v.r + u.i * v.i, qa = dot(Bv, Bv) - dot(D, D), qb = -2 * dot(A, Bv) - 2 * dot(C, D), qc = dot(A, A) - dot(C, C);
-            return quadRoot(qa, qb, qc, len);
+            const both = quadRoots(qa, qb, qc).filter(x => x >= -0.05 * len && x <= 1.05 * len);
+            if (both.length < 2) return quadRoot(qa, qb, qc, len);
+            return unsyncPick(both, (d) => cArg(cSub(A, cScale(Bv, d))) - cArg(cAdd(C, cScale(D, d))), () => { const P = L.pre, Q = R.pre; return P && Q ? cArg(cSub(seq1(P.V.map(cArr)), cMul(cScale(z1, len), seq1(P.I.map(cArr))))) - cArg(seq1(Q.V.map(cArr))) : NaN; });
         };
+        // two distances satisfy the magnitude equation when the fault is far from the middle: the true one gives the same
+        // angle between the two records as the pre-fault load flow does (the clocks are offset, but steadily), 1.41.0
+        function unsyncPick(roots, deltaAt, deltaPre) {
+            if (roots.length === 1) return roots[0];
+            const dp = deltaPre(); if (!isFinite(dp)) return roots[0];
+            const wrap = (x) => { x = (x + Math.PI) % (2 * Math.PI); if (x < 0) x += 2 * Math.PI; return x - Math.PI; };
+            return roots.reduce((p, x) => Math.abs(wrap(deltaAt(x) - dp)) < Math.abs(wrap(deltaAt(p) - dp)) ? x : p);
+        }
         const nseq = (a, b) => {
             const I2L = seq2(a.I), I2R = seq2(b.I), V2L = seq2(a.V), V2R = seq2(b.V), mL = cAbs(I2L), mR = cAbs(I2R);
             if (!(mL > 0.02 * cAbs(seq1(a.I)) && mR > 0.02 * cAbs(seq1(b.I)))) return NaN;   // no negative sequence (three-phase fault)
@@ -3219,6 +3280,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             if (pp.length === 1) {
                 const p = ph.indexOf(pp); if (!z0) return NaN; const IN = cAdd(cAdd(a.I[0], a.I[1]), a.I[2]), k0 = cDiv(cSub(z0, z1), cScale(z1, 3));
                 Vl = a.V[p]; Il = cAdd(a.I[p], cMul(k0, IN)); If = cAdd(I2L[p], I2R[p]);
+                if (z0m && a.Np) Il = cAdd(Il, cMul(cDiv(z0m, cScale(z1, 3)), a.Np));   // 1.41.0: with the parallel line IN, as single-ended
             } else {
                 const p = ph.indexOf(pp[0]), q = ph.indexOf(pp[1]);
                 Vl = cSub(a.V[p], a.V[q]); Il = cSub(a.I[p], a.I[q]); If = cSub(cAdd(I2L[p], I2R[p]), cAdd(I2L[q], I2R[q]));
@@ -3226,9 +3288,13 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             const c = cConj(If), den = cMul(cMul(z1, Il), c).i; return Math.abs(den) > 0 ? cMul(Vl, c).i / den : NaN;
         };
         // at the local fault time, and over the overlap of both fault windows (spread)
-        const iF = L.t.reduce((b, x, i) => Math.abs(x - L.tF) < Math.abs(L.t[b] - L.tF) ? i : b, 0), jF = remoteAt(L.t[iF]);
+        const iF = L.t.reduce((b, x, i) => Math.abs(x - L.tF) < Math.abs(L.t[b] - L.tF) ? i : b, 0); let jF = remoteAt(L.t[iF]), allR = false;
+        // the remote end saw too small a change to find its own fault window (a weak end, high fault resistance): take its
+        // phasors at the same instants from its whole-record series (1.41.0, found by the SN 29.26 test matrix)
+        if (jF < 0 && R.all && R.all.t && R.all.t.length) { R = Object.assign({}, R, { t: R.all.t, V: R.all.V, I: R.all.I, Np: R.all.Np, dt: R.all.dt || R.dt, type: null }); jF = remoteAt(L.t[iF]); allR = jF >= 0; }
         if (jF < 0) return { err: `The two fault windows do not overlap with the sync offset ${(off * 1000).toFixed(2)} ms. Check Sync (⇄).` };
         const res = { off, how: recOffset().how, len, warn: [] };
+        if (allR) res.warn.push('The remote record shows no clear fault inception of its own (small change at that end); its phasors are taken at the local fault times.');
         if (L.type && R.type && L.type !== R.type) res.warn.push(`The ends see different fault types: local ${L.type}, remote ${R.type}.`);
         const methods = TWO_END_METHODS(b1 > 0).map(([id, name]) => [id, name, { sync, unsync, nseq, nsync, zseq, loopIF }[id]]);
         res.rows = methods.map(([id, name, fn]) => {
@@ -3250,6 +3316,11 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     // two-ended methods: id and name (long-line versions of the first two when B1 is set)
     const TWO_END_METHODS = (ll) => [['sync', 'Synchronised, positive sequence' + (ll ? ', long line' : '')], ['unsync', 'Unsynchronised, positive sequence (Novosel / Girgis)' + (ll ? ', long line' : '')], ['nsync', 'Synchronised, negative sequence (SEL)'], ['nseq', 'Unsynchronised, negative sequence (magnitudes)'], ['zseq', 'Unsynchronised, zero sequence (magnitudes)'], ['loopIF', 'Synchronised, fault loop with both-end I2 (Takagi type)']];
     // the root of a d^2 + b d + c = 0 that lies on the line (or nearest to it)
+    const cArg = (c) => Math.atan2(c.i, c.r);
+    function quadRoots(a, b, c) {
+        if (Math.abs(a) < 1e-12 * (Math.abs(b) + Math.abs(c) + 1)) return Math.abs(b) > 0 ? [-c / b] : [];
+        const D = b * b - 4 * a * c; if (D < 0) return [-b / (2 * a)]; const s = Math.sqrt(D); return [(-b + s) / (2 * a), (-b - s) / (2 * a)];
+    }
     function quadRoot(a, b, c, len) {
         let roots;
         if (Math.abs(a) < 1e-12 * (Math.abs(b) + Math.abs(c) + 1)) roots = Math.abs(b) > 0 ? [-c / b] : [];
@@ -3302,7 +3373,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     // (added below as the panels are built) opens its own part, the ? in the header the whole guide.
     const HELP_SPOTS = [
         ['#triggerModal .modal-header h3', 'trigger'], ['#groupModal .modal-header h3', 'group'], ['#transformModal .modal-header h3', 'transform'],
-        ['#scaleModal .modal-header h3', 'scale'], ['#mathModal .modal-header h3', 'math'], ['#seqModal .modal-header h3', 'seq'],
+        ['#scaleModal .modal-header h3', 'scale'], ['#mathModal .modal-header h3', 'math'], ['#seqModal .modal-header h3', 'seq'], ['#ctSumModal .modal-header h3', 'ctsum'],
         ['#printModal .modal-header h3', 'print'], ['#visModal .modal-header h3', 'vis'], ['#exportModal .modal-header h3', 'export'],
         ['#faultModal .modal-header h3', 'fault'], ['#zbModal .modal-header h3', 'zones'], ['#recSyncModal .modal-header h3', 'tabs'],
         ['#row-TimeLine > .chart-header h3', 'timeline'], ['#row-PhasorView > .chart-header h3', 'phasor'], ['#row-HarmonicView > .chart-header h3', 'harmonic'],
@@ -3408,6 +3479,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             else if (a === 'zones') { const b = document.querySelector('.zb-open'); if (b) b.click(); }
             else if (a === 'remote') { const b = document.querySelector('#recTabs button[data-tab="R"]'); if (b) b.click(); }
             else if (a === 'recinfo') openRecordInfo();
+            else if (a === 'ctsum') openCtSum();
             else if (a === 'xfmr') { if (faRecType() !== 'xfmr') { faState.recType = 'xfmr'; saveViewState(); rebuildTypeSections(); } openFaultAnalysis(); }
             else if (a === 'recent') openRecent(it.dataset.id);
             else if (a === 'report') saveEventReport();
@@ -3553,7 +3625,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.40.0', APP_RELEASE = '14 Dec 2026';
+    const APP_VERSION = '1.41.0', APP_RELEASE = '14 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -3598,8 +3670,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             };
             const trip = first(/trip|trp/i, /block|blk|recv|rx\b|fail/i), cb = first(/(cb|52|brk|breaker|bkr).*(open|opn|off)|open/i, /close|cls|trip|cmd/i);
             r.fsTrip = trip; r.fsCb = cb;
-            r.fsAR = faAutoreclose(trip, cb, tm);
         }
+        if (tm) r.fsAR = faAutoreclose(r.fsTrip || null, r.fsCb || null, tm);
         // protection times: relay (inception to trip), breaker (trip to breaker open, or to the end of the fault current)
         // and fault clearing (inception to the end of the fault current); signal names in the tooltips
         if (tm) {
@@ -3627,8 +3699,38 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // autoreclose from the digital channels: the AR start / close command / successful / lockout signals of a 79
     // function, or the breaker opening and closing again; dead time from the breaker open (or the end of the fault
     // current) to the close command; a trip after the reclosure means it was unsuccessful
+    // the dead time from the analog signals (1.41.0, sheet SN 47.12): after the fault the line voltage disappears (or the
+    // line current stops) when the breaker opens, and the voltage and/or current come back when it recloses. One-cycle
+    // rms of the line voltage group (largest phase) and current group; a fault current again after that = unsuccessful.
+    function faArAnalog(tm) {
+        try {
+            const c = faChannels(), vg = c.V.find(x => x.g.name === faState.v) || c.V[0], ig = c.A.find(x => x.g.name === faState.i) || c.A[0]; if (!ig) return null;
+            const n = timeData.length, N = tm.N, rmsOf = (g) => { const out = new Float64Array(n); g.g.indices.forEach(i => { const a = signalData[i]; if (!a) return; let s2 = 0; for (let k = 0; k < n; k++) { s2 += a[k] * a[k]; if (k >= N) s2 -= a[k - N] * a[k - N]; if (k >= N - 1) { const v = Math.sqrt(Math.max(0, s2) / N); if (v > out[k]) out[k] = v; } } }); return out; };
+            const I = rmsOf(ig), V = vg ? rmsOf(vg) : null, kPre = Math.max(N - 1, tm.kInc - 1);
+            let If = 0; for (let k = tm.kInc; k < Math.min(n, tm.kClr); k++) If = Math.max(If, I[k]);
+            const iOn = Math.max(0.5 * I[kPre], 0.02 * If, 1e-9), vPre = V ? V[kPre] : 0;
+            // the line is dead: the voltage under 20 % of pre-fault (a line VT), otherwise the current stopped
+            let kOff = -1, how = 'current';
+            if (V && vPre > 0) for (let k = tm.kInc; k < n; k++) if (V[k] < 0.2 * vPre) { kOff = k; how = 'voltage'; break; }
+            if (kOff < 0 && tm.cleared) kOff = tm.kClr;
+            if (kOff < 0) return null;
+            // back: the voltage over 80 % of pre-fault, or the current over its level, for one cycle
+            const back = (arr, lvl) => { for (let k = kOff + N; k < n - N; k++) if (arr[k] > lvl) { let ok = true; for (let j = k; j < k + N; j += Math.max(1, N >> 3)) if (arr[j] <= lvl) { ok = false; break; } if (ok) return k; } return -1; };
+            const kV = how === 'voltage' ? back(V, 0.8 * vPre) : -1, kI = back(I, iOn), cands = [kV, kI].filter(k => k > 0);
+            // the rms lags by up to a cycle: the exact edges from the samples themselves (largest phase over 30 % of its level)
+            const inst = (g, k) => Math.max(...g.g.indices.map(i => Math.abs(signalData[i][k] || 0)));
+            if (how === 'voltage') { const lv = 0.3 * Math.SQRT2 * vPre; for (let k = kOff; k > tm.kInc; k--) if (inst(vg, k) > lv) { kOff = k + 1; break; } }
+            if (!cands.length) return { kOff, kOn: -1, how };
+            const useV = kV > 0 && (kI < 0 || kV <= kI), g = useV ? vg : ig, lvl = 0.3 * Math.SQRT2 * (useV ? vPre : iOn);
+            let kOn = Math.min(...cands); for (let k = Math.max(kOff + 1, kOn - N - 1); k <= kOn; k++) if (inst(g, k) > lvl) { kOn = k; break; }
+            let reFault = false; for (let k = kOn; k < Math.min(n, kOn + 10 * N); k++) if (I[k] > 0.5 * If) { reFault = true; break; }
+            return { kOff, kOn, how: kV > 0 && (kI < 0 || kV <= kI) ? 'voltage' : how === 'voltage' ? 'voltage and current' : 'current', reFault };
+        } catch (e) { return null; }
+    }
     function faAutoreclose(trip, cb, tm) {
-        const D = cfgData.digitals || []; if (!D.length) return '';
+        const D = cfgData.digitals || [], A = faArAnalog(tm), msF0 = timeUnit === 'ms' ? 1 : 1000;
+        const fromAnalog = () => A && A.kOn > 0 ? `<span title="From the line ${A.how}: dead from ${(timeData[A.kOff] * msF0).toFixed(1)} ms to ${(timeData[A.kOn] * msF0).toFixed(1)} ms">dead time <b>${((timeData[A.kOn] - timeData[A.kOff]) * msF0).toFixed(0)} ms</b> (from the line ${A.how})</span>, ${A.reFault ? '<b style="color:#dc2626">unsuccessful</b> (fault current again)' : 'reclosed'}` : '';
+        if (!D.length) return fromAnalog();
         const rise = (re, not, from) => {
             let best = null;
             D.forEach((d, ch) => {
@@ -3644,11 +3746,13 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         if (!close && openK > 0) close = rise(/(cb|52|brk|breaker|bkr).*(clos|cls)|closed/i, /cmd|manual|open|ready|>/i, openK + 1);
         const ok = rise(/success/i, /block|blk|>|unsucc/i, k0), lock = rise(/unsucc|lock.?out|definit|final trip|\b86\b/i, /block|blk|>/i, k0);
         // shown only when there is something to say (1.40.0): an autoreclose that started or reclosed
-        if (!close) return start ? `<span title="${escapeHtml(start.nm.trim())}">started, no reclosure in the record</span>` : '';
+        if (!close) return fromAnalog() || (start ? `<span title="${escapeHtml(start.nm.trim())}">started, no reclosure in the record</span>` : '');
         const okK = ok && /success/i.test(ok.nm) && !/unsucc/i.test(ok.nm) ? ok.k : -1;
         const reTrip = trip ? rise(/trip|trp/i, /block|blk|recv|rx\b|fail/i, close.k + 1) : null;
         const res = lock || reTrip ? `<b style="color:#dc2626">unsuccessful</b>${reTrip ? ', re-trip ' + ms(close.k, reTrip.k) + ' after reclosing' : ''}` : okK > 0 ? '<b style="color:#10b981">successful</b>' : 'reclosed';
-        return `<span title="${escapeHtml(close.nm.trim())}">dead time <b>${openK > 0 && close.k > openK ? ms(openK, close.k) : '--'}</b></span>, ${res}`;
+        // dead time from the signals; without a breaker-open time, from the line voltage / current
+        const dead = openK > 0 && close.k > openK ? ms(openK, close.k) : A && A.kOn > 0 ? ms(A.kOff, A.kOn) + ` (from the line ${A.how})` : '--';
+        return `<span title="${escapeHtml(close.nm.trim())}">dead time <b>${dead}</b></span>, ${res}`;
     }
     function showFaultSummary() {
         hideFaultSummary(); if (!cfgData || !filesLoaded.dat) return;
@@ -4551,7 +4655,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         // frequency (Hz) and ROCOF (Hz/s) charts: taller by default, no C/A switch, only the instantaneous value plus the
         // record's maximum and minimum in the table, and the ROCOF window on the ROCOF chart itself (1.40.0)
         const isFreq = isFreqChannel(idx), isRocof = isFreq && /hz\/s/i.test(channel.units || '');
-        canvasContainer.style.height = isFreq ? '200px' : '120px';
+        // frequency / ROCOF: 300 px (1.41.0, was 200; others 120), and a dragged height stays when the chart is rebuilt
+        if (isFreq) canvasContainer.dataset.keepH = channel.name + '|' + channel.units;
+        canvasContainer.style.height = isFreq ? (keptChartH[canvasContainer.dataset.keepH] || '300px') : '120px';
         const canvas = document.createElement('canvas'); canvas.style.flexGrow = '1';
         canvasContainer.appendChild(canvas); canvasSec.appendChild(header); canvasSec.appendChild(canvasContainer);
         addResizer(canvasContainer);
@@ -5182,7 +5288,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         bodyContainer.style.width = '100%';
         bodyContainer.style.alignItems = 'flex-start';
 
-        const tableWrapper = document.createElement('div');
+        const tableWrapper = document.createElement('div'); tableWrapper.className = 'chron-wrap';
         //tableWrapper.style.width = '100%';
 		tableWrapper.style.flex = '0 1 auto'; tableWrapper.style.maxWidth = '100%'; // only as wide as the table (scrolls when wider than the screen)
         tableWrapper.style.overflowX = 'auto';
@@ -5878,7 +5984,12 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 if (!show[k]) return;
                 body += `<tr><td style="color:${cols[i]}">${escapeHtml(names[i])}</td>` + (both ? `<td class="c${k + 1}-txt">C${k + 1}</td>` : '') + cols2.map(c => `<td>${s ? c[1](s, card.indices[i]) : '--'}</td>`).join('') + '</tr>';
             }));
-            card.tableWrap.innerHTML = `<table class="stats-table hv-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+            // print: the same values turned (one row per quantity, one column per signal and cursor), so it fits the page
+            // at a readable size (1.41.0, sheet SN 25.5c)
+            const tcols = []; sp.forEach((pair, i) => pair.forEach((s, k) => { if (show[k]) tcols.push({ s, i, k }); }));
+            const thead = '<tr><th>Quantity</th>' + tcols.map(t => `<th style="color:${cols[t.i]}">${escapeHtml(names[t.i])}${both ? ` <span class="c${t.k + 1}-txt">C${t.k + 1}</span>` : ''}</th>`).join('') + '</tr>';
+            const tbody = cols2.map(c => `<tr><td>${c[0]}</td>` + tcols.map(t => `<td>${t.s ? c[1](t.s, card.indices[t.i]) : '--'}</td>`).join('') + '</tr>').join('');
+            card.tableWrap.innerHTML = `<table class="stats-table hv-table hv-wide"><thead>${head}</thead><tbody>${body}</tbody></table><table class="stats-table hv-table hv-turned"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
         });
     }
 
@@ -6708,7 +6819,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     const FA_A = cx(-0.5, Math.sqrt(3) / 2), FA_A2 = cx(-0.5, -Math.sqrt(3) / 2);
     const faSeq = (P) => [cScale(cAdd(cAdd(P[0], P[1]), P[2]), 1 / 3), cScale(cAdd(cAdd(P[0], cMul(FA_A, P[1])), cMul(FA_A2, P[2])), 1 / 3), cScale(cAdd(cAdd(P[0], cMul(FA_A2, P[1])), cMul(FA_A, P[2])), 1 / 3)];
     const faPh = (S) => [cAdd(cAdd(S[0], S[1]), S[2]), cAdd(cAdd(S[0], cMul(FA_A2, S[1])), cMul(FA_A, S[2])), cAdd(cAdd(S[0], cMul(FA_A, S[1])), cMul(FA_A2, S[2]))];
-    function faLongLine(V, I, lp, dIl, r, d0) {
+    function faLongLine(V, I, lp, dIl, r, d0, INpM) {   // INpM: the parallel line IN when mutual compensation is in use
         const len = r.len; if (!(len > 0)) return NaN;
         const yk = 1e-6 / (r.pk || 1), B1 = (parseFloat(faState.B1) || 0) * yk, B0 = (parseFloat(faState.B0) || 0) * yk;
         const seqLine = (Z, B) => { if (!(B > 0)) return null; const y = cx(0, B); return { g: cSqrt(cMul(Z, y)), zc: cSqrt(cDiv(Z, y)) }; };
@@ -6721,12 +6832,14 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 const gd = cScale(L[s].g, d), ch = cCosh(gd), sh = cSinh(gd);
                 Vd.push(cSub(cMul(Vs[s], ch), cMul(cMul(L[s].zc, Is[s]), sh))); Id.push(cSub(cMul(Is[s], ch), cMul(cDiv(Vs[s], L[s].zc), sh)));
             }
+            // mutual coupling (1.41.0): the parallel line's zero-sequence current drops d Z0M I0p along the zero-sequence path
+            if (INpM && r.Z0M) Vd[0] = cSub(Vd[0], cMul(cScale(r.Z0M, d), cScale(INpM, 1 / 3)));
             return { V: faPh(Vd), I: faPh(Id) };
         };
         const f = (d) => {
             const F = at(d); let Vl, Ip;
             if (lp.length === 2) { Vl = cSub(F.V[lp[0]], F.V[lp[1]]); Ip = dIl || cSub(F.I[lp[0]], F.I[lp[1]]); }
-            else { const IN = cAdd(cAdd(F.I[0], F.I[1]), F.I[2]); Vl = F.V[lp[0]]; Ip = dIl || cAdd(F.I[lp[0]], cMul(r.k0, IN)); }
+            else { const IN = cAdd(cAdd(F.I[0], F.I[1]), F.I[2]); Vl = F.V[lp[0]]; Ip = dIl || cAdd(cAdd(F.I[lp[0]], cMul(r.k0, IN)), INpM && r.k0M ? cMul(r.k0M, INpM) : cx(0, 0)); }
             return cMul(Vl, cConj(Ip)).i;
         };
         // scan the line (and a little beyond either end) for the sign change nearest the lumped estimate
@@ -6810,7 +6923,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                     if (cAbs(Ip) >= 0.05 * cAbs(Il)) return cMul(Vl, cConj(Ip)).i / cMul(cMul(Z1, Il), cConj(Ip)).i;
                     r.nsFallback = true; method = 'takagi';
                 }
-                if (method === 'llreact' || method === 'lltakagi') return faLongLine(V, I, lp, method === 'lltakagi' ? dIl : null, r, Zl.i / Z1.i);
+                if (method === 'llreact' || method === 'lltakagi') return faLongLine(V, I, lp, method === 'lltakagi' ? dIl : null, r, Zl.i / Z1.i, useM && lp.length === 1 ? INp : null);
                 const ref = method === 'mtakagi' ? cConj(IN) : cConj(dIl);   // Takagi: superimposed loop current; modified: residual current
                 return cMul(Vl, ref).i / cMul(cMul(Z1, Il), ref).i;
             };
