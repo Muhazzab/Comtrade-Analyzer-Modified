@@ -58,6 +58,8 @@
         .mb-top:hover, .mb-menu.open .mb-top { background: var(--input-bg) !important; }
         .mb-drop { display: none; position: absolute; top: 100%; left: 0; min-width: 240px; background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); padding: 4px 0; z-index: 1001; }
         .mb-menu.open .mb-drop { display: block; }
+        .co-list { list-style: none; margin: 12px 0 0; padding: 0; } .co-list li { display: flex; align-items: center; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--border-color); }
+        .co-list li span { flex: 1; } .co-list li.co-absent span { color: var(--text-muted); } .co-list .icon-btn { width: 34px; height: 30px; font-size: 12px; } .co-list .icon-btn:disabled { opacity: 0.3; }
         .mb-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent !important; color: var(--text-main) !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 6px 14px 6px 10px !important; font-size: 1em; transform: none !important; cursor: pointer; white-space: nowrap; }
         .mb-item:hover:not(:disabled) { background: var(--input-bg) !important; }
         .mb-item:disabled { opacity: 0.4; cursor: default; }
@@ -660,7 +662,7 @@
             .zv-table-wrap[style*="display: none"] { display: none !important; }
             .hv-table-wrap { max-height: none !important; overflow: visible !important; }
             .pv-card > .hv-table-wrap { display: block !important; overflow: visible !important; max-width: 100% !important; margin-top: 6px !important; } .hv-tbtn, .hv-hide, .hv-resizer { display: none !important; }
-            .stats-table.hv-table { font-size: 8pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 1px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 0 5px !important; line-height: 1.15 !important; }
+            .stats-table.hv-table { font-size: 8pt !important; } .stats-table.zv-table { font-size: 8pt !important; } .stats-table.zv-table th, .stats-table.zv-table td { padding: 5px 6px !important; } .stats-table.hv-table th, .stats-table.hv-table td { padding: 3px 5px !important; line-height: 1.15 !important; }   /* table rows 50 % taller in print, same text size (1.45.0, sheet SN 25.5c / 25.5e) */
             .analysis-section > .chart-header, .analysis-section > .pv-pick { break-after: avoid; page-break-after: avoid; }
             .print-dig-pages { display: block !important; }
             .print-dig-page { display: block; width: 100%; height: auto; max-height: 172mm; object-fit: contain; object-position: left top; break-inside: avoid; page-break-inside: avoid; }
@@ -699,6 +701,8 @@
         @media print { .hover-readout, .hover-dot { display: none !important; } }
         /* Desktop: dragging on a chart always box-zooms, so the Box Zoom button is only needed on phones */
         #boxZoomBtn { display: none; }
+        /* tools used now and then: in the menus only, not on the header bar (1.45.0, sheet SN 44.3) */
+        #openGroupModalBtn, #openTransformModalBtn, #openScaleModalBtn, #openMathModalBtn, #openSeqModalBtn, #openTriggerModalBtn { display: none !important; }
         /* Desktop top bar: every control is the same height (32px), sits on the same line as the setting boxes,
            and uses the same font and text size. (Phones keep their own larger layout below.) */
         @media screen and (min-width: 769px) and (hover: hover), screen and (min-width: 769px) and (pointer: fine), screen and (min-width: 769px) and (min-height: 501px) {
@@ -860,6 +864,8 @@
         <button type="button" class="mb-item" data-sec="row-D"><span class="mb-chk"></span>Digital Event Chart</button>
         <button type="button" class="mb-item" data-sec="row-SignalTiming"><span class="mb-chk"></span>Signal Timing</button>
         <button type="button" class="mb-item" data-sec="row-Chronological-SOE"><span class="mb-chk"></span>Sequence of Events</button>
+        <div class="mb-sep"></div>
+        <button type="button" class="mb-item" data-act="canvasorder" title="Change the order of the sections (Phasor, Harmonic, Impedance, Fault Location, Digital ...); print follows it"><span class="mb-chk"></span>Canvas order…</button>
         <div class="mb-sep"></div>
         <div class="mb-label">View presets</div>
         <button type="button" class="mb-item" data-preset="fault" title="Phasor, Impedance and Fault Location; the others taken off"><span class="mb-chk"></span>Fault study</button>
@@ -1349,6 +1355,7 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 <h2>Menu bar and toolbar</h2>
 <p>The <b>menu bar</b> at the top holds every action of the toolbar in words: <b>File</b> (open, save configuration, export, print, close), <b>View</b> (show or hide each section, ticked when shown; signals and groups; reset zoom; theme), <b>Tools</b> (groups, traces, math, sequence components, trigger time, box zoom), <b>Analysis</b> (Fault Analysis, fault summary, zone characteristics, remote record and synchronisation) and <b>Help</b> (this guide, the calculations, install as an app on a phone or tablet, About). Items that need a record are greyed out until one is open.</p>
 <p>Each menu item shows the icon of its toolbar button in the same colour, so menu and toolbar read alike. Also in the menus: <b>File &rarr; Recent records</b> (the last 8 records, kept in the browser, open again with one click), <b>File &rarr; Record information</b> (station, device, COMTRADE version, trigger and start time, duration, frequency, sampling, channels, primary or secondary values, CT and VT ratios, and the channel list), <b>View presets</b> (Fault study: Phasor, Impedance, Fault Location / Transformer; Timing: Digital, Signal Timing, SOE; Show everything), <b>Analysis &rarr; Transformer analysis</b>, <b>Report</b> (event report as an HTML file with the record information, headsup, fault analysis, charts and SOE; print; copy the headsup) and <b>Help &rarr; About</b>.</p>
+<p>The header bar keeps the everyday buttons; Group signals, Transformed / Scaled / Math trace, Sequence components and Adjust trigger time are in the <b>Tools</b> menu only. <b>View &rarr; Canvas order&hellip;</b> sets the order of the sections below the analog charts (&#9650; / &#9660;, or Default order); the page and print follow it, and it is kept with the record. Default: Time Line, Phasor View, Harmonic View, Impedance Analysis, Travelling Wave (Bewley), Fault Location, Digital Event Chart, Signal Timing, Sequence of Events.</p>
 <p>A section switched off in the <b>View</b> menu is taken off the page completely (header too) and is not printed; switch it on again in the same menu. The print dialog ticks follow what is on the page, and changing a tick there shows or takes off that section on the page too.</p>
 <p><b>Keyboard shortcuts:</b> Ctrl+O open, Ctrl+S save configuration, Ctrl+P print, Ctrl+I record information, F1 user guide, F2 Fault Analysis, F8 fault headsup, F9 event report.</p>
 <dl>
@@ -1850,6 +1857,11 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     function refreshDigitalChart() { const d = charts.find(c => c.canvas && c.canvas.closest('#row-D')); if (d) { d.options.scales.y.position = digitalNamesOnRight() ? 'right' : 'left'; d.update('none'); } }
     function preparePrintLayout() {
         document.body.classList.add('print-prep'); refreshDigitalChart();
+        // Harmonic View bars 50 % taller on paper (1.45.0, sheet SN 25.5c); the text keeps its size
+        document.querySelectorAll('#row-HarmonicView .hv-bars').forEach(bc => {
+            if (bc.dataset.printOrigHvH !== undefined) return; bc.dataset.printOrigHvH = bc.style.height;
+            bc.style.height = Math.round(bc.getBoundingClientRect().height * 1.5) + 'px'; const ch = Chart.getChart(bc.querySelector('canvas')); if (ch) ch.resize();
+        });
         charts.forEach(chart => {
             const cont = chart.canvas && chart.canvas.parentElement;
             if (!cont || cont.closest('#row-D') || cont.dataset.printOrigHeight !== undefined) return;
@@ -1881,6 +1893,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     }
     function restorePrintLayout() {
         document.body.classList.remove('print-prep'); refreshDigitalChart();
+        document.querySelectorAll('[data-print-orig-hv-h]').forEach(bc => { bc.style.height = bc.dataset.printOrigHvH; delete bc.dataset.printOrigHvH; const ch = Chart.getChart(bc.querySelector('canvas')); if (ch) ch.resize(); });
         document.querySelectorAll('[data-print-orig-height]').forEach(cont => { cont.style.height = cont.dataset.printOrigHeight; delete cont.dataset.printOrigHeight; });
         document.querySelectorAll('[data-print-orig-table-height]').forEach(tb => { tb.style.height = tb.dataset.printOrigTableHeight; delete tb.dataset.printOrigTableHeight; });
         document.querySelectorAll('[data-print-orig-width]').forEach(cont => { cont.style.width = cont.dataset.printOrigWidth; delete cont.dataset.printOrigWidth; });
@@ -2892,7 +2905,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         cfgData.timeCodeLine = (cfgLines[startLineIdx + 4] || '').trim();
         cfgData.tmqLine = (cfgLines[startLineIdx + 5] || '').trim();
 
-        virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; chartOrder = []; autoDetectGroups();
+        virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; chartOrder = []; sectionOrder = []; autoDetectGroups();
         // a record opened for the other tab (the R button with no remote record yet)
         const pend = !restoreState && pendingRecTab && (recHomeTab || Date.now() - pendingRecTab.at < 10 * 60 * 1000) ? pendingRecTab : null; pendingRecTab = null;
         if (recHomeTab) { recHomeTab = null; document.body.classList.remove('rec-home'); const ov = document.getElementById('dropOverlay'); ov.querySelector('h2').textContent = 'Drop Files Here'; ov.querySelector('span').textContent = 'CFG, DAT, CFF, or JSON config files'; }
@@ -2967,13 +2980,65 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
             controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rocofWindow: sel('rocofWindowSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect') },
-            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), removed: [...viewRemoved], fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
+            zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), removed: [...viewRemoved], order: sectionOrder.slice(), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
     }
 
     // canvases taken off the page from the View menu (or the print dialog): hidden completely, header too, and not printed
     let viewRemoved = new Set();
+    // ---- Canvas order (1.45.0, sheet SN 44.2 / 55): the sections below the analog charts always stand in one order, the
+    // default or the user's own (View → Canvas order…), whatever order they were built or rebuilt in. Print follows the
+    // page. The Time Line stays first (it is pinned while the sections scroll); sections up to the Digital Event Chart sit
+    // in the analysis zone (the Time Line stays pinned over them), the ones after it below the zone.
+    const SECTION_NAMES = { 'row-PhasorView': 'Phasor View', 'row-HarmonicView': 'Harmonic View', 'row-ImpedanceView': 'Impedance Analysis', 'row-Bewley': 'Travelling Wave (Bewley)',
+        'row-FaultLocation': 'Fault Location', 'row-TransformerAnalysis': 'Transformer Analysis', 'row-D': 'Digital Event Chart', 'row-SignalTiming': 'Signal Timing', 'row-Chronological-SOE': 'Sequence of Events' };
+    const SECTION_DEFAULT = Object.keys(SECTION_NAMES);
+    let sectionOrder = [];   // the user's order (ids); empty = default
+    const sectionOrderNow = () => { const own = sectionOrder.filter(id => SECTION_NAMES[id]); return own.concat(SECTION_DEFAULT.filter(id => !own.includes(id))); };
+    function orderSections() {
+        const ws = document.getElementById('workspaceContainer'); if (!ws) return;
+        const zone = document.getElementById('analysisZone'), order = sectionOrderNow(), rows = order.map(id => document.getElementById(id)).filter(Boolean);
+        if (!rows.length) return;
+        const tl = document.getElementById('row-TimeLine');
+        if (zone) {
+            if (tl && tl.parentNode === zone) zone.prepend(tl);
+            const dAt = order.indexOf('row-D');
+            const inZone = rows.filter(r => order.indexOf(r.id) <= dAt), after = rows.filter(r => order.indexOf(r.id) > dAt);
+            inZone.forEach(r => zone.appendChild(r));
+            let ref = zone; after.forEach(r => { ref.after(r); ref = r; });
+        } else {
+            const first = rows.reduce((a, r) => a && (a.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_PRECEDING) ? r : a, rows[0]);
+            const anchor = first.previousSibling; let ref = anchor;
+            rows.forEach(r => { if (ref) ref.after(r); else ws.prepend(r); ref = r; });
+        }
+    }
+    function openCanvasOrder() {
+        let m = document.getElementById('canvasOrderModal');
+        if (!m) {
+            m = document.createElement('div'); m.className = 'modal'; m.id = 'canvasOrderModal';
+            m.innerHTML = `<div class="modal-content" style="max-width: 420px;"><div class="modal-header"><h3 style="margin:0;color:var(--text-main);">Canvas order</h3><button class="close-btn" type="button">&times;</button></div>
+<div class="modal-body"><small style="color:var(--text-muted)">Order of the sections below the analog charts, on the page and in print. The Time Line stays first.</small><ol class="co-list"></ol>
+<div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn-default co-reset" style="flex:1">Default order</button><button type="button" class="btn-action co-done" style="flex:1">Done</button></div></div></div>`;
+            document.body.appendChild(m);
+            const close = () => { m.style.display = 'none'; };
+            m.querySelector('.close-btn').addEventListener('click', close); m.querySelector('.co-done').addEventListener('click', close);
+            m.querySelector('.co-reset').addEventListener('click', () => { sectionOrder = []; orderSections(); saveViewState(); fill(); });
+            m.querySelector('.co-list').addEventListener('click', (e) => {
+                const b = e.target.closest('button[data-mv]'); if (!b) return;
+                const list = sectionOrderNow(), i = list.indexOf(b.dataset.id), j = i + (+b.dataset.mv); if (i < 0 || j < 0 || j >= list.length) return;
+                [list[i], list[j]] = [list[j], list[i]]; sectionOrder = list; orderSections(); saveViewState(); fill();
+                const nb = m.querySelector(`button[data-id="${b.dataset.id}"][data-mv="${b.dataset.mv}"]`); if (nb && !nb.disabled) nb.focus();
+            });
+            var fill = () => {
+                const list = sectionOrderNow();
+                m.querySelector('.co-list').innerHTML = list.map((id, i) => { const here = !!document.getElementById(id);
+                    return `<li class="${here ? '' : 'co-absent'}" title="${here ? '' : 'Not in this record'}"><span>${SECTION_NAMES[id]}</span><button type="button" class="icon-btn" data-id="${id}" data-mv="-1" title="Move up" ${i ? '' : 'disabled'}>&#9650;</button><button type="button" class="icon-btn" data-id="${id}" data-mv="1" title="Move down" ${i < list.length - 1 ? '' : 'disabled'}>&#9660;</button></li>`; }).join('');
+            };
+            m._fill = fill;
+        }
+        m._fill(); m.style.display = 'flex';
+    }
     function paintViewRemoved() {
         let st = document.getElementById('viewRemovedStyle'); if (!st) { st = document.createElement('style'); st.id = 'viewRemovedStyle'; document.head.appendChild(st); }
         st.textContent = [...viewRemoved].map(id => `#${CSS.escape(id)}{display:none!important}`).join('\n');
@@ -3012,7 +3077,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rocofWindowSelect', c.rocofWindow); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle);
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
-        const sec = state.sections || {}; viewRemoved = new Set(Array.isArray(sec.removed) ? sec.removed : []); paintViewRemoved(); tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
+        const sec = state.sections || {}; viewRemoved = new Set(Array.isArray(sec.removed) ? sec.removed : []); sectionOrder = Array.isArray(sec.order) ? sec.order.filter(id => SECTION_NAMES[id]) : []; paintViewRemoved(); tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
         const toSel = (a) => Array.isArray(a) && a.length ? new Set(a) : null; pvState.sel = toSel(sec.pvSel); pvState.sizes = sec.pvSizes && typeof sec.pvSizes === 'object' ? sec.pvSizes : {}; hvState.sel = toSel(sec.hvSel); zvState.sel = toSel(sec.zvSel);
         zvState.collapsed = !!sec.zv; zvState.v = sec.zvV || null; zvState.i = sec.zvI || null; zvState.k0m = +sec.zvK0m || 0; zvState.k0a = +sec.zvK0a || 0;
         zvState.show = Array.isArray(sec.zvShow) && (sec.zvShow[0] || sec.zvShow[1]) ? [!!sec.zvShow[0], !!sec.zvShow[1]] : [true, false];
@@ -3505,7 +3570,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         // design consistency: every item has an icon slot after the tick; an item that runs a toolbar button shows that
         // button in miniature (same icon, same colour), other actions a plain outline icon, so menu and toolbar read alike
         const SV = (b) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
-        const ACT_ICONS = { ctsum: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>', open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', recinfo: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', summary: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>',
+        const ACT_ICONS = { canvasorder: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 8 5 5 7 8"/><polyline points="3 16 5 19 7 16"/>', ctsum: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>', open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', recinfo: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', summary: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>',
             zones: '<line x1="2" y1="21" x2="23" y2="21"/><line x1="4" y1="23" x2="4" y2="1"/><polygon points="2.5 22.5 8 4 18 4 14 21"/>', remote: '<rect x="3" y="5" width="8" height="14" rx="1"/><rect x="13" y="5" width="8" height="14" rx="1"/>', report: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="17" x2="13" y2="17"/>',
             copysum: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7"/><line x1="12" y1="17" x2="12" y2="17"/>', helpcalc: '<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="12" y1="16" x2="12" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
             about: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', xfmr: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>', sec: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>', preset: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>' };
@@ -3555,6 +3620,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             else if (a === 'help') openHelp(null);
             else if (a === 'helpcalc') openHelp('formulas');
             else if (a === 'install') installApp();
+            else if (a === 'canvasorder') openCanvasOrder();
             else if (a === 'about') { const m = document.getElementById('aboutModal'); m.querySelector('.about-ver').textContent = APP_VERSION; m.querySelector('.about-date').textContent = APP_RELEASE; m.style.display = 'flex'; }
         });
         // a sideways swipe on an open menu moves to the next / previous menu (phones)
@@ -3705,7 +3771,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.44.2', APP_RELEASE = '15 Dec 2026';
+    const APP_VERSION = '1.45.0', APP_RELEASE = '15 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -4393,6 +4459,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             createChronologicalSOERow();
             if (digitalSelectedCh !== null) applyDigitalSelectionToTables(true);
         }
+        orderSections();
         
         if (!preserveZoom) {
             let t0Idx = timeData.findIndex(t => t >= 0);
@@ -7508,7 +7575,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const hv = document.getElementById('row-HarmonicView'); if (hv) { setViewSection('row-HarmonicView', true); hv.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
     // the record type changed: the Fault Location (line) or Transformer Analysis section follows
-    function rebuildTypeSections() { createFaultLocationRow(); createBewleyRow(); createTransformerRow(); refreshFaultResults(); }
+    function rebuildTypeSections() { createFaultLocationRow(); createBewleyRow(); createTransformerRow(); orderSections(); refreshFaultResults(); }
 
     // ---- Fault Location section on the main page (after the Impedance Analysis): the live result, a chart of the
     // distance over the fault window, and the loop table. C1 takes the pre-fault time from cursor C1, C2 the fault time
