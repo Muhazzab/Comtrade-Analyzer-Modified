@@ -2,6 +2,15 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.44.2] - 2026-12-15
+
+### Fixed
+- Phones: with a menu open, a tap on another menu only closed the first one (the phone's pretend mouse-over opened the new menu and the tap then closed it again). A tap now switches straight to the other menu (Nahid).
+
+### Changed
+- Phone menus work as in other phone apps: the menu bar stays at the top while scrolling; an open menu dims the page behind it and a tap there closes it without moving a cursor; menus slide in, scroll on their own and show tap feedback; a sideways swipe on an open menu moves to the next / previous menu; the settings icon closes an open menu. Desktop is unchanged.
+- Tools → Sum CT currents has its own icon in the menu.
+
 ## [1.44.1] - 2026-12-15
 
 ### Changed

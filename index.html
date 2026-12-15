@@ -98,9 +98,18 @@
         #recInfoModal details summary { cursor: pointer; margin: 10px 0 6px; font-weight: 600; }
         .menu-bar ~ .control-panel { top: 28px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
-            .menu-bar { position: static; height: 34px; overflow-x: auto; padding: 0 4px; }
-            .mb-drop { position: fixed; top: 34px; left: 8px; right: 8px; min-width: 0; max-height: 75vh; overflow-y: auto; }
+            /* phones (1.44.2, Nahid: menus as in other phone apps): the menu bar stays at the top while scrolling, a tap on
+               another menu switches to it, the open menu dims the page behind it (a tap there closes it), slides in, keeps
+               its own scrolling, and a sideways swipe on it moves to the next / previous menu */
+            .menu-bar { position: sticky; top: 0; height: 34px; overflow-x: auto; padding: 0 4px; scrollbar-width: none; }
+            .menu-bar::-webkit-scrollbar { display: none; }
+            .mb-drop { position: fixed; top: 34px; left: 8px; right: 8px; min-width: 0; max-height: 75vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+            .mb-menu.open .mb-drop { animation: mbDrop 0.14s ease-out; }
+            @keyframes mbDrop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+            .mb-backdrop { position: fixed; inset: 34px 0 0 0; background: rgba(0, 0, 0, 0.35); z-index: 101; }   /* under the menu bar (z 102), whose own drop sits inside it */
             .mb-item { padding: 10px 14px 10px 10px !important; }
+            .mb-item:active:not(:disabled) { background: var(--input-bg) !important; }
+            .mb-top { -webkit-tap-highlight-color: transparent; }
         }
         @media print { .menu-bar { display: none !important; } }
         .control-group { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
@@ -1308,6 +1317,7 @@
 <li><b>Opening a record:</b> tap the drop area (or <i>File &rarr; Open</i>) and pick the <code>.cfg</code> and the <code>.dat</code> <b>together</b>: on iPhone tap <i>Browse</i>, then <i>Select</i> (top right) and tick both files; on Android long-press the first file, then tap the second. A single <code>.cff</code> needs no partner. Every file type is listed, so the phone never greys out the COMTRADE files. If the phone saved them as <code>.txt</code> (for example <code>rec.cfg.txt</code> or <code>rec.txt</code>) or without an extension, just pick them: the app reads their contents to tell the CFG from the DAT (and a CFF). Records that arrive as a <code>.zip</code> (mail, WhatsApp) must be unzipped first: in the iPhone <i>Files</i> app tap the zip; on Android use <i>Files by Google</i> &rarr; <i>Extract</i>.</li>
 <li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen; pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (<i>View &rarr; Box zoom</i>) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
 <li><b>Toolbar:</b> on a phone the row of toolbar icons is hidden to save space; every action is in the menu bar (File, View, Tools, Analysis, Help). The settings (Scale, Methodology, AFC source, RMS / FFT window, reference angle) are folded away too: tap the settings icon at the right end of the menu bar (or <i>View &rarr; Settings</i>) to show them; they fold again after you change one or tap elsewhere.</li>
+<li><b>Menus:</b> the menu bar stays at the top while you scroll. Tap a menu to open it, tap another to switch, swipe sideways on an open menu for the next / previous one; a tap on the dimmed page (or Back) closes it.</li>
 <li><b>Back button / gesture:</b> while a record is open, the phone's Back closes an open menu or pop-up first, and otherwise asks to go Home (Save &amp; Home, Home or Cancel) instead of leaving the app. With no record open it works as usual.</li>
 <li><b>Chart height:</b> drag the grey grip at the bottom right of a chart up or down to make it shorter or taller.</li>
 <li><b>Turning the phone</b> to landscape gives the charts more width; the layout follows.</li>
@@ -3486,11 +3496,16 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     // ---- Menu bar: each item runs its toolbar button (data-click), shows or hides a section (data-sec) or a small action
     (() => {
         const bar = document.getElementById('menuBar'); if (!bar) return;
-        const closeAll = () => bar.querySelectorAll('.mb-menu.open').forEach(m => m.classList.remove('open'));
+        // phones: a dimmed backdrop under an open menu; a tap on it closes the menu without reaching the chart below
+        const backdrop = document.createElement('div'); backdrop.className = 'mb-backdrop'; backdrop.hidden = true; document.body.appendChild(backdrop);
+        const syncBackdrop = () => { backdrop.hidden = !(bar.querySelector('.mb-menu.open') && isPhoneLayout()); };
+        const closeAll = () => { bar.querySelectorAll('.mb-menu.open').forEach(m => m.classList.remove('open')); syncBackdrop(); };
+        backdrop.addEventListener('click', closeAll);
+        new MutationObserver(syncBackdrop).observe(bar, { subtree: true, attributes: true, attributeFilter: ['class'] });
         // design consistency: every item has an icon slot after the tick; an item that runs a toolbar button shows that
         // button in miniature (same icon, same colour), other actions a plain outline icon, so menu and toolbar read alike
         const SV = (b) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
-        const ACT_ICONS = { open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', recinfo: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', summary: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>',
+        const ACT_ICONS = { ctsum: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>', open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', recinfo: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', summary: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>',
             zones: '<line x1="2" y1="21" x2="23" y2="21"/><line x1="4" y1="23" x2="4" y2="1"/><polygon points="2.5 22.5 8 4 18 4 14 21"/>', remote: '<rect x="3" y="5" width="8" height="14" rx="1"/><rect x="13" y="5" width="8" height="14" rx="1"/>', report: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="17" x2="13" y2="17"/>',
             copysum: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7"/><line x1="12" y1="17" x2="12" y2="17"/>', helpcalc: '<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="12" y1="16" x2="12" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
             about: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/>', xfmr: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>', sec: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>', preset: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>' };
@@ -3520,7 +3535,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             });
         };
         bar.addEventListener('click', (e) => {
-            const top = e.target.closest('.mb-top');
+            const top = e.target.closest('.mb-menu > .mb-top');
             if (top) { const m = top.parentNode, was = m.classList.contains('open'); closeAll(); if (!was) { paint(m); paintIcons(m); m.classList.add('open'); if (m.querySelector('#mbRecent')) fillRecentMenu(); } return; }
             const it = e.target.closest('.mb-item'); if (!it || it.disabled) return; closeAll();
             if (it.dataset.preset) { applyViewPreset(it.dataset.preset); return; }
@@ -3542,10 +3557,22 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             else if (a === 'install') installApp();
             else if (a === 'about') { const m = document.getElementById('aboutModal'); m.querySelector('.about-ver').textContent = APP_VERSION; m.querySelector('.about-date').textContent = APP_RELEASE; m.style.display = 'flex'; }
         });
-        // hovering another menu while one is open moves to it, as in a desktop menu bar
-        bar.addEventListener('mouseover', (e) => { const top = e.target.closest('.mb-top'); if (!top || !bar.querySelector('.mb-menu.open')) return; const m = top.parentNode; if (m.classList.contains('open')) return; closeAll(); paint(m); paintIcons(m); m.classList.add('open'); if (m.querySelector('#mbRecent')) fillRecentMenu(); });
-        document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menuBar')) closeAll(); }, true);
-        document.addEventListener('touchstart', (e) => { if (!e.target.closest('#menuBar')) closeAll(); }, { capture: true, passive: true });
+        // a sideways swipe on an open menu moves to the next / previous menu (phones)
+        let sw = null;
+        bar.addEventListener('touchstart', (e) => { const d = e.target.closest('.mb-drop'); sw = d && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, m: d.parentNode } : null; }, { passive: true });
+        bar.addEventListener('touchend', (e) => {
+            if (!sw || !e.changedTouches.length) return; const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y, from = sw.m; sw = null;
+            if (Math.abs(dx) < 60 || Math.abs(dy) > 40) return;
+            const menus = [...bar.querySelectorAll('.mb-menu')].filter(m => m.querySelector('.mb-drop')), i = menus.indexOf(from), to = menus[i + (dx < 0 ? 1 : -1)];
+            if (!to) return; e.preventDefault(); closeAll(); paint(to); paintIcons(to); to.classList.add('open'); if (to.querySelector('#mbRecent')) fillRecentMenu();
+            to.querySelector('.mb-top').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
+        // hovering another menu while one is open moves to it, as in a desktop menu bar (a real mouse only: a phone sends a
+        // pretend mouseover with each tap, which opened the tapped menu and then let the tap close it again, 1.44.2)
+        bar.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const top = e.target.closest('.mb-top'); if (!top || !bar.querySelector('.mb-menu.open')) return; const m = top.parentNode; if (m.classList.contains('open')) return; closeAll(); paint(m); paintIcons(m); m.classList.add('open'); if (m.querySelector('#mbRecent')) fillRecentMenu(); });
+        document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menuBar') && e.target !== backdrop) closeAll(); }, true);
+        document.addEventListener('touchstart', (e) => { if (!e.target.closest('#menuBar') && e.target !== backdrop) closeAll(); }, { capture: true, passive: true });
+        bar.addEventListener('click', (e) => { if (e.target.closest('#settingsToggle')) closeAll(); }, true);   // the settings icon closes an open menu
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.querySelector('.mb-menu.open')) { closeAll(); e.stopImmediatePropagation(); } }, true);
     })();
 
@@ -3678,7 +3705,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.44.1', APP_RELEASE = '15 Dec 2026';
+    const APP_VERSION = '1.44.2', APP_RELEASE = '15 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
