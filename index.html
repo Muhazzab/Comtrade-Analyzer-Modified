@@ -718,7 +718,15 @@
             .header-left select, #calcMethodSelect, #afcSourceSelect, #refAngleSelect { width: 100%; min-width: 0; max-width: 100%; font-size: 16px; padding: 6px 4px; }
             .toggle-container { align-self: flex-start; }
             .toggle-container label { padding: 8px 14px; font-size: 16px; }
-            .header-center { min-width: 0; width: 100%; flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; padding: 0; gap: 8px; }
+            .header-center { display: none; }   /* toolbar icons hidden on phones (1.43.1, Nahid): every one is in the menu bar */
+            /* settings folded away on phones until the settings icon in the menu bar is tapped (1.43.1, Nahid); they fold
+               again after a setting is changed or on a tap outside them */
+            .menu-bar .mb-top { padding: 0 7px !important; } .menu-bar .mb-settings { padding: 0 5px !important; }   /* room for the settings icon on a 360-390 px phone */
+            .mb-settings { margin-left: auto; align-items: center; gap: 2px; }
+            .mb-settings .mb-chev { transition: transform 0.15s; }
+            .mb-settings.active-filter { background: var(--input-bg) !important; } .mb-settings.active-filter .mb-chev { transform: rotate(180deg); }
+            .control-panel:not(.cp-open) .header-left { display: none; }
+            .control-panel:not(.cp-open) { padding: 0; gap: 0; border-bottom: 0; }
             .tool-btn { width: 40px; height: 40px; }
 
             /* Cursor times + which cursor a tap moves, always visible at the bottom of the screen */
@@ -883,6 +891,7 @@
         <div class="mb-sep"></div>
         <button type="button" class="mb-item" data-act="about" data-free="1"><span class="mb-chk"></span>About</button>
     </div></div>
+    <button type="button" class="mb-top mb-settings phone-only" id="settingsToggle" title="Show / hide the settings (Scale, Methodology, AFC source, windows, reference angle)" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line><circle cx="9" cy="6" r="2" fill="currentColor"></circle><circle cx="15" cy="12" r="2" fill="currentColor"></circle><circle cx="8" cy="18" r="2" fill="currentColor"></circle></svg><svg class="mb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
 </nav>
 <div class="control-panel">
     <div class="header-left">
@@ -1295,7 +1304,8 @@
 <li><b>Install as an app:</b> <i>Help &rarr; Install as app</i>. On <b>Android</b> (Chrome, Edge, Samsung Internet) this asks to install straight away; otherwise use the browser menu <b>&#8942; &rarr; Install app</b> (or <i>Add to Home screen</i>). On <b>iPhone / iPad</b> open the page in Safari, tap <b>Share</b> (the square with the arrow) &rarr; <b>Add to Home Screen</b>. The app then opens full screen from its own icon.</li>
 <li><b>Works offline:</b> once the page has been opened with a connection, the app and its chart libraries are kept on the phone, so it opens and reads records with no signal (for example in a substation). When there is a connection the newest version is loaded automatically.</li>
 <li><b>Opening a record:</b> tap the drop area (or <i>File &rarr; Open</i>) and pick the <code>.cfg</code> and the <code>.dat</code> <b>together</b>: on iPhone tap <i>Browse</i>, then <i>Select</i> (top right) and tick both files; on Android long-press the first file, then tap the second. A single <code>.cff</code> needs no partner. Every file type is listed, so the phone never greys out the COMTRADE files. If the phone saved them as <code>.txt</code> (for example <code>rec.cfg.txt</code> or <code>rec.txt</code>) or without an extension, just pick them: the app reads their contents to tell the CFG from the DAT (and a CFF). Records that arrive as a <code>.zip</code> (mail, WhatsApp) must be unzipped first: in the iPhone <i>Files</i> app tap the zip; on Android use <i>Files by Google</i> &rarr; <i>Extract</i>.</li>
-<li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen; pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (toolbar) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
+<li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen; pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (<i>View &rarr; Box zoom</i>) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
+<li><b>Toolbar:</b> on a phone the row of toolbar icons is hidden to save space; every action is in the menu bar (File, View, Tools, Analysis, Help). The settings (Scale, Methodology, AFC source, RMS / FFT window, reference angle) are folded away too: tap the settings icon at the right end of the menu bar to show them; they fold again after you change one or tap elsewhere.</li>
 <li><b>Chart height:</b> drag the grey grip at the bottom right of a chart up or down to make it shorter or taller.</li>
 <li><b>Turning the phone</b> to landscape gives the charts more width; the layout follows.</li>
 <li><b>Saved files</b> (configuration, export, event report, RIO) go to the browser's downloads: <i>Files &rarr; Downloads</i> on iPhone, the <i>Downloads</i> folder on Android. Print to PDF uses the phone's print / share sheet.</li>
@@ -2173,6 +2183,14 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     document.getElementById('fileInput').addEventListener('change', (e) => handleFiles(e.target.files));
     
     document.getElementById('boxZoomBtn').addEventListener('click', () => { toggleBoxZoom(!isBoxZoomActive); });
+    // phones: the settings row folds away; the settings icon in the menu bar opens it, a change or a tap outside folds it
+    (() => {
+        const btn = document.getElementById('settingsToggle'), cp = document.querySelector('.control-panel'), hl = cp.querySelector('.header-left');
+        const set = (open) => { cp.classList.toggle('cp-open', open); btn.classList.toggle('active-filter', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+        btn.addEventListener('click', (e) => { e.stopPropagation(); set(!cp.classList.contains('cp-open')); });
+        hl.addEventListener('change', () => { if (isPhoneLayout()) setTimeout(() => set(false), 250); });
+        document.addEventListener('pointerdown', (e) => { if (cp.classList.contains('cp-open') && !hl.contains(e.target) && !btn.contains(e.target)) set(false); });
+    })();
 
     // Desktop mouse: left-drag box-zooms, right-drag pans, a click (no drag) sets C1 / C2.
     // Phones keep touch panning, pinch zoom and the Box Zoom button.
@@ -3641,7 +3659,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.43.0', APP_RELEASE = '15 Dec 2026';
+    const APP_VERSION = '1.43.1', APP_RELEASE = '15 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
