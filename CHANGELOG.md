@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.44.0] - 2026-12-15
+
+### Changed
+- The chart, zoom, touch and Excel libraries (Chart.js 4.6.2, chartjs-plugin-zoom 2.0.1, Hammer.js 2.0.8, SheetJS 0.18.5) are now kept with the app in `lib/` and served from GitHub Pages with it, so the app no longer depends on any CDN, also on a first visit (sheet SN 8, RKS). Unchanged copies from npm; licences in `lib/LICENSES.txt`. The offline cache follows them (cache v2).
+
 ## [1.43.1] - 2026-12-14
 
 ### Changed

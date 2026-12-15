@@ -1,15 +1,12 @@
 // Comtrade Analyzer service worker: lets the installed app (Android, iPhone, desktop) open offline.
 // The page itself is fetched from the network first, so a new upload to GitHub Pages shows at once;
-// the cached copy is only used when there is no connection. The chart / export libraries have fixed
-// version numbers in their URLs, so they are served from the cache once fetched.
-const CACHE = 'comtrade-analyzer-v1';
+// the cached copy is only used when there is no connection. The chart / export libraries are kept with
+// the app in lib/ (1.44.0, no CDN) and have fixed version numbers in their names, so they are served from
+// the cache once fetched.
+const CACHE = 'comtrade-analyzer-v2';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
-const LIBS = [
-    'https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js',
-    'https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js',
-    'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
-];
+const LIBS = ['./lib/chart-4.6.2.umd.min.js', './lib/hammer-2.0.8.min.js', './lib/chartjs-plugin-zoom-2.0.1.min.js', './lib/xlsx-0.18.5.full.min.js']
+    .map(u => new URL(u, self.location).href);
 
 self.addEventListener('install', (e) => {
     e.waitUntil(caches.open(CACHE).then(c => Promise.all(
