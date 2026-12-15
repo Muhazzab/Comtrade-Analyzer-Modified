@@ -2,6 +2,28 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.45.0] - 2026-12-15
+
+### Added
+- View → Canvas order…: move the sections below the analog charts up and down (or back to the default); the page and print follow it, and it is kept with the record (sheet SN 55).
+
+### Changed
+- The sections always stand in one order, whatever order they are built or rebuilt in: Time Line, Phasor View, Harmonic View, Impedance Analysis, Travelling Wave (Bewley), Fault Location, Digital Event Chart, Signal Timing, Sequence of Events (or the user's own order). Bewley now comes before Fault Location (sheet SN 44.2).
+- Header bar: Group signals, Transformed trace, Scaled trace, Math trace, Sequence components and Adjust trigger time are in the Tools menu only (sheet SN 44.3).
+- Print: Harmonic View bars 50 % taller and its table rows 50 % taller; Impedance Analysis table rows 50 % taller; text size unchanged (sheet SN 25.5c, 25.5e).
+
+### Fixed
+- The Digital Event Chart could stand before Fault Location after the record type or line parameters changed (the Fault Location section was rebuilt at the end of the page) (sheet SN 44.2).
+
+## [1.44.2] - 2026-12-15
+
+### Fixed
+- Phones: with a menu open, a tap on another menu only closed the first one (the phone's pretend mouse-over opened the new menu and the tap then closed it again). A tap now switches straight to the other menu (Nahid).
+
+### Changed
+- Phone menus work as in other phone apps: the menu bar stays at the top while scrolling; an open menu dims the page behind it and a tap there closes it without moving a cursor; menus slide in, scroll on their own and show tap feedback; a sideways swipe on an open menu moves to the next / previous menu; the settings icon closes an open menu. Desktop is unchanged.
+- Tools → Sum CT currents has its own icon in the menu.
+
 ## [1.44.1] - 2026-12-15
 
 ### Changed
