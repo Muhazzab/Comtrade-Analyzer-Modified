@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.44.1] - 2026-12-15
+
+### Changed
+- Phones: the phone's Back button / gesture no longer leaves the app while a record is open. It closes an open menu or pop-up first, and otherwise asks to go Home with the Home button's own question (Save & Home, Home, Cancel). With no record open, Back works as before. Desktop browsers are unchanged (Nahid).
+
 ## [1.44.0] - 2026-12-15
 
 ### Changed
