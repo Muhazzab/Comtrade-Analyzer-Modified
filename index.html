@@ -1308,6 +1308,7 @@
 <li><b>Opening a record:</b> tap the drop area (or <i>File &rarr; Open</i>) and pick the <code>.cfg</code> and the <code>.dat</code> <b>together</b>: on iPhone tap <i>Browse</i>, then <i>Select</i> (top right) and tick both files; on Android long-press the first file, then tap the second. A single <code>.cff</code> needs no partner. Every file type is listed, so the phone never greys out the COMTRADE files. If the phone saved them as <code>.txt</code> (for example <code>rec.cfg.txt</code> or <code>rec.txt</code>) or without an extension, just pick them: the app reads their contents to tell the CFG from the DAT (and a CFF). Records that arrive as a <code>.zip</code> (mail, WhatsApp) must be unzipped first: in the iPhone <i>Files</i> app tap the zip; on Android use <i>Files by Google</i> &rarr; <i>Extract</i>.</li>
 <li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen; pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (<i>View &rarr; Box zoom</i>) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
 <li><b>Toolbar:</b> on a phone the row of toolbar icons is hidden to save space; every action is in the menu bar (File, View, Tools, Analysis, Help). The settings (Scale, Methodology, AFC source, RMS / FFT window, reference angle) are folded away too: tap the settings icon at the right end of the menu bar (or <i>View &rarr; Settings</i>) to show them; they fold again after you change one or tap elsewhere.</li>
+<li><b>Back button / gesture:</b> while a record is open, the phone's Back closes an open menu or pop-up first, and otherwise asks to go Home (Save &amp; Home, Home or Cancel) instead of leaving the app. With no record open it works as usual.</li>
 <li><b>Chart height:</b> drag the grey grip at the bottom right of a chart up or down to make it shorter or taller.</li>
 <li><b>Turning the phone</b> to landscape gives the charts more width; the layout follows.</li>
 <li><b>Saved files</b> (configuration, export, event report, RIO) go to the browser's downloads: <i>Files &rarr; Downloads</i> on iPhone, the <i>Downloads</i> folder on Android. Print to PDF uses the phone's print / share sheet.</li>
@@ -3397,6 +3398,22 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
         document.getElementById('homeConfirmModal').style.display = 'none';
         saveConfiguration().then(saved => { if (saved) goHome(); });   // stay on the record if the save is cancelled
     });
+    // Phones: the phone's Back button / gesture never leaves the app while a record is open (1.44.1, Nahid). Back closes an
+    // open menu or pop-up first; otherwise it asks to go Home (the Home button's own question: Save & Home, Home, Cancel).
+    // With no record open, Back works as usual. One extra history entry guards the record.
+    const backGuardOn = () => IS_PHONE_OS || isPhoneLayout();
+    function armBackGuard() {
+        if (!cfgData || !backGuardOn()) return;
+        try { if (!(history.state && history.state.caGuard)) history.pushState({ caGuard: 1 }, ''); } catch (e) {}
+    }
+    window.addEventListener('popstate', () => {
+        if (!cfgData || !backGuardOn()) return;
+        const menus = document.querySelectorAll('#menuBar .mb-menu.open'), open = Array.from(document.querySelectorAll('.modal')).filter(m => m.style.display === 'flex');
+        if (menus.length) menus.forEach(m => m.classList.remove('open'));
+        else if (open.length) { const m = open[open.length - 1], x = m.querySelector('.close-btn'); if (x) x.click(); else m.style.display = 'none'; }
+        else document.getElementById('homeConfirmModal').style.display = 'flex';
+        try { history.pushState({ caGuard: 1 }, ''); } catch (e) {}   // guard again (Cancel keeps the record, Back still guarded)
+    });
     // Escape closes the open pop-up (the top one, if one is open over another), exactly as its × button does.
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
@@ -3661,7 +3678,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.44.0', APP_RELEASE = '15 Dec 2026';
+    const APP_VERSION = '1.44.1', APP_RELEASE = '15 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -3984,6 +4001,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     }
 
     function processDataAndRender(preserveZoom = false) {
+        armBackGuard();
         const currentScrollY = window.scrollY;
         if (preserveZoom && charts.length > 0) { savedZoom = { min: charts[0].scales.x.min, max: charts[0].scales.x.max }; } else if (!preserveZoom) { savedZoom = null; }
         if (!cfgData || !filesLoaded.dat) return;
