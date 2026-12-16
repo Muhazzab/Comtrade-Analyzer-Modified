@@ -2,6 +2,18 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.45.1] - 2026-12-17
+
+### Fixed
+Fixes from the independent test report on 1.45.0 (Nahid). Records that opened correctly before open the same way.
+- Units mA and mV were read as mega (16 mA showed as 16,000,000 A). A lower-case m is now milli (values in A / V); MA and MV stay mega.
+- Missing samples (0x8000 in BINARY, 0x80000000 in BINARY32, a blank or unreadable ASCII value) were plotted as real values (a spike) or as NaN. They are now bridged by a straight line between the samples either side, so RMS, phasors and fault detection carry on through them; a note on opening and a "Missing samples" line in Record information give the count per channel.
+- Two analog channels with the same name (e.g. two IA) shared hide / delete / group settings. The second is now shown as "IA (2)", the third "IA (3)".
+- COMTRADE 1991 dates with a 4-digit year (12/01/2026) were read day first. 1991 dates are now read month first whatever the year length; a first number above 12 is read as the day (recorders that write dd/mm).
+- A CFG that lists fewer channels than it declares, a file that is not a CFG, or an empty DAT stopped with a script error and nothing on screen. A message now says what is wrong (with the CFG line), and the record already open stays open.
+- Station and channel names in a CFF that are not plain Latin (e.g. Bengali) showed as garbled characters: the CFG part of a CFF is now read as UTF-8, as the 2013 standard says (a CFF that is not valid UTF-8 is read as before).
+- Export: COMTRADE 1991 files now follow the 1991 layout (3-field digital lines, no time-multiplier line). The record's station and device names (were "COMTRADE Export,Analyzer"), each channel's phase and circuit fields and the digital normal state are kept. The CFF data section tag is written "DAT BINARY: <bytes>" with the space.
+
 ## [1.45.0] - 2026-12-15
 
 ### Added
