@@ -987,7 +987,7 @@
         <div class="modal-header">
             <h3 style="margin: 0; color: #ef4444; display:flex; align-items:center; gap:8px;">
                 <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                Missing Companion File
+                <span id="fileWarningTitle">Missing Companion File</span>
             </h3>
             <button class="close-btn" onclick="document.getElementById('fileWarningModal').style.display='none'">&times;</button>
         </div>
@@ -1305,6 +1305,7 @@
 <p>The analyzer reads IEEE / IEC COMTRADE fault records (C37.111 1991, 1999 and 2013) entirely in your browser; nothing is uploaded.</p>
 <ul>
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
+<li><b>Reading notes:</b> units mA and mV are read as milli (shown in A and V), MA and MV as mega. Missing samples (the standard's missing-data codes, or blank ASCII values) are bridged by a straight line and counted in a note and in <i>Record information</i>. Two analog channels with the same name are shown as, for example, <i>IA</i> and <i>IA (2)</i>, so each keeps its own settings. 1991 dates are read month first (mm/dd/yy or mm/dd/yyyy) unless the first number is above 12. A file that cannot be read gives a message that says what is wrong, and the record already open stays.</li>
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
 <li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. A close signal, voltage or current back within 100 ms of the breaker opening or the line going dead is not taken as a reclosure. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
@@ -1431,7 +1432,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-export" data-toc="Export COMTRADE" class="help-sub">
 <h3>Export COMTRADE</h3>
-<p>Pick the version, the data format and the analog and digital channels (All / None). The file name is the record name. 2013 adds the time code and time-quality lines; CFF puts the CFG and DAT parts in one file.</p>
+<p>Pick the version, the data format and the analog and digital channels (All / None). The file name is the record name. 2013 adds the time code and time-quality lines; CFF puts the CFG and DAT parts in one file. The record's station and device names and each channel's phase, circuit and (digital) normal-state fields are kept; 1991 files follow the 1991 layout (3-field digital lines, no time-multiplier line).</p>
 </section>
 
 <section id="help-trigger" data-toc="Adjust trigger time" class="help-sub">
@@ -2685,13 +2686,11 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         
         if (!cffOrJson) {
             if (hasCFG && !hasDAT) { 
-                document.getElementById('fileWarningMessage').textContent = "DAT file is missing! To open this COMTRADE record, please select both the CFG and DAT companion files from your directory together.";
-                document.getElementById('fileWarningModal').style.display = 'flex';
+                showFileWarning('Missing Companion File', "DAT file is missing! To open this COMTRADE record, please select both the CFG and DAT companion files from your directory together.");
                 return; 
             }
             if (hasDAT && !hasCFG) { 
-                document.getElementById('fileWarningMessage').textContent = "CFG file is missing! To open this COMTRADE record, please select both the CFG and DAT companion files from your directory together.";
-                document.getElementById('fileWarningModal').style.display = 'flex';
+                showFileWarning('Missing Companion File', "CFG file is missing! To open this COMTRADE record, please select both the CFG and DAT companion files from your directory together.");
                 return; 
             }
         }
@@ -2710,9 +2709,13 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
                     const cfgMatch = headText.match(/---\s*file type:\s*CFG\s*---/i); const datMatch = headText.match(/---\s*file type:\s*DAT\b[^\r\n]*?---/i);   // 2013 CFF: 'DAT ASCII' or 'DAT BINARY: <bytes>' (1.39.2)
                     if (cfgMatch && datMatch) {
                         const cfgStart = cfgMatch.index + cfgMatch[0].length; const nextSecMatch = headText.substring(cfgStart).match(/---\s*file type:/i);
-                        const cfgEnd = nextSecMatch ? cfgStart + nextSecMatch.index : datMatch.index; filesLoaded.cfg = headText.substring(cfgStart, cfgEnd).trim();
+                        const cfgEnd = nextSecMatch ? cfgStart + nextSecMatch.index : datMatch.index;
+                        // 1.45.1: the CFG part is UTF-8 (2013 standard), so station and channel names in any script show right. The markers are
+                        // found in the Latin-1 text, where one character is one byte; a CFG part that is not valid UTF-8 stays Latin-1 as before.
+                        let cfgText; try { cfgText = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(cfgStart, cfgEnd)); } catch (err) { cfgText = headText.substring(cfgStart, cfgEnd); }
+                        filesLoaded.cfg = cfgText.replace(/^\uFEFF/, '').trim();
                         let datLineEnd = datMatch.index + datMatch[0].length; while (datLineEnd < bytes.length && (bytes[datLineEnd] === 13 || bytes[datLineEnd] === 10)) { datLineEnd++; }
-                        filesLoaded.dat = buffer.slice(datLineEnd); parseFiles();
+                        filesLoaded.dat = buffer.slice(datLineEnd); openRecordFiles();
                     } else { alert("Invalid CFF file format or section markers missing."); }
                 };
                 reader.readAsArrayBuffer(file); return;
@@ -2721,7 +2724,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             reader.onload = (e) => {
                 if (ext === 'cfg') { filesLoaded.cfg = e.target.result; filesLoaded.baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name; }
                 else if (ext === 'dat') filesLoaded.dat = e.target.result; 
-                if (filesLoaded.cfg && filesLoaded.dat) parseFiles();
+                if (filesLoaded.cfg && filesLoaded.dat) openRecordFiles();
             };
             if (ext === 'cfg') reader.readAsText(file); else if (ext === 'dat') reader.readAsArrayBuffer(file);
         });
@@ -2758,18 +2761,21 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         }
     }
 
-    // "mm/dd/yy,hh:mm:ss.ssssss" (COMTRADE 1991) -> "dd/mm/yyyy,hh:mm:ss.ssssss". Dates that already carry a
-    // 4-digit year are left alone.
+    // "mm/dd/yy,hh:mm:ss.ssssss" or "mm/dd/yyyy,..." (COMTRADE 1991) -> "dd/mm/yyyy,hh:mm:ss.ssssss" (see convert1991Date).
     // Names and units come from the record file: show them as text, never as HTML
     function escapeHtml(v) {
         return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // 1.45.1: a 4-digit year is read month first too (12/01/2026 is 1 December), as the 1991 standard says. A date whose
+    // first number is above 12 cannot be a month, so it is read day first (some recorders write dd/mm in 1991 files).
     function convert1991Date(line) {
-        const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{2})\s*,(.*)$/.exec(line || '');
+        const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\s*,(.*)$/.exec(line || '');
         if (!m) return line;
-        const yy = parseInt(m[3], 10), year = yy < 70 ? 2000 + yy : 1900 + yy;
-        return `${m[2].padStart(2, '0')}/${m[1].padStart(2, '0')}/${year},${m[4].trim()}`;
+        const yy = parseInt(m[3], 10), year = m[3].length === 4 ? yy : (yy < 70 ? 2000 + yy : 1900 + yy);
+        const dayFirst = parseInt(m[1], 10) > 12 && parseInt(m[2], 10) <= 12;
+        const dd = dayFirst ? m[1] : m[2], mm = dayFirst ? m[2] : m[1];
+        return `${dd.padStart(2, '0')}/${mm.padStart(2, '0')}/${year},${m[4].trim()}`;
     }
 
     // ---- DAT decoding, done once per record and reused by every re-render ----
@@ -2790,7 +2796,9 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
                 const offset = i * bytesPerRecord; rowIdx.push(i); stamps.push(dv.getUint32(offset + 4, true));
                 for (let ch = 0; ch < numA; ch++) {
                     const o = offset + 8 + ch * aBytes;
-                    raw[ch].push(ft === 'BINARY' ? dv.getInt16(o, true) : ft === 'BINARY32' ? dv.getInt32(o, true) : dv.getFloat32(o, true));
+                    const v = ft === 'BINARY' ? dv.getInt16(o, true) : ft === 'BINARY32' ? dv.getInt32(o, true) : dv.getFloat32(o, true);
+                    // 1.45.1: the standard's missing-sample codes (0x8000 in BINARY, 0x80000000 in BINARY32) are not values
+                    raw[ch].push((ft === 'BINARY' && v === -32768) || (ft === 'BINARY32' && v === -2147483648) ? NaN : v);
                 }
                 const digOffset = offset + 8 + numA * aBytes;
                 for (let w = 0; w < numWords; w++) { const word = dv.getUint16(digOffset + w * 2, true); for (let b = 0; b < 16; b++) { const ch = w * 16 + b; if (ch < numD) dig[ch].push((word >> b) & 1); } }
@@ -2805,6 +2813,25 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             }
         }
         const n = rowIdx.length;
+        // 1.45.1: missing samples (the codes above, or a blank / unreadable ASCII value) are counted per channel and bridged by
+        // a straight line between the good samples either side, so they are no spike and RMS, phasors and fault detection
+        // carry on through them. The count is told to the user when the record opens and listed in Record information.
+        const missing = [];
+        for (let ch = 0; ch < raw.length; ch++) {
+            const a = raw[ch]; let cnt = 0;
+            for (let k = 0; k < a.length; k++) if (!isFinite(a[k])) cnt++;
+            if (!cnt) continue;
+            missing.push({ ch, count: cnt });
+            let prev = -1;
+            for (let k = 0; k <= a.length; k++) {
+                if (k < a.length && !isFinite(a[k])) continue;
+                if (k - prev > 1) {   // a gap from prev+1 to k-1
+                    const va = prev >= 0 ? a[prev] : (k < a.length ? a[k] : 0), vb = k < a.length ? a[k] : va;
+                    for (let j = prev + 1; j < k; j++) a[j] = va + (vb - va) * (j - prev) / (k - prev);
+                }
+                prev = k;
+            }
+        }
         const rates = (cfgData.rates || []).filter(r => r.samp > 0);
         const singleRate = rates.length === 1 && (cfgData.rates || []).length === 1;
         let t = new Array(n), result;
@@ -2812,7 +2839,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             // One sample rate (the usual case): same timing as before
             const sr = cfgData.sampleRate;
             for (let k = 0; k < n; k++) t[k] = rowIdx[k] / sr;
-            result = { n, t, raw, dig, resampled: false };
+            result = { n, t, raw, dig, resampled: false, missing };
         } else {
             // Actual sample times: from the rate table (several rates) or from the DAT timestamps
             if (rates.length > 0) {
@@ -2847,16 +2874,58 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
                 for (let ch = 0; ch < dig.length; ch++) gdig[ch][j] = dig[ch][kd];
             }
             cfgData.sampleRate = rate;
-            result = { n: m, t: gt, raw: graw, dig: gdig, resampled: true, rate };
+            result = { n: m, t: gt, raw: graw, dig: gdig, resampled: true, rate, missing };
         }
         datCache = { dat: filesLoaded.dat, cfg: filesLoaded.cfg, result };
         return result;
     }
 
+    // ---- Files that cannot be read (1.45.1): say what is wrong in the page instead of stopping silently ----
+    // parseFiles throws a RecordFileError (a plain message for the user) when the CFG or DAT cannot be read. A record
+    // opened by the user goes through openRecordFiles, which shows that message and keeps the record that was open
+    // before (if any). The refresh / tab-switch paths call parseFiles directly and keep their own error handling.
+    class RecordFileError extends Error {}
+    let openedRecord = null;   // the files of the record on screen, to go back to when a new one cannot be opened
+    function showFileWarning(title, msg) {
+        document.getElementById('fileWarningTitle').textContent = title;
+        document.getElementById('fileWarningMessage').textContent = msg;
+        document.getElementById('fileWarningModal').style.display = 'flex';
+    }
+    function openRecordFiles() {
+        const prevCfg = cfgData, prevRec = openedRecord, prevState = prevCfg && prevRec ? (() => { try { return getWorkspaceState(); } catch (e) { return null; } })() : null;
+        try { parseFiles(); return true; }
+        catch (err) {
+            console.error('Could not open the record:', err);
+            const msg = err instanceof RecordFileError ? err.message : `The record could not be opened: ${err && err.message ? err.message : err}. The CFG or DAT file may be damaged or not a COMTRADE file.`;
+            if (prevCfg && prevRec) {
+                filesLoaded = Object.assign({}, prevRec);
+                if (cfgData !== prevCfg) { datCache = null; try { parseFiles(prevState); } catch (e) { console.error(e); } }
+            } else {
+                filesLoaded.cfg = null; filesLoaded.dat = null;
+                if (cfgData) { cfgData = null; charts.forEach(c => c.destroy()); charts = []; document.getElementById('workspaceContainer').innerHTML = ''; document.getElementById('dropOverlay').style.display = ''; }
+            }
+            showFileWarning('Cannot Open Record', msg);
+            return false;
+        }
+    }
+    // Checks only what would otherwise stop the reading with a script error; files that open today still open.
+    function cfgProblem(cfgLines) {
+        const show = (s) => { s = String(s || ''); return s.length > 60 ? s.slice(0, 60) + '…' : s; };
+        const counts = (cfgLines[1] || '').split(',');
+        const nA = parseInt((counts[1] || '').replace(/[^\d]/g, '')), nD = parseInt((counts[2] || '').replace(/[^\d]/g, ''));
+        if (counts.length < 3 || !(nA >= 0) || !(nD >= 0)) return `This does not look like a COMTRADE CFG file. Line 2 should give the channel counts (for example "6,3A,3D"), but it reads "${show(cfgLines[1])}".`;
+        for (let k = 0; k < nA; k++) {
+            const line = cfgLines[2 + k];
+            if (line === undefined || line.split(',').length < 5) return `The CFG declares ${nA} analog channels (line 2), but line ${3 + k} ${line === undefined || line === '' ? 'is missing' : `reads "${show(line)}"`} where analog channel ${k + 1} should be. The channel count may not match the channels listed.`;
+        }
+        return null;
+    }
+
     function parseFiles(restoreState = null) {
+        const cfgLines = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, ''));
+        { const p = cfgProblem(cfgLines); if (p) throw new RecordFileError(p); }
         hideFaultSummary();
         digitalSelectedCh = null;
-        const cfgLines = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, ''));
         const firstLineParts = cfgLines[0].split(','); 
         const is1991 = firstLineParts.length < 3 || (firstLineParts[2].trim() !== '1999' && firstLineParts[2].trim() !== '2013');
         const stationName = firstLineParts[0] ? firstLineParts[0].trim() : 'Unknown';
@@ -2869,14 +2938,21 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         for (let i = 2; i < 2 + numA; i++) {
             const parts = cfgLines[i].split(','); let rawUnit = parts[4].replace(/ /g, ''); let a = parseFloat(parts[5]); let b = parseFloat(parts[6]);
             let unitUpper = rawUnit.toUpperCase(); let unitMult = 1;
-            if (unitUpper === 'KA') { unitMult = 1000; rawUnit = 'A'; } else if (unitUpper === 'KV') { unitMult = 1000; rawUnit = 'V'; }
+            // 1.45.1: a lower-case m is milli (mA, mV), checked before upper-casing; an upper-case M stays mega (MA, MV)
+            if (/^m[AaVv]$/.test(rawUnit)) { unitMult = 0.001; rawUnit = rawUnit[1].toUpperCase(); }
+            else if (unitUpper === 'KA') { unitMult = 1000; rawUnit = 'A'; } else if (unitUpper === 'KV') { unitMult = 1000; rawUnit = 'V'; }
             else if (unitUpper === 'MA') { unitMult = 1000000; rawUnit = 'A'; } else if (unitUpper === 'MV') { unitMult = 1000000; rawUnit = 'V'; }
             else if (unitUpper === 'KVA') { unitMult = 1000; rawUnit = 'VA'; } else if (unitUpper === 'MVA') { unitMult = 1000000; rawUnit = 'VA'; }
             a *= unitMult; b *= unitMult;
-            cfgData.analogs.push({ index: parseInt(parts[0]), name: parts[1], units: rawUnit, a: a, b: b, primary: parseFloat(parts[10]) || 1, secondary: parseFloat(parts[11]) || 1, ps: (parts[12] || 'S').trim().toUpperCase(), hidden: false, deleted: false, isComplex: false, isRatio: false });
+            cfgData.analogs.push({ index: parseInt(parts[0]), name: parts[1], units: rawUnit, a: a, b: b, primary: parseFloat(parts[10]) || 1, secondary: parseFloat(parts[11]) || 1, ps: (parts[12] || 'S').trim().toUpperCase(), hidden: false, deleted: false, isComplex: false, isRatio: false, ph: (parts[2] || '').trim(), ccbm: (parts[3] || '').trim() });
         }
+        // 1.45.1: two analog channels with the same name (e.g. two "IA") would share hide / delete / group settings, which are
+        // kept by name; the second one is shown as "IA (2)", the third "IA (3)". Records with unique names are unchanged.
+        { const used = new Set(cfgData.analogs.map(ch => ch.name)), seen = new Set();
+          cfgData.analogs.forEach(ch => { if (!seen.has(ch.name)) { seen.add(ch.name); return; } let k = 2, nn; do { nn = `${ch.name} (${k++})`; } while (used.has(nn)); used.add(nn); seen.add(nn); ch.name = nn; }); }
         cfgData.originalAnalogs = JSON.parse(JSON.stringify(cfgData.analogs));
-        for (let i = 2 + numA; i < 2 + numA + numD; i++) { const parts = cfgLines[i].split(','); cfgData.digitals.push({ index: parseInt(parts[0]), name: parts[1] || `D${i - (2 + numA)}` }); }
+        for (let i = 2 + numA; i < 2 + numA + numD; i++) { const parts = (cfgLines[i] || '').split(','); cfgData.digitals.push({ index: parseInt(parts[0]), name: parts[1] || `D${i - (2 + numA)}`, ph: is1991 ? '' : (parts[2] || '').trim(), ccbm: is1991 ? '' : (parts[3] || '').trim(), y: (parts[is1991 ? 2 : 4] || '').trim() === '1' ? 1 : 0 }); }
+        cfgData.recDevId = (firstLineParts[1] || '').trim();   // 1.45.1: kept for the export's first line
         
         const rateIndex = 3 + numA + numD; cfgData.nominalFreq = parseFloat(cfgLines[rateIndex - 1]); const nrates = parseInt(cfgLines[rateIndex]) || 0;
         // Sample-rate lines: "samp,endsamp". With nrates = 0 there is still one line ("0,endsamp"); samp = 0 means
@@ -2904,6 +2980,10 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         cfgData.timeMult = parseFloat(cfgLines[startLineIdx + 3]) || 1;
         cfgData.timeCodeLine = (cfgLines[startLineIdx + 4] || '').trim();
         cfgData.tmqLine = (cfgLines[startLineIdx + 5] || '').trim();
+        if (!getDecodedDat().n) {   // 1.45.1: an empty DAT (or one with no complete sample) is said so, not a script error
+            const sz = filesLoaded.dat ? filesLoaded.dat.byteLength : 0, ft = cfgData.fileType; cfgData = null; datCache = null;
+            throw new RecordFileError(sz ? `The DAT file (${sz} bytes) holds no complete ${ft} sample for the channels this CFG lists. The DAT may belong to another record, or be cut short.` : 'The DAT file is empty: it holds no samples.');
+        }
 
         virtualSignals = []; colorMap = {}; globalIsComplexMap = {}; chartOrder = []; sectionOrder = []; autoDetectGroups();
         // a record opened for the other tab (the R button with no remote record yet)
@@ -2921,6 +3001,13 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         if (pend) recApplyCarry(pend.carry, pend.t === 'R' ? 1 : -1);
         // a newly opened record (not a refresh or a tab switch): the automatic fault summary at the top right
         if (!restoreState) setTimeout(showFaultSummary, 200);
+        openedRecord = { cfg: filesLoaded.cfg, dat: filesLoaded.dat, baseName: filesLoaded.baseName, savedAt: filesLoaded.savedAt };
+        if (!restoreState) { const miss = missingSamplesList(); if (miss.length) showToast(`<b>Missing samples in the record:</b> ${escapeHtml(miss.join(', '))}. They are bridged by a straight line between the samples either side (File → Record information).`, 'toast-manual'); }
+    }
+    // 1.45.1: "5 on IA" for each analog channel with missing samples (see getDecodedDat)
+    function missingSamplesList() {
+        const res = datCache && datCache.result, miss = (res && res.missing) || [], an = (cfgData && cfgData.originalAnalogs) || [];
+        return miss.map(m => `${m.count} on ${an[m.ch] ? an[m.ch].name : 'channel ' + (m.ch + 1)}`);
     }
 
     // ---- Session persistence: keep the open record across a browser refresh only ----
@@ -2966,7 +3053,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         const key = recKey(recTab);
         persistDbRequest('readwrite', store => store.put(record, key))
             .catch(err => { if (!record.fileHandle) throw err; record.fileHandle = null; return persistDbRequest('readwrite', store => store.put(record, key)); })
-            .then(() => { filesLoaded.savedAt = record.savedAt; saveViewState(); })
+            .then(() => { filesLoaded.savedAt = record.savedAt; if (openedRecord && openedRecord.dat === record.dat) openedRecord.savedAt = record.savedAt; saveViewState(); })
             .catch(err => console.warn('Could not keep the record for refresh:', err));
     }
 
@@ -3673,7 +3760,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     function openRecent(id) {
         recentReq('readonly', s => s.get(id)).then(r => {
             if (!r || !r.cfg || !r.dat) { showToast('<b>That record is no longer stored.</b>', 'toast-manual'); return; }
-            filesLoaded = { cfg: r.cfg, dat: r.dat, baseName: r.name }; lastFileHandle = null; parseFiles();
+            filesLoaded = { cfg: r.cfg, dat: r.dat, baseName: r.name }; lastFileHandle = null; openRecordFiles();
         }).catch(e => console.warn('Recent records:', e));
     }
 
@@ -3698,6 +3785,7 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             ['Values recorded as', psTxt],
             ['CT ratio (pri / sec)', ratios(/^k?A$/i)], ['VT ratio (pri / sec)', ratios(/^k?V$/i)]
         ];
+        const miss = missingSamplesList(); if (miss.length) rows.push(['Missing samples', escapeHtml(miss.join(', ')) + ' (bridged by a straight line)']);
         return { rows, an };
     }
     function openRecordInfo() {
@@ -3771,7 +3859,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.45.0', APP_RELEASE = '15 Dec 2026';
+    const APP_VERSION = '1.45.1', APP_RELEASE = '17 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -7803,13 +7891,16 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         if (exportIndices.length === 0 && (!incDigitals || cfgData.numD === 0)) { alert("No signals selected for export."); return; }
         const exportAnalogs = exportIndices.map((origIdx, newIdx) => {
             const ch = cfgData.analogs[origIdx]; let maxVal = 0; const srcArr = signalData[origIdx]; for (let k = 0; k < srcArr.length; k++) { const v = Math.abs(srcArr[k]); if (v > maxVal) maxVal = v; } let a = maxVal / 32767.0; if (a === 0) a = 1.0;
-            return { origIdx, newIdx: newIdx + 1, name: ch.name, unit: ch.units, a: a, b: 0, primary: ch.primary, secondary: ch.secondary, ps: viewMode };
+            return { origIdx, newIdx: newIdx + 1, name: ch.name, unit: ch.units, a: a, b: 0, primary: ch.primary, secondary: ch.secondary, ps: viewMode, ph: ch.ph || '', ccbm: ch.ccbm || '' };
         });
         const numA = exportAnalogs.length; const numD = incDigitals ? cfgData.numD : 0;
-        let cfgStr = `COMTRADE Export,Analyzer`; if (version === '1999') cfgStr += `,1999`; else if (version === '2013' || version === 'CFF') cfgStr += `,2013`; cfgStr += `\r\n`;
+        // 1.45.1: the record's own station and device names, channel phase and circuit fields are kept (were "COMTRADE Export,Analyzer"
+        // and empty); COMTRADE 1991 digital lines have 3 fields (no phase / circuit) and 1991 has no timemult line.
+        const cfgField = (v) => String(v || '').replace(/[,\r\n]/g, ' ').trim();
+        let cfgStr = `${cfgField(cfgData.stationName) || 'COMTRADE Export'},${cfgField(cfgData.recDevId) || 'Analyzer'}`; if (version === '1999') cfgStr += `,1999`; else if (version === '2013' || version === 'CFF') cfgStr += `,2013`; cfgStr += `\r\n`;
         cfgStr += `${numA + numD},${numA}A,${numD}D\r\n`;
-        exportAnalogs.forEach(ch => { if (is1991Export) { cfgStr += `${ch.newIdx},${ch.name},,,${ch.unit},${ch.a.toExponential(5)},${ch.b},0,-32767,32767\r\n`; } else { cfgStr += `${ch.newIdx},${ch.name},,,${ch.unit},${ch.a.toExponential(5)},${ch.b},0,-32767,32767,${ch.primary},${ch.secondary},${ch.ps}\r\n`; } });
-        if (incDigitals) { cfgData.digitals.forEach((d, i) => { cfgStr += `${i+1},${d.name},,,0\r\n`; }); }
+        exportAnalogs.forEach(ch => { const pc = `${cfgField(ch.ph)},${cfgField(ch.ccbm)}`; if (is1991Export) { cfgStr += `${ch.newIdx},${ch.name},${pc},${ch.unit},${ch.a.toExponential(5)},${ch.b},0,-32767,32767\r\n`; } else { cfgStr += `${ch.newIdx},${ch.name},${pc},${ch.unit},${ch.a.toExponential(5)},${ch.b},0,-32767,32767,${ch.primary},${ch.secondary},${ch.ps}\r\n`; } });
+        if (incDigitals) { cfgData.digitals.forEach((d, i) => { cfgStr += is1991Export ? `${i+1},${d.name},${d.y || 0}\r\n` : `${i+1},${d.name},${cfgField(d.ph)},${cfgField(d.ccbm)},${d.y || 0}\r\n`; }); }
         cfgStr += `${cfgData.nominalFreq}\r\n1\r\n${cfgData.sampleRate},${timeData.length}\r\n`;
         const pad = (n, w) => String(n).padStart(w, '0');
         const fmtUs = (totalUs) => { const sec = Math.floor(totalUs / 1e6); const us = Math.round(totalUs - sec * 1e6); const st = new Date(sec * 1000); return `${pad(st.getUTCDate(),2)}/${pad(st.getUTCMonth()+1,2)}/${st.getUTCFullYear()},${pad(st.getUTCHours(),2)}:${pad(st.getUTCMinutes(),2)}:${pad(st.getUTCSeconds(),2)}.${pad(us,6)}`; };
@@ -7818,7 +7909,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const trigStr = trigUs ? fmtUs(trigUs) : fmtUs(0), startStr = trigUs ? fmtUs(trigUs + Math.round(cfgData.startTimeSec * 1e6)) : fmtUs(0);
         // COMTRADE 1991 dates are mm/dd/yy
         const to1991 = (str) => { const m = /^(\d{2})\/(\d{2})\/\d{2}(\d{2}),(.*)$/.exec(str); return m ? `${m[2]}/${m[1]}/${m[3]},${m[4]}` : str; };
-        if (is1991Export) cfgStr += `${to1991(startStr)}\r\n${to1991(trigStr)}\r\n${format}\r\n1\r\n`;
+        if (is1991Export) cfgStr += `${to1991(startStr)}\r\n${to1991(trigStr)}\r\n${format}\r\n`;
         else cfgStr += `${startStr}\r\n${trigStr}\r\n${format}\r\n1\r\n`;
         if (version === '2013' || version === 'CFF') {
             // 2013 adds the time-zone line (time_code,local_code) and the time-quality line (tmq_code,leapsec).
@@ -7856,7 +7947,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const exportBase = (filesLoaded.baseName && filesLoaded.baseName !== 'analyzer_export') ? filesLoaded.baseName : 'export';
         if (version === 'CFF') {
             const cffParts = []; cffParts.push("--- file type: CFG ---\r\n"); cffParts.push(cfgStr); cffParts.push("--- file type: INF ---\r\n"); cffParts.push("--- file type: HDR ---\r\n");
-            if (format === 'ASCII') { cffParts.push("--- file type: DAT ASCII ---\r\n"); } else { cffParts.push(`--- file type: DAT BINARY:${datBlob.size} ---\r\n`); }
+            if (format === 'ASCII') { cffParts.push("--- file type: DAT ASCII ---\r\n"); } else { cffParts.push(`--- file type: DAT BINARY: ${datBlob.size} ---\r\n`); }
             cffParts.push(datBlob); const cffBlob = new Blob(cffParts, { type: "application/octet-stream" });
             const link = document.createElement("a"); link.href = URL.createObjectURL(cffBlob); link.download = `${exportBase}.cff`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
         } else {
