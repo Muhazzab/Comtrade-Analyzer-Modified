@@ -59,6 +59,7 @@ These change how every value in the app is calculated.
 | **ROCOF window** | Window (power cycles) for the ROCOF (Hz/s) trace, shown when a frequency is available. The list sits on the ROCOF chart itself. Frequency and ROCOF charts are 300 px tall (a dragged height stays when the window changes) and show only the instantaneous value plus the record's maximum and minimum, without units; the table rows keep their height when the chart is dragged taller (minimum 300 px). In print they share a page of their own. |
 | **RMS Win / FFT Win** | 1, 2 or 5 cycles for true RMS and for every phasor (DFT). Longer filters better but responds more slowly. |
 | **Ref Angle** | *Abs (0°)*, or a channel: all angles are then measured from that channel at C1, for both cursors. |
+| **Chart** | *As set (C/A)* (default, each chart as its C/A switch says), *Instantaneous* or *RMS (phasor)*: the fundamental magnitude, with magnitude ∠ angle in the hover read-out. Frequency and ROCOF stay instantaneous. |
 | **Phase Seq** | *ABC* (default) or *ACB*: sequence components, fault type, RMD and the negative-sequence and two-ended methods follow the system's phase rotation. |
 
 ### 4. Menu bar and toolbar
@@ -106,11 +107,12 @@ The **Time Line** is a small chart pinned under the header while you scroll thro
 - **Sequence components:** adds I0, I1, I2 (or V0, V1, V2) traces of a group. 3I0 = Ia + Ib + Ic is the residual current IN.
 - **Edit signals:** rename the record's analog signals, change their units (a prefix scales the values, as in a CFG) and apply a scale factor; the signals themselves change. Signals used by a calculation are locked.
 - **Sum CT currents (double breaker):** adds two 3-phase CT groups phase by phase in primary amperes into a new line-current group (higher CT ratio); the input groups are hidden and Fault Analysis uses the line current. Also a button in Fault Analysis, Line Signals.
+- **Parallel line IN from another record** (Fault Analysis, Parallel Line Effect): read a current from another record's CFG/DAT or CFF without opening it, lined up by fault inception, and add it as a new channel.
 - **Adjust trigger time:** correct a wrong relay clock (DD/MM/YYYY,HH:mm:ss.ffffff).
 
 ### 7. Phasor View
 
-A phasor diagram for each group, with one circle at C1 and one at C2. Use **Show** to choose the diagrams, the eye icon to hide one, and the handle to resize. Move the cursors to watch the phasors through the fault. In the faulted phase, current grows and lags the voltage by about the line angle while the voltage collapses. 3I0 appears for ground faults, and I2 for all unbalanced faults.
+A phasor diagram for each group, with one circle at C1, one at C2 and one for C1 − C2 (vector difference). Use **Show** to choose the diagrams, the eye icon to hide one, and the handle to resize. Move the cursors to watch the phasors through the fault. In the faulted phase, current grows and lags the voltage by about the line angle while the voltage collapses. 3I0 appears for ground faults, and I2 for all unbalanced faults.
 
 ### 8. Harmonic View
 
