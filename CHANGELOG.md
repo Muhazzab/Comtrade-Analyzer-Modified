@@ -2,6 +2,25 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.46.0] - 2026-12-18
+
+### Added
+- Header bar: a Canvas order button (same as View → Canvas order…) (sheet SN 44.3, 55.2).
+- Canvas order: click a section to select it (lightly highlighted), then move it with ▲ / ▼ (or the arrow keys), or drag it by its handle with the mouse or a finger (sheet SN 55.3).
+- Tools → Edit signals…: every analog signal with its original name and unit from the CFG; type a new name, a new unit or a scale factor (default 1). The signal itself is changed, no new trace. A unit prefix works as in a CFG (V → kV multiplies by 1000); a 3-phase group that no longer fits after a unit change is regrouped. Signals used by a calculation (math / scaled / transformed trace, sequence components, summed CTs, AFC source, angle reference) are locked. Kept with the record; a new record starts without them (sheet SN 56.4).
+- Header setting Phase Seq: ABC (default) or ACB. Sequence components, fault type detection, RMD, the negative-sequence and long-line location methods and the two-ended methods follow it; kept with the record (sheet SN 56.2).
+
+### Changed
+- Phasor, Harmonic and Impedance View: All is lit by default; a signal's button is lit only when it was picked by hand; signals whose chart is hidden are not listed (sheet SN 56.6).
+- AFC Source and Ref Angle lists no longer offer the ROCOF traces (sheet SN 56.5).
+- A new record starts without the last record's Impedance Analysis RIO zones and Fault Analysis line parameters (not on refresh, tab switch, or a record opened in the R tab, which shares the local end's line) (sheet SN 56.7).
+
+### Fixed
+- With AFC Source set to a signal, every Absolute angle was turned by one sample (360°·f/fs, 18° at 1 kHz, 4.5° at 4 kHz): the reference now starts at 0 on the first sample, as with Fixed (Nominal) (found while checking sheet SN 56.3).
+- A CFG with a blank or invalid line frequency made RMS, phasors and harmonics NaN; 50 Hz is now used, with a note (sheet SN 56.1).
+- Travelling wave, double-ended: the automatic L / R sync aligns the fault inceptions, which removed the very arrival-time difference the method measures (a 30 km fault read as 62 km). The CFG time stamps are now used for it when both records have them and they agree with the sync within 5 ms (sheet SN 53.4, found with the new simulated local / remote records).
+- Travelling wave: a B–C fault has no front in the Clarke alpha mode, so no wave was found; the beta mode is now used where alpha shows none (sheet SN 53.4).
+
 ## [1.45.1] - 2026-12-17
 
 ### Fixed
