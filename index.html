@@ -1351,7 +1351,7 @@
 <dt>ROCOF window</dt><dd>When there is a frequency to work from (the AFC frequency, with AFC Source set to a signal, or a frequency (Hz) channel in the record), each gets a <i>ROCOF</i> trace (Hz/s): df/dt over the chosen number of power cycles, ending at the sample (as a relay). The window list (1 to 50 cycles) sits on the ROCOF chart itself, at the top of its value table. A longer window gives a smoother ROCOF. Frequency and ROCOF charts are taller (300 px; a height you drag stays when the ROCOF window is changed), have no C/A switch, and their table shows only the instantaneous value at C1 / C2 plus the record's maximum and minimum with their times, without units (the chart title has the unit); the table is half the chart's default height and keeps its rows when the chart is dragged taller (the chart cannot be made shorter than 300 px). In print, frequency and ROCOF charts share a page of their own. They are left out of the Phasor and Harmonic View.</dd>
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
-<dt>Ref Angle</dt><dd><b>Absolute (0&deg;)</b> shows angles against a fixed rotating reference: a cosine at the frequency used, at 0&deg; on the record's first sample (so a cosine wave reads 0&deg; and a sine wave &minus;90&deg;). Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible. Frequency and ROCOF traces are not offered here nor as AFC source.</dd>
+<dt>Ref Angle</dt><dd><b>Absolute (0&deg;)</b> shows angles against a fixed rotating reference: a sine wave at the frequency used, at 0&deg; at the trigger time (time 0), as SIGRA shows them (a sine wave crossing zero upwards at the trigger reads 0&deg;, a cosine 90&deg;). Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible. Frequency and ROCOF traces are not offered here nor as AFC source.</dd>
 <dt>Phase Seq</dt><dd>Phase sequence (rotation) of the system: <b>ABC</b> (default) or <b>ACB</b>. Sequence components, fault type detection, the RMD polarising current, the negative-sequence and long-line location methods and the two-ended methods follow it (a and a&sup2; swap places for ACB). Kept with the record.</dd>
 </dl>
 <h3>Calculations</h3>
@@ -4182,7 +4182,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         '#calcMethodSelect': 'Relay (Causal): each value from the window ending at the sample, as a relay sees it. Centered: window centred on the sample.',
         '#afcSourceSelect': 'Frequency tracking: Fixed uses the nominal frequency; a signal tracks the real frequency from its zero crossings',
         '#rmsWindowSelect': 'RMS window length in cycles (value tables)', '#fftWindowSelect': 'DFT window length in cycles for every phasor',
-        '#refAngleSelect': 'Angle reference: absolute, or a channel at cursor C1 (both cursors measured from it)',
+        '#refAngleSelect': 'Angle reference: absolute (a sine at 0° at the trigger, as SIGRA), or a channel at cursor C1 (both cursors measured from it)',
         '.color-picker': 'Trace colour', '.group-title-input': 'Group name (click to rename)',
         '#row-HarmonicView select': 'Harmonic window length (longer separates harmonics better)',
         '#existingTriggerDisplay': 'Trigger time in the CFG', '#newTriggerInput': 'New trigger time, DD/MM/YYYY,HH:mm:ss.ffffff',
@@ -4426,6 +4426,21 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             }
         }
         
+        // 1.46.0 (sheet SN 56.3, Nahid: match SIGRA): Absolute angles are read against a sine wave that is at 0° at the
+        // trigger time (time 0), as SIGRA shows them (was a cosine at 0° on the record's first sample, about 90° lower).
+        // Only absolute angles move; angles against a signal, impedances, sequence components and the fault results use
+        // angle differences and do not change. (The two-ended sync already took each record's phasors as referred to its
+        // own time 0.)
+        if (globalThetaRef && globalThetaRef.length > 1) {
+            const f0 = timeUnit === 'ms' ? 1000 : 1, n0 = timeData.length; let k = 0;
+            while (k < n0 - 2 && timeData[k + 1] / f0 <= 0) k++;
+            const t0 = timeData[k] / f0, t1 = timeData[k + 1] / f0, w = t1 > t0 ? Math.min(1, Math.max(-50, -t0 / (t1 - t0))) : 0;
+            // the angle at time 0, between samples k and k + 1 (or beyond the record by the nominal frequency)
+            let th0 = globalThetaRef[k] + w * (globalThetaRef[k + 1] - globalThetaRef[k]);
+            if (t0 > 0) th0 = globalThetaRef[0] - 2 * Math.PI * cfgData.nominalFreq * (timeData[0] / f0);
+            else if (t1 < 0) th0 = globalThetaRef[n0 - 1] - 2 * Math.PI * cfgData.nominalFreq * (timeData[n0 - 1] / f0);
+            const sh = th0 + Math.PI / 2; for (let i = 0; i < n0; i++) globalThetaRef[i] -= sh;
+        }
         // ROCOF (df/dt, Hz/s): from the AFC frequency when AFC follows a signal, and from each frequency (Hz) channel of
         // the record; over the window chosen in ROCOF Win (power cycles), ending at the sample (as a relay)
         {

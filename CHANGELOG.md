@@ -12,6 +12,7 @@ All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a
 
 ### Changed
 - Phasor, Harmonic and Impedance View: All is lit by default; a signal's button is lit only when it was picked by hand; signals whose chart is hidden are not listed (sheet SN 56.6).
+- Ref Angle, Absolute (0°): angles are now read against a sine wave at 0° at the trigger time, as SIGRA shows them (was a cosine at 0° on the record's first sample, about 90° lower). Angles against a signal, impedances, sequence components and fault results are unchanged (sheet SN 56.3, Nahid: match SIGRA).
 - AFC Source and Ref Angle lists no longer offer the ROCOF traces (sheet SN 56.5).
 - A new record starts without the last record's Impedance Analysis RIO zones and Fault Analysis line parameters (not on refresh, tab switch, or a record opened in the R tab, which shares the local end's line) (sheet SN 56.7).
 
