@@ -426,7 +426,7 @@
         .fa-row select { width: 100%; max-width: none; padding: 5px 6px; }
         .fa-params { display: flex; flex-direction: column; gap: 6px; }
         .fa-prow { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 230px)); gap: 8px 18px; align-items: center; font-size: 0.85em; }
-        .fa-prow b { color: var(--text-muted); font-weight: 600; }
+        .fa-prow b { color: var(--text-muted); font-weight: 600; } .fa-note-row input { grid-column: 2 / span 3; max-width: 520px; }
         .fa-par { display: grid; grid-template-columns: 46px 1fr 44px; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-muted); max-width: 260px; }
         .fa-par input { width: 100%; min-width: 0; box-sizing: border-box; padding: 5px 6px; font-family: monospace, monospace; }
         .fa-sub { margin: 14px 0 6px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-color); }
@@ -509,7 +509,9 @@
         .pv-card:hover .pv-resizer { background-color: rgba(14, 165, 233, 0.1); }
         .pv-col { display: flex; flex-direction: column; align-items: center; width: 340px; }
         .pv-lbl { font-size: 0.75em; font-weight: bold; }
-        .pv-lbl.c1 { color: #ec4899; } .pv-lbl.c2 { color: #06b6d4; }
+        .pv-lbl.c1 { color: #ec4899; } .pv-lbl.c2 { color: #06b6d4; } .pv-lbl.c12 { color: var(--c12-head); }
+        .pv-pair { flex-wrap: wrap; row-gap: 10px; }
+        @media print { .pv-pair { gap: 10px !important; flex-wrap: nowrap !important; } .pv-col { width: 32% !important; min-width: 0 !important; } .pv-canvas { max-width: 100% !important; height: auto !important; } .pv-legend { font-size: 7pt !important; white-space: normal !important; } }
         .pv-canvas { display: block; }
         .pv-legend { font-family: monospace, monospace; font-size: 0.78em; line-height: 1.5; color: var(--text-main); align-self: stretch; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pv-sw { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
@@ -933,6 +935,7 @@
         <div class="control-group"><label>RMS Win</label><select id="rmsWindowSelect" onchange="updateCursors()"><option value="1" selected>1 Cyc</option><option value="2">2 Cyc</option><option value="5">5 Cyc</option></select></div>
         <div class="control-group"><label>FFT Win</label><select id="fftWindowSelect" onchange="processDataAndRender(true)"><option value="1" selected>1 Cyc</option><option value="2">2 Cyc</option><option value="5">5 Cyc</option></select></div>
         <div class="control-group"><label>Ref Angle</label><select id="refAngleSelect" onchange="updateCursors()"><option value="-1">Abs (0°)</option></select></div>
+        <div class="control-group"><label>Chart</label><select id="chartValSelect" onchange="processDataAndRender(true)" title="What the analog charts plot for voltages and currents: as each chart's C / A switch is set, all instantaneous, or all RMS (fundamental phasor magnitude, with magnitude ∠ angle when the mouse rests on a curve). Frequency, ROCOF and other scalar signals always stay instantaneous"><option value="auto" selected>As set (C/A)</option><option value="inst">Instantaneous</option><option value="rms">RMS (phasor)</option></select></div>
         <div class="control-group"><label>Phase Seq</label><select id="phaseSeqSelect" onchange="processDataAndRender(true)" title="Phase sequence (rotation) of the system: ABC (default) or ACB. Sequence components, fault type, RMD and the negative-sequence methods follow it"><option value="ABC" selected>ABC</option><option value="ACB">ACB</option></select></div>
     </div>
     
@@ -1231,6 +1234,25 @@
     </div>
 </div>
 
+<div class="modal" id="extInModal" style="z-index: 1100;">
+    <div class="modal-content">
+        <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Parallel line IN from another record</h3><button class="close-btn" onclick="document.getElementById('extInModal').style.display='none'">&times;</button></div>
+        <div class="modal-body">
+            <div class="modal-field"><label>Other record (CFG + DAT, or CFF):</label>
+                <div style="display: flex; gap: 8px; align-items: center;"><button type="button" class="btn-action btn-small" style="white-space: nowrap;" onclick="document.getElementById('extInPick').click()">Choose files…</button><span id="extInFile" style="color: var(--text-muted); font-size: 0.9em;"></span></div>
+                <input type="file" id="extInPick" multiple accept=".cfg,.dat,.cff,.CFG,.DAT,.CFF" style="display: none;" onchange="pickExtIn(this.files); this.value='';"></div>
+            <div id="extInRest">
+                <div class="modal-field"><label>Current channel (IN of the parallel line):</label><select id="extInCh" onchange="extInfo()"></select></div>
+                <div class="modal-field"><label>Extra time offset (ms, + moves the other record later):</label><input type="number" step="any" id="extInOffset" value="0" oninput="extInfo()"></div>
+                <small id="extInSync" style="color: var(--text-muted); display: block; margin: 4px 0 10px;"></small>
+                <div class="modal-field"><label>New channel name:</label><input type="text" id="extInName" maxlength="40" oninput="this.dataset.typed = 1"></div>
+                <small style="color: var(--text-muted); display: block;">The other record is only read, not opened. Its samples are lined up by fault inception, resampled to this record's sample times and added as a new analog channel (primary values, the other record's CT ratio). Fault Analysis takes it as the parallel line IN. It is kept with this record and in a saved configuration; delete it like any other trace.</small>
+                <div style="display: flex; gap: 10px; margin-top: 16px;"><button id="extInAdd" class="btn-seq" style="flex: 1;" onclick="addExtIn()">Add channel</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal" id="seqModal">
     <div class="modal-content">
         <div class="modal-header"><h3 style="margin: 0; color: var(--text-main);">Sequence Components</h3><button class="close-btn" onclick="document.getElementById('seqModal').style.display='none'">&times;</button></div>
@@ -1313,8 +1335,8 @@
 <p>The analyzer reads IEEE / IEC COMTRADE fault records (C37.111 1991, 1999 and 2013) entirely in your browser; nothing is uploaded.</p>
 <ul>
 <li><b>Open a record:</b> drop the <code>.cfg</code> and <code>.dat</code> files (both together), or a single <code>.cff</code>, on the page, or click the drop area to browse. ASCII, BINARY, BINARY32 and FLOAT32 data are read, including multi-rate records and records timed by their timestamps (resampled to an even grid at the highest rate).</li>
-<li><b>Reading notes:</b> units mA and mV are read as milli (shown in A and V), MA and MV as mega. Missing samples (the standard's missing-data codes, or blank ASCII values) are bridged by a straight line and counted in a note and in <i>Record information</i>. Two analog channels with the same name are shown as, for example, <i>IA</i> and <i>IA (2)</i>, so each keeps its own settings. 1991 dates are read month first (mm/dd/yy or mm/dd/yyyy) unless the first number is above 12. A file that cannot be read gives a message that says what is wrong, and the record already open stays.</li>
-<li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views.</li>
+<li><b>Reading notes:</b> units mA and mV are read as milli (shown in A and V), MA and MV as mega. Missing samples (the standard's missing-data codes, or blank ASCII values) are bridged by a straight line and counted in a note and in <i>Record information</i>. Two analog channels with the same name are shown as, for example, <i>IA</i> and <i>IA (2)</i>, so each keeps its own settings. 1991 dates are read month first (mm/dd/yy or mm/dd/yyyy) unless the first number is above 12. Units are recognised in English, German and Russian, as symbols or words (for example <i>кВ</i>, <i>А</i>, <i>Гц</i>, <i>Volt</i>, <i>Ampere</i>, <i>kilovolt</i>); a CFG that is not UTF-8 is read as Windows-1251 (Cyrillic) or Windows-1252. A file that cannot be read gives a message that says what is wrong, and the record already open stays.</li>
+<li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views. A JSON that is not such a configuration, or that was saved for a record with other channels, is not loaded, and a message says why.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
 <li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. A close signal, voltage or current back within 100 ms of the breaker opening or the line going dead is not taken as a reclosure. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
@@ -1352,6 +1374,7 @@
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Absolute (0&deg;)</b> shows angles against a fixed rotating reference: a sine wave at the frequency used, at 0&deg; at the trigger time (time 0), as SIGRA shows them (a sine wave crossing zero upwards at the trigger reads 0&deg;, a cosine 90&deg;). Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible. Frequency and ROCOF traces are not offered here nor as AFC source.</dd>
+<dt>Chart</dt><dd>What the analog charts plot for voltages and currents. <b>As set (C/A)</b> (default): each chart as its C/A switch says, as before. <b>Instantaneous</b>: the sampled waveform on every chart. <b>RMS (phasor)</b>: the magnitude of the fundamental phasor (FFT Win, Methodology), and the hover read-out adds its angle (against the Ref Angle at C1), for example <i>9.58 kA &ang;4.6&deg;</i>. Frequency, ROCOF and other scalar signals always show their instantaneous value. The Time Line keeps the waveform.</dd>
 <dt>Phase Seq</dt><dd>Phase sequence (rotation) of the system: <b>ABC</b> (default) or <b>ACB</b>. Sequence components, fault type detection, the RMD polarising current, the negative-sequence and long-line location methods and the two-ended methods follow it (a and a&sup2; swap places for ACB). Kept with the record.</dd>
 </dl>
 <h3>Calculations</h3>
@@ -1364,7 +1387,7 @@ Phasor X = (&radic;2 / N) &Sigma; x[k]&middot;e<sup>&minus;j&theta;[k]</sup>   o
 <section id="help-tools" data-toc="Menu bar &amp; toolbar">
 <h2>Menu bar and toolbar</h2>
 <p>The <b>menu bar</b> at the top holds every action of the toolbar in words: <b>File</b> (open, save configuration, export, print, close), <b>View</b> (show or hide each section, ticked when shown; signals and groups; reset zoom; theme), <b>Tools</b> (groups, traces, math, sequence components, trigger time, box zoom), <b>Analysis</b> (Fault Analysis, fault summary, zone characteristics, remote record and synchronisation) and <b>Help</b> (this guide, the calculations, install as an app on a phone or tablet, About). Items that need a record are greyed out until one is open.</p>
-<p>Each menu item shows the icon of its toolbar button in the same colour, so menu and toolbar read alike. Also in the menus: <b>File &rarr; Recent records</b> (the last 8 records, kept in the browser, open again with one click), <b>File &rarr; Record information</b> (station, device, COMTRADE version, trigger and start time, duration, frequency, sampling, channels, primary or secondary values, CT and VT ratios, and the channel list), <b>View presets</b> (Fault study: Phasor, Impedance, Fault Location / Transformer; Timing: Digital, Signal Timing, SOE; Show everything), <b>Analysis &rarr; Transformer analysis</b>, <b>Report</b> (event report as an HTML file with the record information, headsup, fault analysis, charts and SOE; print; copy the headsup) and <b>Help &rarr; About</b>.</p>
+<p>Each menu item shows the icon of its toolbar button in the same colour, so menu and toolbar read alike. Also in the menus: <b>File &rarr; Recent records</b> (the last 8 records, kept in the browser, open again with one click), <b>File &rarr; Record information</b> (station, device, COMTRADE version, trigger and start time, duration, frequency, sampling, channels, primary or secondary values, CT and VT ratios, and the channel list; signals changed in Tools &rarr; Edit signals are listed with their new name, unit and scale), <b>View presets</b> (Fault study: Phasor, Impedance, Fault Location / Transformer; Timing: Digital, Signal Timing, SOE; Show everything), <b>Analysis &rarr; Transformer analysis</b>, <b>Report</b> (event report as an HTML file with the record information, headsup, fault analysis, charts and SOE; print; copy the headsup) and <b>Help &rarr; About</b>.</p>
 <p>The header bar keeps the everyday buttons; Group signals, Transformed / Scaled / Math trace, Sequence components and Adjust trigger time are in the <b>Tools</b> menu only. <b>View &rarr; Canvas order&hellip;</b> (also a header button) sets the order of the sections below the analog charts: click a section to select it (lightly highlighted) and move it with &#9650; / &#9660; (or the arrow keys), or drag it by its handle; <b>Default order</b> puts it back; the page and print follow it, and it is kept with the record. Default: Time Line, Phasor View, Harmonic View, Impedance Analysis, Travelling Wave (Bewley), Fault Location, Digital Event Chart, Signal Timing, Sequence of Events.</p>
 <p>A section switched off in the <b>View</b> menu is taken off the page completely (header too) and is not printed; switch it on again in the same menu. The print dialog ticks follow what is on the page, and changing a tick there shows or takes off that section on the page too.</p>
 <p><b>Keyboard shortcuts:</b> Ctrl+O open, Ctrl+S save configuration, Ctrl+P print, Ctrl+I record information, F1 user guide, F2 Fault Analysis, F8 fault headsup, F9 event report.</p>
@@ -1480,7 +1503,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-phasor" data-toc="Phasor View">
 <h2>Phasor View</h2>
-<p>A phasor diagram for each three-phase group: two circles, one at C1 and one at C2, with the time of each cursor. Arrows are the fundamental phasors at that cursor, drawn against the Ref Angle. Use <b>Show</b> to choose the diagrams (<b>All</b> is lit by default; a signal is lit only when picked by hand; hidden charts are not listed), the eye on a card to hide it, and the handle under a card to resize it. Move the cursors (or use the Time Line) to watch the phasors change through the fault.</p>
+<p>A phasor diagram for each three-phase group: three circles, one at C1 and one at C2 with the time of each cursor, and a third for <b>C1 &minus; C2</b> (each phasor at C1 minus the same phasor at C2, vector subtraction, on its own scale; in print the three fit side by side). Arrows are the fundamental phasors at that cursor, drawn against the Ref Angle. Use <b>Show</b> to choose the diagrams (<b>All</b> is lit by default; a signal is lit only when picked by hand; hidden charts are not listed), the eye on a card to hide it, and the handle under a card to resize it. Move the cursors (or use the Time Line) to watch the phasors change through the fault.</p>
 <p>Reading a fault: the faulted phase current grows and swings towards lagging the voltage by about the line angle; the faulted phase voltage collapses. For a phase-ground fault, 3I0 and I2 appear; for a phase-phase fault only I2.</p>
 </section>
 
@@ -1503,7 +1526,7 @@ Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])     
 <ul>
 <li>Left-drag: zoom to a box. Right-drag: pan. Drag on the R or X axis: zoom. Double-click or <b>Fit</b>: fit to the loci and zones. Pinch on a touch screen. R and X always have the same scale, so angles are true.</li>
 <li>Click a loop name in the legend to hide or show it. Drag the bottom edge to resize. <b>Table</b> shows or hides the table.</li>
-<li><b>Import RIO</b> (or drop a <code>.rio</code> on the page): draws the zones of a relay test file (Omicron RIO: LINE, LINEP, ARC, ARCP, CIRCLE, MHO, LENS; FAULTLOOP LN / LL / ALL). Secondary zones are converted with the VT/CT ratios of the RIO. Export puts the imported file back out; the bin removes the zones.</li>
+<li><b>Import RIO</b> (or drop a <code>.rio</code> on the page): draws the zones of a relay test file (Omicron RIO: LINE, LINEP, ARC, ARCP, CIRCLE, MHO, LENS; FAULTLOOP LN / LL / ALL). Phase-ground zones (LN, L-E, PG, AN, BN, CN ...) go on the phase-ground plot only, phase-phase zones (LL, L-L, PP, AB, BC, CA, LLL ...) on the phase-phase plot only, zones for all loops on both; a zone with no FAULTLOOP is placed by its label (for example <i>Z1 PG</i>, <i>Z2 L-L</i>). Secondary zones are converted with the VT/CT ratios of the RIO. Export puts the imported file back out; the bin removes the zones.</li>
 <li><b>Zones</b> opens the zone builder.</li>
 </ul>
 </section>
@@ -1542,7 +1565,7 @@ Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])     
 <ul>
 <li><b>Line voltage / Line current:</b> the three-phase groups of the protected line.</li>
 <li><b>Double breaker, CT summing&hellip;:</b> adds the two breaker CTs of a breaker-and-a-half or double-breaker bay into one line current and selects it, see <a data-go="ctsum">Sum CT currents</a>.</li>
-<li><b>Line parameters</b> per km, primary or secondary ohms: length, R1, X1, B1, R0, X0, B0 and the zero-sequence mutual impedance R0M, X0M to a parallel line. B1 and B0 (&micro;S/km) are used only by the long-line methods. Export / import the parameters as JSON with the icons.</li>
+<li><b>Line parameters</b> per km, primary or secondary ohms: length, R1, X1, B1, R0, X0, B0 and the zero-sequence mutual impedance R0M, X0M to a parallel line. B1 and B0 (&micro;S/km) are used only by the long-line methods. <b>Remarks</b>: a note of up to 40 characters on the parameters (line name, data source ...), shown in the Fault Location line summary. Export / import the parameters as JSON with the icons (the remarks go with them; files from before 1.47.0 have none and still import).</li>
 <li>Derived factors (shown in the Fault Location section):</li>
 </ul>
 <span class="help-f">k0  = (Z0 &minus; Z1) / (3&middot;Z1)          k0M = Z0M / (3&middot;Z1)
@@ -1564,6 +1587,7 @@ kr  = RE/RL = (R0 &minus; R1) / (3&middot;R1)    kx = XE/XL = (X0 &minus; X1) / 
 <h3>Parallel line effect (mutual compensation)</h3>
 <p>On a double-circuit line, the zero-sequence current of the parallel line (INp) induces a voltage in the faulted line. With the switch on, a parallel line IN channel chosen (invert it if its CT points the other way) and R0M / X0M set, the ground loops add k0M&middot;INp to the loop current.</p>
 <p>The compensation is used only while |IN| / |INp| &times; 100 is at least the set ratio (default 80 %). This blocks it for faults on the parallel line, where it would make the healthy line over-reach (as relays do). The status line shows if it is active or blocked.</p>
+<p>When the parallel line's IN is in another record (its own relay or recorder), press <b>From another record&hellip;</b> and choose that record's CFG and DAT (or CFF). It is only read, not opened. Pick its current channel; the two records are lined up by fault inception (the first one-cycle change of the currents in each, as in Fault timing), with an extra offset in ms if needed, and the current is resampled to this record's sample times and added as a new analog channel in primary values with that record's CT ratio. Fault Analysis takes it as the parallel line IN. It stays with the record (refresh, saved configuration) and is deleted like any trace.</p>
 </section>
 
 <section id="help-fa-algorithms" data-toc="Algorithms" class="help-sub">
@@ -2536,6 +2560,133 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     // ---- Double breaker: the line current is the sum of two CT currents (1.41.0, sheet SN 29.28). Three math '+' traces
     // (sample by sample, in primary amperes, the higher CT ratio) grouped as one 3-phase line current; the inputs hidden.
     const ctSumGroups = () => customGroups.map((g, i) => ({ g, i })).filter(({ g }) => g.indices.length === 3 && !g.indices.some(ix => !cfgData.analogs[ix] || cfgData.analogs[ix].deleted) && getUnitClass(cfgData.analogs[g.indices[0]].units) === 'A');
+    // the CFG text and the DAT bytes of a CFF file (null without the section markers)
+    function splitCff(buffer) {
+        const bytes = new Uint8Array(buffer); const headLength = Math.min(bytes.length, 2 * 1024 * 1024);
+        const headText = new TextDecoder('iso-8859-1').decode(bytes.subarray(0, headLength));
+        const cfgMatch = headText.match(/---\s*file type:\s*CFG\s*---/i); const datMatch = headText.match(/---\s*file type:\s*DAT\b[^\r\n]*?---/i);   // 2013 CFF: 'DAT ASCII' or 'DAT BINARY: <bytes>' (1.39.2)
+        if (!cfgMatch || !datMatch) return null;
+        const cfgStart = cfgMatch.index + cfgMatch[0].length; const nextSecMatch = headText.substring(cfgStart).match(/---\s*file type:/i);
+        const cfgEnd = nextSecMatch ? cfgStart + nextSecMatch.index : datMatch.index;
+        // 1.45.1: the CFG part is UTF-8 (2013 standard), so station and channel names in any script show right. The markers are
+        // found in the Latin-1 text, where one character is one byte; a CFG part that is not valid UTF-8 is read by decodeCfgBytes (1.47.0).
+        const cfg = decodeCfgBytes(bytes.subarray(cfgStart, cfgEnd)).replace(/^\uFEFF/, '').trim();
+        let datLineEnd = datMatch.index + datMatch[0].length; while (datLineEnd < bytes.length && (bytes[datLineEnd] === 13 || bytes[datLineEnd] === 10)) { datLineEnd++; }
+        return { cfg, dat: buffer.slice(datLineEnd) };
+    }
+    // ---- 1.47.0 (sheet SN 29.29): parallel line IN from another record ----
+    // The other record (CFG + DAT, or CFF) is read here only; it is not opened. Its fault inception (the first one-cycle
+    // change of its currents, as in Fault Analysis) is lined up with this record's, the chosen current is resampled onto this
+    // record's time grid and added as a new analog channel, which Fault Analysis takes as the parallel line IN.
+    const extB64 = (f32) => { const u = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+    function extSignalSamples(vs) {
+        if (typeof vs.data !== 'string') return null;
+        try { const b = atob(vs.data), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer.slice(0, u.length - u.length % 4)); } catch (e) { return null; }
+    }
+    // the CFG header and the decoded DAT of a record that is not on screen (the decoder of the open record is borrowed)
+    function readOtherRecord(cfgText, datBuf) {
+        const L = cfgText.split('\n').map(l => l.trim().replace(/\r/g, '')); { const p = cfgProblem(L); if (p) throw new RecordFileError(p); }
+        const h = L[0].split(','), is1991 = h.length < 3 || !['1999', '2013'].includes((h[2] || '').trim());
+        const cnt = L[1].split(','), numA = parseInt(cnt[1].replace(/[^\d]/g, '')), numD = parseInt(cnt[2].replace(/[^\d]/g, ''));
+        const c = { stationName: (h[0] || '').trim() || 'Unknown', analogs: [], numA, originalNumA: numA, numD, sampleRate: 1000, nominalFreq: 50 };
+        for (let i = 2; i < 2 + numA; i++) {
+            const q = L[i].split(','), u = sigUnitParse(q[4]);
+            c.analogs.push({ name: (q[1] || '').trim(), units: u.base, a: parseFloat(q[5]) * u.mult, b: parseFloat(q[6]) * u.mult, primary: parseFloat(q[10]) || 1, secondary: parseFloat(q[11]) || 1, ps: ((q[12] || 'S').trim().toUpperCase() || 'S') });
+        }
+        const ri = 3 + numA + numD; c.nominalFreq = parseFloat(L[ri - 1]); if (!(c.nominalFreq > 0 && c.nominalFreq < 1000)) c.nominalFreq = 50;
+        const nr = parseInt(L[ri]) || 0, rl = Math.max(nr, 1); c.rates = [];
+        for (let k = 0; k < rl; k++) { const rp = (L[ri + 1 + k] || '').split(','); c.rates.push({ samp: parseFloat(rp[0]) || 0, endsamp: parseInt(rp[1]) || 0 }); }
+        if (nr > 0 && c.rates[0].samp > 0) c.sampleRate = c.rates[0].samp;
+        const si = ri + 1 + rl; let st = (L[si] || '').trim(), tr = (L[si + 1] || '').trim(); if (is1991) { st = convert1991Date(st); tr = convert1991Date(tr); }
+        c.startTimeSec = (parseComtradeTime(st) - parseComtradeTime(tr)) / 1e6; if (!isFinite(c.startTimeSec)) c.startTimeSec = 0; c.triggerTimeStr = tr || '--';
+        const ft = (L[si + 2] || '').trim().toUpperCase(); c.isBinary = L.some(l => l.trim().toUpperCase() === 'BINARY');
+        c.fileType = ['ASCII', 'BINARY', 'BINARY32', 'FLOAT32'].includes(ft) ? ft : (c.isBinary ? 'BINARY' : 'ASCII'); c.isBinary = c.fileType !== 'ASCII';
+        c.timeMult = parseFloat(L[si + 3]) || 1;
+        const keep = { cfgData, filesLoaded, datCache }; let dec;
+        try { cfgData = c; filesLoaded = { cfg: cfgText, dat: datBuf }; datCache = null; dec = getDecodedDat(); }
+        finally { cfgData = keep.cfgData; filesLoaded = keep.filesLoaded; datCache = keep.datCache; }
+        if (!dec || !dec.n) throw new RecordFileError('The DAT file holds no complete sample for the channels this CFG lists.');
+        c.sampleRate = dec.resampled ? dec.rate : c.sampleRate;
+        c.t = Float64Array.from(dec.t, x => x + c.startTimeSec);   // seconds from the trigger
+        c.val = c.analogs.map((a, ch) => { const f = a.ps === 'S' ? a.primary / a.secondary : 1, src = dec.raw[ch], out = new Float32Array(dec.n); for (let k = 0; k < dec.n; k++) out[k] = (src[k] * a.a + a.b) * f; return out; });   // primary values
+        return c;
+    }
+    // the first sample where the one-cycle change of any of the given signals stands out (the inception rule of faTiming)
+    function extInception(arrs, N) {
+        const n = arrs.length ? arrs[0].length : 0, d = new Float64Array(n);
+        for (let k = N; k < n; k++) { let m = 0; for (const a of arrs) { const x = Math.abs(a[k] - a[k - N]); if (x > m) m = x; } d[k] = m; }
+        let pre = 0, peak = 0; for (let k = N; k < Math.min(n, 2 * N); k++) pre = Math.max(pre, d[k]); for (let k = N; k < n; k++) peak = Math.max(peak, d[k]);
+        if (!(peak > 0)) return -1; const thr = Math.max(4 * pre, 0.08 * peak);
+        let k0 = -1; for (let k = 2 * N; k < n - 2; k++) if (d[k] > thr && d[k + 1] > thr) { k0 = k; break; }
+        if (k0 > 0) while (k0 > 2 * N && d[k0 - 1] > Math.max(2 * pre, 0.25 * thr)) k0--;
+        return k0;
+    }
+    const isCurrentUnit = (u) => /^[kKMmµu]?A$/.test((u || '').trim());
+    let extRec = null;
+    function thisRecordInception() {   // seconds from the trigger, from the currents of the open record
+        const N = Math.max(4, Math.round(cfgData.sampleRate / cfgData.nominalFreq)), f = timeUnit === 'ms' ? 1000 : 1;
+        let arrs = []; const ig = zvGroups().A.find(x => x.g.name === faState.i) || zvGroups().A[0];
+        if (ig) arrs = ig.g.indices.map(i => signalData[i]).filter(Boolean);
+        if (!arrs.length) for (let i = 0; i < cfgData.originalNumA; i++) if (isCurrentUnit(cfgData.analogs[i].units) && signalData[i]) arrs.push(signalData[i]);
+        const k = extInception(arrs, N); return k >= 0 ? timeData[k] / f : null;
+    }
+    function extInfo() {
+        const m = document.getElementById('extInModal'), r = extRec; if (!r) return;
+        const i = parseInt(m.querySelector('#extInCh').value), N = Math.max(4, Math.round(r.sampleRate / r.nominalFreq));
+        const curr = r.analogs.map((a, k) => k).filter(k => isCurrentUnit(r.analogs[k].units));
+        const k0 = extInception(curr.map(k => r.val[k]), N), tOther = k0 >= 0 ? r.t[k0] : null, tThis = thisRecordInception();
+        r.tOther = tOther; r.tThis = tThis;
+        const extra = parseFloat(m.querySelector('#extInOffset').value) || 0, fmt = (x) => x === null ? 'not found' : (x * 1000).toFixed(1) + ' ms';
+        r.shift = (tThis !== null && tOther !== null ? tOther - tThis : 0) - extra / 1000;
+        m.querySelector('#extInSync').innerHTML = `Fault inception: this record <b>${fmt(tThis)}</b>, other record <b>${fmt(tOther)}</b> (from each trigger).` +
+            (tThis === null || tOther === null ? ' <b>One inception was not found: the triggers are lined up instead.</b>' : '') +
+            ` The other record is moved by <b>${(-r.shift * 1000).toFixed(1)} ms</b>.`;
+        if (!m.querySelector('#extInName').dataset.typed) m.querySelector('#extInName').value = getUniqueName(`IN ${r.stationName}`.replace(/\(\s*\)/g, '').replace(/CH\d+/ig, '').trim().slice(0, 40));
+        m.querySelector('#extInAdd').disabled = !(i >= 0);
+    }
+    function openExtIn() {
+        if (!cfgData) return; const m = document.getElementById('extInModal'); extRec = null;
+        m.querySelector('#extInFile').textContent = 'No record chosen'; m.querySelector('#extInRest').style.display = 'none';
+        m.querySelector('#extInOffset').value = '0'; delete m.querySelector('#extInName').dataset.typed; m.style.display = 'flex';
+    }
+    function pickExtIn(files) {
+        const m = document.getElementById('extInModal'); files = [...files];
+        const byExt = (e) => files.find(f => f.name.toLowerCase().endsWith('.' + e));
+        const cff = byExt('cff'), cfg = byExt('cfg'), dat = byExt('dat');
+        if (!cff && !(cfg && dat)) { alert('Choose the CFG and the DAT file of the other record together (or one CFF file).'); return; }
+        const rd = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsArrayBuffer(f); });
+        (cff ? rd(cff).then(buf => { const part = splitCff(buf); if (!part) throw new RecordFileError('The CFF file has no CFG / DAT section markers.'); return [part.cfg, part.dat]; })
+             : Promise.all([rd(cfg), rd(dat)]).then(([c, d]) => [decodeCfgBytes(new Uint8Array(c)), d]))
+        .then(([cfgText, dat]) => {
+            const r = readOtherRecord(cfgText, dat); extRec = r;
+            const cur = r.analogs.map((a, k) => ({ a, k })).filter(x => isCurrentUnit(x.a.units));
+            if (!cur.length) { extRec = null; alert('The other record has no current channel.'); return; }
+            const best = cur.find(x => /(^|[^a-z])(in|i0|3i0|ie|ir|ig|ires|residual|neutral|earth|ground)([^a-z]|$)/i.test(x.a.name)) || cur[cur.length - 1];
+            m.querySelector('#extInCh').innerHTML = cur.map(x => `<option value="${x.k}"${x === best ? ' selected' : ''}>${escapeHtml(x.a.name)} [${escapeHtml(x.a.units)}]</option>`).join('');
+            m.querySelector('#extInFile').textContent = `${(cff || cfg).name} · ${r.stationName} · trigger ${r.triggerTimeStr}`;
+            m.querySelector('#extInRest').style.display = ''; extInfo();
+        }).catch(err => { console.error(err); extRec = null; alert('The other record could not be read: ' + (err && err.message ? err.message : err)); });
+    }
+    function addExtIn() {
+        const m = document.getElementById('extInModal'), r = extRec; if (!r || !cfgData) return; extInfo();
+        const i = parseInt(m.querySelector('#extInCh').value), name = m.querySelector('#extInName').value.trim();
+        if (!name) { alert('Enter a name for the new channel.'); return; }
+        if (isNameTaken(name)) { alert('Name already in use. Please choose a unique name.'); return; }
+        const src = r.val[i], t = r.t, n = timeData.length, out = new Float32Array(n), f = timeUnit === 'ms' ? 1000 : 1; let j = 0, outside = 0;
+        for (let k = 0; k < n; k++) {
+            const tk = timeData[k] / f + r.shift;   // the other record's time that lines up with this sample
+            if (tk < t[0] || tk > t[t.length - 1]) { out[k] = 0; outside++; continue; }
+            while (j < t.length - 2 && t[j + 1] <= tk) j++;
+            const sp = t[j + 1] - t[j], w = sp > 0 ? Math.min(Math.max((tk - t[j]) / sp, 0), 1) : 0; out[k] = src[j] + (src[j + 1] - src[j]) * w;
+        }
+        const a = r.analogs[i];
+        virtualSignals.push({ type: 'ext', id: 'vs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), name, unit: a.units, primary: a.primary, secondary: a.secondary, ps: 'P',
+            from: `${r.stationName} · ${a.name}`, shiftMs: +(r.shift * 1000).toFixed(3), data: extB64(out) });
+        faState.ip = name.replace(/\(\s*\)/g, '').replace(/CH\d+/i, '').trim();   // Fault Analysis takes it as the parallel line IN
+        m.style.display = 'none'; extRec = null; processDataAndRender(true); saveViewState();
+        const fm = document.getElementById('faultModal'); if (fm && fm.style.display === 'flex') openFaultAnalysis();
+        if (outside) showToast(`<b>${escapeHtml(name)}</b>: ${outside} samples fall outside the other record and are set to zero.`, 'toast-manual');
+    }
     function openCtSum() {
         if (!cfgData) return; const list = ctSumGroups();
         if (list.length < 2) { alert('Two 3-phase current groups are needed. Group the phase currents of each CT first (Tools, Group signals).'); return; }
@@ -2616,11 +2767,31 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
 
     document.getElementById('saveConfigBtn').addEventListener('click', () => { saveConfiguration(); });
 
+    // why a JSON file cannot be used as a configuration for the open record, or '' when it can
+    function configProblem(c) {
+        if (!c || typeof c !== 'object' || Array.isArray(c)) return 'it is not a configuration saved by Comtrade Analyzer.';
+        const keys = ['virtualSignals', 'customGroups', 'colorMap', 'globalIsComplexMap', 'hiddenAnalogs', 'deletedAnalogs', 'digitalVisible'];
+        if (!keys.some(k => k in c)) return FA_PARAMS.some(k => k in c) ? 'it holds line parameters; import it in Fault Analysis, Line parameters.' : 'it is not a configuration saved by Comtrade Analyzer.';
+        const arr = (k) => !(k in c) || Array.isArray(c[k]), obj = (k) => !(k in c) || (c[k] && typeof c[k] === 'object' && !Array.isArray(c[k]));
+        if (!arr('virtualSignals') || !arr('customGroups') || !arr('hiddenAnalogs') || !arr('deletedAnalogs') || !obj('colorMap') || !obj('globalIsComplexMap')) return 'its contents are not in the configuration format.';
+        if (!cfgData) return '';
+        const n = cfgData.originalAnalogs.length;
+        if (Array.isArray(c.deletedAnalogs) && c.deletedAnalogs.length !== n) return `it was saved for a record with ${c.deletedAnalogs.length} analog channels; this record has ${n}.`;
+        const names = new Set(cfgData.originalAnalogs.map(ch => ch.name));
+        (c.virtualSignals || []).forEach(v => { if (v && v.name) names.add(v.name); (v && v.channelNames || []).forEach(x => names.add(x)); });
+        const miss = [...new Set((c.customGroups || []).flatMap(g => (g && Array.isArray(g.channelNames) ? g.channelNames : [])).filter(x => !names.has(x)))];
+        if (miss.length) return `its groups use signals this record does not have (${miss.slice(0, 5).join(', ')}${miss.length > 5 ? ' …' : ''}).`;
+        const srcBad = (c.virtualSignals || []).some(v => v && [v.source, v.s1, v.s2].concat(v.indices || []).some(i => typeof i === 'number' && (i < 0 || i >= n + (c.virtualSignals || []).length * 3)));
+        if (srcBad) return 'its traces refer to channels this record does not have.';
+        return '';
+    }
     function loadConfig(file) {
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
                 const config = JSON.parse(e.target.result);
+                // 1.47.0 (sheet SN 56.8): only a configuration saved by this app, and only for a record with the same channels
+                const bad = configProblem(config); if (bad) { alert('This JSON file was not loaded: ' + bad); return; }
                 virtualSignals = config.virtualSignals || []; customGroups = config.customGroups || []; colorMap = config.colorMap || {}; digitalVisible = true;   // digital events are no longer in the Visibility list (fold the chart instead)
                 globalIsComplexMap = config.globalIsComplexMap || {};
                 if (config.hiddenAnalogs && cfgData) { config.hiddenAnalogs.forEach((h, i) => { if (cfgData.analogs[i]) cfgData.analogs[i].hidden = h; if (cfgData.originalAnalogs[i]) cfgData.originalAnalogs[i].hidden = h; }); }
@@ -2718,29 +2889,19 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     filesLoaded.baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-                    const buffer = e.target.result; const bytes = new Uint8Array(buffer); const headLength = Math.min(bytes.length, 2 * 1024 * 1024);
-                    const headText = new TextDecoder('iso-8859-1').decode(bytes.subarray(0, headLength));
-                    const cfgMatch = headText.match(/---\s*file type:\s*CFG\s*---/i); const datMatch = headText.match(/---\s*file type:\s*DAT\b[^\r\n]*?---/i);   // 2013 CFF: 'DAT ASCII' or 'DAT BINARY: <bytes>' (1.39.2)
-                    if (cfgMatch && datMatch) {
-                        const cfgStart = cfgMatch.index + cfgMatch[0].length; const nextSecMatch = headText.substring(cfgStart).match(/---\s*file type:/i);
-                        const cfgEnd = nextSecMatch ? cfgStart + nextSecMatch.index : datMatch.index;
-                        // 1.45.1: the CFG part is UTF-8 (2013 standard), so station and channel names in any script show right. The markers are
-                        // found in the Latin-1 text, where one character is one byte; a CFG part that is not valid UTF-8 stays Latin-1 as before.
-                        let cfgText; try { cfgText = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(cfgStart, cfgEnd)); } catch (err) { cfgText = headText.substring(cfgStart, cfgEnd); }
-                        filesLoaded.cfg = cfgText.replace(/^\uFEFF/, '').trim();
-                        let datLineEnd = datMatch.index + datMatch[0].length; while (datLineEnd < bytes.length && (bytes[datLineEnd] === 13 || bytes[datLineEnd] === 10)) { datLineEnd++; }
-                        filesLoaded.dat = buffer.slice(datLineEnd); openRecordFiles();
-                    } else { alert("Invalid CFF file format or section markers missing."); }
+                    const part = splitCff(e.target.result);
+                    if (part) { filesLoaded.cfg = part.cfg; filesLoaded.dat = part.dat; openRecordFiles(); }
+                    else { alert("Invalid CFF file format or section markers missing."); }
                 };
                 reader.readAsArrayBuffer(file); return;
             }
             const reader = new FileReader();
             reader.onload = (e) => {
-                if (ext === 'cfg') { filesLoaded.cfg = e.target.result; filesLoaded.baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name; }
+                if (ext === 'cfg') { filesLoaded.cfg = decodeCfgBytes(new Uint8Array(e.target.result)); filesLoaded.baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name; }
                 else if (ext === 'dat') filesLoaded.dat = e.target.result; 
                 if (filesLoaded.cfg && filesLoaded.dat) openRecordFiles();
             };
-            if (ext === 'cfg') reader.readAsText(file); else if (ext === 'dat') reader.readAsArrayBuffer(file);
+            if (ext === 'cfg') reader.readAsArrayBuffer(file); else if (ext === 'dat') reader.readAsArrayBuffer(file);
         });
     }
 
@@ -2950,7 +3111,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         cfgData.isBinary = cfgLines.some(l => l.trim().toUpperCase() === 'BINARY');
 
         for (let i = 2; i < 2 + numA; i++) {
-            const parts = cfgLines[i].split(','); let rawUnit = parts[4].replace(/ /g, ''); let a = parseFloat(parts[5]); let b = parseFloat(parts[6]);
+            const parts = cfgLines[i].split(','); let rawUnit = normUnitText(parts[4]); /* 1.47.0: Russian / German / spelled-out units (SN 56.10) */ let a = parseFloat(parts[5]); let b = parseFloat(parts[6]);
             let unitUpper = rawUnit.toUpperCase(); let unitMult = 1;
             // 1.45.1: a lower-case m is milli (mA, mV), checked before upper-casing; an upper-case M stays mega (MA, MV)
             if (/^m[AaVv]$/.test(rawUnit)) { unitMult = 0.001; rawUnit = rawUnit[1].toUpperCase(); }
@@ -2967,7 +3128,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             const e = sigEdits[k], i = parseInt(k), ch = cfgData.analogs[i]; if (!ch || !e) return;
             const parts = cfgLines[2 + i].split(',');
             if (e.name) ch.name = e.name;
-            const u = sigUnitParse(e.unit || parts[4].replace(/ /g, '')), f = (parseFloat(e.k) || 1) * u.mult;
+            const u = sigUnitParse(e.unit || parts[4]), f = (parseFloat(e.k) || 1) * u.mult;
             ch.units = u.base; ch.a = parseFloat(parts[5]) * f; ch.b = parseFloat(parts[6]) * f;
         });
         // 1.45.1: two analog channels with the same name (e.g. two "IA") would share hide / delete / group settings, which are
@@ -3022,7 +3183,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
         // and the Fault Analysis line parameters (typed or imported) are cleared. (A configuration JSON's groups, colours and
         // traces were already dropped above.) Not for a refresh or an L / R tab switch (restoreState), nor for a record opened in
         // the R tab, which shares the local end's line parameters.
-        if (!restoreState && !pend) { zvState.rio = null; if (recTab !== 'R') FA_PARAMS.forEach(k => { faState[k] = ''; }); }   // the R tab keeps the shared line
+        if (!restoreState && !pend) { zvState.rio = null; if (recTab !== 'R') FA_PARAMS.concat(['lpNote']).forEach(k => { faState[k] = ''; }); }   // the R tab keeps the shared line
         if (restoreState) {
             applyWorkspaceState(restoreState);
             processDataAndRender(restoreState.cursor1 !== null && restoreState.cursor1 !== undefined);
@@ -3101,7 +3262,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             virtualSignals: virtualSignals, customGroups: customGroups, colorMap: colorMap, globalIsComplexMap: globalIsComplexMap,
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
-            controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rocofWindow: sel('rocofWindowSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect'), phaseSeq: sel('phaseSeqSelect') },
+            controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rocofWindow: sel('rocofWindowSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect'), phaseSeq: sel('phaseSeqSelect'), chartVal: sel('chartValSelect') },
             zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), removed: [...viewRemoved], order: sectionOrder.slice(), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
@@ -3200,9 +3361,36 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     // ---- Edit signals (1.46.0, sheet SN 56.4): rename the record's analog signals, change their units and apply a scale factor.
     // The signal itself changes (no new trace). A signal that a calculation already uses (a math / scaled / transformed
     // trace, sequence components, summed CTs, the AFC source or the angle reference) is locked until that is removed.
+    // 1.47.0 (sheet SN 56.10): units written in Russian (кВ, А, Гц, Вт, вар, Ом ...), German or spelled out in English
+    // (Volt, kiloVolt, Ampere, Amps, Hertz, Watt, Ohm ...) are read as the usual symbols, so voltage, current, power,
+    // frequency and impedance are recognised (axis labels, 3-phase groups, Fault Analysis). Other units are kept as written.
+    // 1.47.0 (sheet SN 56.10): a CFG that is not UTF-8 is read as Windows-1251 when its non-ASCII bytes form Cyrillic words
+    // (Russian relays and recorders), otherwise as Windows-1252 (German and other Western text). UTF-8 files read as before.
+    function decodeCfgBytes(bytes) {
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { }
+        let hi = 0, run = 0;
+        for (let i = 0; i < bytes.length; i++) { const b = bytes[i]; if (b >= 0xC0) { hi++; if (i > 0 && bytes[i - 1] >= 0xC0) run++; } }
+        const enc = hi && run * 2 >= hi ? 'windows-1251' : 'windows-1252';
+        try { return new TextDecoder(enc).decode(bytes); } catch (e) { return new TextDecoder('iso-8859-1').decode(bytes); }
+    }
+    function normUnitText(raw) {
+        let u = String(raw || '').replace(/\s+/g, '').replace(/[\[\]()"']/g, ''); if (!u) return u;
+        // spelled-out units, English, German and Russian (prefix kilo / mega / milli kept)
+        const words = [[/^(volts?|volt)$/i, 'V'], [/^(amperes?|amps?|ampere)$/i, 'A'], [/^hertz$/i, 'Hz'], [/^watts?$/i, 'W'], [/^voltamperes?$/i, 'VA'], [/^(ohms?)$/i, 'Ohm'], [/^(grad|degrees?)$/i, '°'], [/^вольта?$/i, 'V'], [/^ампера?$/i, 'A'], [/^герца?$/i, 'Hz'], [/^ватта?$/i, 'W'], [/^ома?$/i, 'Ohm'], [/^градусов?$/i, '°']];
+        const pre = u.match(/^(kilo|mega|milli|кило|мега|милли)(.+)$/i), core = pre ? pre[2] : u, pk = pre ? { kilo: 'k', mega: 'M', milli: 'm', 'кило': 'k', 'мега': 'M', 'милли': 'm' }[pre[1].toLowerCase()] : '';
+        for (const [re, sym] of words) if (re.test(core)) return pk + sym;
+        // Russian (Cyrillic) symbols and prefixes; upper-case М is mega, lower-case м milli
+        if (/[\u0400-\u04FF]/.test(u)) {
+            const ru = { 'кВА': 'kVA', 'МВА': 'MVA', 'ВА': 'VA', 'кВт': 'kW', 'МВт': 'MW', 'Вт': 'W', 'Мвар': 'Mvar', 'квар': 'kvar', 'вар': 'var', 'кВ': 'kV', 'МВ': 'MV', 'мВ': 'mV', 'В': 'V',
+                'кА': 'kA', 'мА': 'mA', 'А': 'A', 'Гц/с': 'Hz/s', 'Гц': 'Hz', 'кОм': 'kOhm', 'Ом': 'Ohm', 'град': '°', 'с': 's' };
+            if (ru[u]) return ru[u];
+            const low = Object.keys(ru).find(k => k.toLowerCase() === u.toLowerCase() && !/^М/.test(k) && !/^м/.test(k)); if (low) return ru[low];
+        }
+        return u;
+    }
     let sigEdits = {};   // { CFG channel index: { name, unit, k } }, only what differs from the CFG
     function sigUnitParse(raw) {   // as the CFG reader: a prefix k / M / m becomes a factor on the values, the unit keeps its base
-        raw = String(raw || '').replace(/ /g, ''); const up = raw.toUpperCase();
+        raw = normUnitText(raw); const up = raw.toUpperCase();
         if (/^m[AaVv]$/.test(raw)) return { base: raw[1].toUpperCase(), mult: 0.001 };
         const map = { KA: ['A', 1e3], KV: ['V', 1e3], MA: ['A', 1e6], MV: ['V', 1e6], KVA: ['VA', 1e3], MVA: ['VA', 1e6] };
         return map[up] ? { base: map[up][0], mult: map[up][1] } : { base: raw, mult: 1 };
@@ -3319,7 +3507,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             s.value = v;
         };
         if (c.scalingMode) { const r = document.querySelector(`input[name="scalingMode"][value="${c.scalingMode}"]`); if (r) r.checked = true; }
-        setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rocofWindowSelect', c.rocofWindow); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle); setSelect('phaseSeqSelect', c.phaseSeq || 'ABC'); setPhaseSeq();
+        setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rocofWindowSelect', c.rocofWindow); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle); setSelect('phaseSeqSelect', c.phaseSeq || 'ABC'); setPhaseSeq(); setSelect('chartValSelect', c.chartVal || 'auto');
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
         const sec = state.sections || {}; viewRemoved = new Set(Array.isArray(sec.removed) ? sec.removed : []); sectionOrder = Array.isArray(sec.order) ? sec.order.filter(id => SECTION_NAMES[id]) : []; paintViewRemoved(); tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
@@ -3450,7 +3638,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
     function switchRecTab(t) {
         if (!cfgData || t === recTab) return;
         saveViewState();
-        const carry = recCarry(), from = recTab, shared = {}; FA_PARAMS.concat(['units', 'twoEndSel', 'pre', 'at']).forEach(k => { shared[k] = faState[k]; });
+        const carry = recCarry(), from = recTab, shared = {}; FA_PARAMS.concat(['units', 'twoEndSel', 'pre', 'at', 'lpNote']).forEach(k => { shared[k] = faState[k]; });
         persistDbRequest('readonly', store => store.get(recKey(t))).then(record => {
             if (!record || !record.cfg || !record.dat) { pendingRecTab = { t, carry, shared, at: Date.now() }; showRecHome(t); return; }
             recTab = t; try { sessionStorage.setItem(REC_TAB_KEY, t); } catch (e) {}
@@ -3927,7 +4115,10 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
     function recordInfoData() {
         const L = filesLoaded.cfg.split('\n').map(l => l.trim().replace(/\r/g, '')), h = L[0].split(',');
         const nA = cfgData.originalNumA || cfgData.numA, an = [];
-        for (let i = 2; i < 2 + nA && i < L.length; i++) { const p = L[i].split(','); an.push({ n: (p[1] || '').trim(), ph: (p[2] || '').trim(), u: (p[4] || '').trim(), pri: parseFloat(p[10]), sec: parseFloat(p[11]), ps: (p[12] || '').trim().toUpperCase() || 'S' }); }
+        for (let i = 2; i < 2 + nA && i < L.length; i++) { const p = L[i].split(','); an.push({ n: (p[1] || '').trim(), ph: (p[2] || '').trim(), u: normUnitText((p[4] || '').trim()), pri: parseFloat(p[10]), sec: parseFloat(p[11]), ps: (p[12] || '').trim().toUpperCase() || 'S' }); }
+        // 1.47.0 (sheet SN 56.4): signals changed with Tools → Edit signals show their new name and unit (the CFG's are gone)
+        const edN = Object.keys(sigEdits || {}).length;
+        Object.keys(sigEdits || {}).forEach(k => { const e = sigEdits[k], a = an[+k]; if (!a || !e) return; if (e.name) a.n = e.name; if (e.unit) a.u = e.unit; if (e.k && e.k !== 1) a.k = e.k; });
         const fmtN = (x) => isFinite(x) ? (Math.abs(x) >= 1000 && x % 1000 === 0 ? (x / 1000) + 'k' : String(+x.toFixed(4))) : '?';
         const ratios = (re) => { const m = new Map(); an.filter(a => re.test(a.u)).forEach(a => { const k = fmtN(a.pri) + ' / ' + fmtN(a.sec); if (!m.has(k)) m.set(k, []); m.get(k).push(a.n); }); return [...m].map(([k, n]) => `<span title="${escapeHtml(n.join(', '))}">${k}</span> <small>(${n.length} ch)</small>`).join('<br>') || '--'; };
         const ps = [...new Set(an.map(a => a.ps))], psTxt = ps.length === 1 ? (ps[0] === 'P' ? 'Primary values' : 'Secondary values') : 'Mixed (primary and secondary channels)';
@@ -3944,13 +4135,14 @@ ${t.warn.map(w => `<div class="fa-warn">${w}</div>`).join('')}<div class="fa-hin
             ['Values recorded as', psTxt],
             ['CT ratio (pri / sec)', ratios(/^k?A$/i)], ['VT ratio (pri / sec)', ratios(/^k?V$/i)]
         ];
+        if (edN) rows.push(['Edited signals', `${edN} (name, unit or scale changed in Tools → Edit signals; the CFG's own values are listed there)`]);
         const miss = missingSamplesList(); if (miss.length) rows.push(['Missing samples', escapeHtml(miss.join(', ')) + ' (bridged by a straight line)']);
         return { rows, an };
     }
     function openRecordInfo() {
         if (!cfgData) return; const d = recordInfoData();
         document.getElementById('recInfoBody').innerHTML = `<table class="ri-table">${d.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
-<details><summary>Analog channels (${d.an.length})</summary><table class="ri-table"><thead><tr><th>#</th><th>Name</th><th>Phase</th><th>Unit</th><th>Primary</th><th>Secondary</th><th>P/S</th></tr></thead><tbody>${d.an.map((a, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(a.n)}</td><td>${escapeHtml(a.ph)}</td><td>${escapeHtml(a.u)}</td><td>${isFinite(a.pri) ? a.pri : ''}</td><td>${isFinite(a.sec) ? a.sec : ''}</td><td>${a.ps}</td></tr>`).join('')}</tbody></table></details>`;
+<details><summary>Analog channels (${d.an.length})</summary><table class="ri-table"><thead><tr><th>#</th><th>Name</th><th>Phase</th><th>Unit</th><th>Primary</th><th>Secondary</th><th>P/S</th></tr></thead><tbody>${d.an.map((a, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(a.n)}</td><td>${escapeHtml(a.ph)}</td><td>${escapeHtml(a.u)}${a.k ? ' &times;' + a.k : ''}</td><td>${isFinite(a.pri) ? a.pri : ''}</td><td>${isFinite(a.sec) ? a.sec : ''}</td><td>${a.ps}</td></tr>`).join('')}</tbody></table></details>`;
         document.getElementById('recInfoModal').style.display = 'flex';
     }
 
@@ -4018,7 +4210,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.46.0', APP_RELEASE = '18 Dec 2026';
+    const APP_VERSION = '1.47.0', APP_RELEASE = '18 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -4497,6 +4689,16 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                     customGroups.push({ name: vs.name, indices: lastIndices, channelNames: vs.channelNames, isVirtual: true, hidden: false, vsId: vs.id }); vs.groupCreated = true;
                 }
             }
+            else if (vs.type === 'ext') {
+                // 1.47.0 (sheet SN 29.29): a current taken from another record (Fault Analysis, Parallel Line Effect); its samples
+                // are kept in primary amperes on this record's time grid, already shifted to line up the two fault inceptions
+                const arr = extSignalSamples(vs); if (!arr || arr.length !== timeData.length) return;
+                if (document.querySelector('input[name="scalingMode"]:checked').value === 'S') { const f = (vs.secondary || 1) / (vs.primary || 1); for (let i = 0; i < arr.length; i++) arr[i] *= f; }
+                const newIdx = signalData.length; signalData.push(arr); channelMetadata.push({ unit: vs.unit, maxAbs: 0 });
+                cfgData.analogs.push({ index: newIdx + 1, name: vs.name, units: vs.unit, a: 1, b: 0, primary: vs.primary, secondary: vs.secondary, ps: 'P',
+                    hidden: hiddenMap[vs.name] || false, deleted: deletedMap[vs.name] || false, isComplex: false, complexData: null, isRatio: false });
+                cfgData.numA++;
+            }
             else if (vs.type === 'scale') {
                 const srcArr = signalData[vs.source]; const len = timeData.length; const arr = new Float32Array(len);
                 for (let i = 0; i < len; i++) arr[i] = srcArr[i] * vs.mult;
@@ -4797,6 +4999,18 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // Values at the mouse's time, shown when the mouse rests near a curve: the time on the first line, then one
     // line per signal on the chart (one for a single chart, one per signal for a group), with the curve closest
     // to the mouse highlighted and marked with a dot.
+    // 1.47.0 (sheet SN 56.9): with Chart = RMS, a voltage or current curve shows magnitude ∠ angle (against the Ref Angle, as
+    // the value tables: absolute, or the chosen signal at C1)
+    function hoverAngle(rw) {
+        const i = rw.ds.phIdx; if (i === undefined || !cfgData || !cfgData.analogs[i]) return '';
+        const fft = parseInt(document.getElementById('fftWindowSelect').value) || 1, ph = getPhasorForChannel(i, fft), k = getIndexForTime(rw.pt.x);
+        if (!ph || k < 0 || !isFinite(ph.r[k])) return '';
+        let a = Math.atan2(ph.i[k], ph.r[k]) * 180 / Math.PI;
+        const ref = parseInt(document.getElementById('refAngleSelect').value), k1 = getIndexForTime(cursor1);
+        if (ref >= 0 && cfgData.analogs[ref] && k1 >= 0) { const pr = getPhasorForChannel(ref, fft); if (pr) a -= Math.atan2(pr.i[k1], pr.r[k1]) * 180 / Math.PI; }
+        a = ((a + 180) % 360 + 360) % 360 - 180; if (a <= -180) a += 360;
+        return ` &ang;${a.toFixed(1)}&deg;`;
+    }
     function showNearestValue(chart, e) {
         const xs = chart.scales.x, ys = chart.scales.y, a = chart.chartArea;
         if (e.offsetX < a.left || e.offsetX > a.right || e.offsetY < a.top || e.offsetY > a.bottom) return;
@@ -4818,7 +5032,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const fmt = (y) => !isFinite(y) ? '--' : Math.abs(y) >= 1000 ? y.toFixed(1) : y.toFixed(3);
         valueTip.classList.add('hover-values');
         valueTip.innerHTML = `<div class="hv-time"><span class="hv-time-lbl">Time</span>${best.pt.x.toFixed(3)} ${escapeHtml(timeUnit)}</div>` + rows.map(rw =>
-            `<div class="hv-row${rw === best.row ? ' hv-near' : ''}"><span class="hv-sw" style="background:${escapeHtml(rw.ds.borderColor)}"></span><span>${escapeHtml(rw.ds.label || '')}</span><span class="hv-val">${fmt(rw.pt.y)} ${escapeHtml(rw.ds.unit || '')}</span></div>`).join('');
+            `<div class="hv-row${rw === best.row ? ' hv-near' : ''}"><span class="hv-sw" style="background:${escapeHtml(rw.ds.borderColor)}"></span><span>${escapeHtml(rw.ds.label || '')}</span><span class="hv-val">${fmt(rw.pt.y)} ${escapeHtml(rw.ds.unit || '')}${hoverAngle(rw)}</span></div>`).join('');
         valueDot.style.background = best.ds.borderColor; valueDot.style.left = px + 'px'; valueDot.style.top = py + 'px'; valueDot.style.display = 'block';
         valueTip.style.display = 'block';
         const w = valueTip.offsetWidth, h = valueTip.offsetHeight;
@@ -5068,6 +5282,19 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         apply(); actionBox.appendChild(btn);
     }
 
+    // 1.47.0 (sheet SN 56.9): the Chart setting. As set: each chart by its C / A switch (as before). Instantaneous: every
+    // signal as samples (a complex trace as its instantaneous form). RMS: voltages and currents (and complex traces) as
+    // the fundamental phasor magnitude, and the hover read-out adds the angle. Frequency, ROCOF and other scalars: samples.
+    function chartSource(ch, idx) {
+        const mode = (document.getElementById('chartValSelect') || {}).value || 'auto', inst = signalData[idx];
+        const asSet = { arr: ch.isComplex && ch.complexData ? ch.complexData.mag : inst, rms: false };
+        if (mode === 'inst') return ch.isComplex && inst && inst.length === timeData.length ? { arr: inst, rms: false } : asSet;
+        if (mode === 'rms') {
+            const vec = /^(V|A)$/.test(sigKind(ch.units)) && !isFreqChannel(idx);
+            if (vec || ch.isComplex) { const ph = ch.complexData || getPhasorForChannel(idx, parseInt(document.getElementById('fftWindowSelect').value) || 1); if (ph && ph.mag) return { arr: ph.mag, rms: true }; }
+        }
+        return asSet;
+    }
     function createChartRow(channel, idx, cleanName) {
         const row = document.createElement('div'); row.className = 'chart-row'; row.id = `row-A-${idx}`;
         if (channel.hidden) row.style.display = 'none';
@@ -5145,12 +5372,12 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
         if (isFreq && !channel.isComplex) { fitFreqRows(canvasContainer); requestAnimationFrame(() => fitFreqRows(canvasContainer)); }
 
-        const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
+        const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const cs = chartSource(channel, idx), sourceArr = cs.arr;
         for(let i=0; i<timeData.length; i++) chartFormattedData[i] = { x: timeData[i], y: sourceArr[i] / scale };
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
         const yAxisLabel = getAxisLabel(idx);
         const chart = new Chart(ctx, {
-            type: 'line', data: { datasets: [{ label: cleanName, unit: channelMetadata[idx].unit, data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5 }] },
+            type: 'line', data: { datasets: [{ label: cleanName, unit: channelMetadata[idx].unit, data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5, phIdx: cs.rms ? idx : undefined }] },
             options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor(), includeBounds: false, callback: timeTickLabel } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         colorPicker.addEventListener('input', (e) => { chart.data.datasets[0].borderColor = e.target.value; titleText.style.color = e.target.value; colorMap[mapKey] = e.target.value; chart.update('none'); });
@@ -5185,9 +5412,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const span = document.createElement('span'); span.style.color = col; span.textContent = `${cleanName}`;
             wrapper.appendChild(picker); wrapper.appendChild(span); titleBox.appendChild(wrapper);
             
-            const scale = channelScales[cIdx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = ch.isComplex && ch.complexData ? ch.complexData.mag : signalData[cIdx];
+            const scale = channelScales[cIdx] || 1; const chartFormattedData = new Array(timeData.length); const cs = chartSource(ch, cIdx), sourceArr = cs.arr;
             for(let k=0; k<timeData.length; k++) chartFormattedData[k] = { x: timeData[k], y: sourceArr[k] / scale };
-            datasets.push({ label: cleanName, unit: channelMetadata[cIdx].unit, data: chartFormattedData, borderColor: col, borderWidth: 1.5 });
+            datasets.push({ label: cleanName, unit: channelMetadata[cIdx].unit, data: chartFormattedData, borderColor: col, borderWidth: 1.5, phIdx: cs.rms ? cIdx : undefined });
         });
         
         header.appendChild(titleBox);
@@ -6235,9 +6462,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const btns = document.createElement('div'); btns.className = 'hv-title-btns'; btns.appendChild(hb); t.appendChild(btns);
             const pair = document.createElement('div'); pair.className = 'pv-pair';
             card.cv = []; card.legend = [];
-            [1, 2].forEach(n => {
+            [1, 2, 3].forEach(n => {   // 1.47.0 (sheet SN 27.9): a third diagram, C1 − C2
                 const col = document.createElement('div'); col.className = 'pv-col';
-                const lbl = document.createElement('div'); lbl.className = n === 1 ? 'pv-lbl c1' : 'pv-lbl c2'; col.appendChild(lbl);
+                const lbl = document.createElement('div'); lbl.className = n === 1 ? 'pv-lbl c1' : n === 2 ? 'pv-lbl c2' : 'pv-lbl c12'; col.appendChild(lbl);
                 const cv = document.createElement('canvas'); cv.className = 'pv-canvas'; col.appendChild(cv);
                 const lg = document.createElement('div'); lg.className = 'pv-legend'; col.appendChild(lg);
                 pair.appendChild(col); card.cv.push({ cv, lbl }); card.legend.push(lg);
@@ -6264,9 +6491,12 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const names = card.indices.map(cleanChName);
             const vals = card.indices.map(i => phasorVals[i]);
             let maxM = 0; vals.forEach(v => { if (v) maxM = Math.max(maxM, v.m1, v.m2); });
-            [1, 2].forEach((n, k) => {
+            // C1 − C2 as vectors (as the C1−C2 column of the value tables), drawn on its own scale
+            const dif = vals.map(v => { if (!v) return null; const r1 = v.a1 * Math.PI / 180, r2 = v.a2 * Math.PI / 180, x = v.m1 * Math.cos(r1) - v.m2 * Math.cos(r2), y = v.m1 * Math.sin(r1) - v.m2 * Math.sin(r2), m = Math.hypot(x, y); return { m: m < 5e-7 ? 0 : m, a: Math.atan2(y, x) * 180 / Math.PI, unit: v.unit }; });
+            let maxD = 0; dif.forEach(d => { if (d) maxD = Math.max(maxD, d.m); });
+            [1, 2, 3].forEach((n, k) => {
                 const { cv, lbl } = card.cv[k]; const t = n === 1 ? cursor1 : cursor2;
-                lbl.textContent = `C${n}` + (t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : '');
+                lbl.textContent = n === 3 ? 'C1 − C2' : `C${n}` + (t !== null && t !== undefined ? ` · ${(+t).toFixed(3)} ${timeUnit}` : '');
                 cv.width = PS * dpr; cv.height = PS * dpr; cv.style.width = PS + 'px'; cv.style.height = PS + 'px';
                 const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, PS, PS);
                 const cx = PS / 2, cy = PS / 2, R = PS / 2 - 22;
@@ -6278,12 +6508,12 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 c.fillText('0°', cx + R + 9, cy); c.fillText('90°', cx, cy - R - 8); c.fillText('180°', cx - R - 11, cy); c.fillText('-90°', cx, cy + R + 8);
                 const lines = [];
                 vals.forEach((v, i) => {
-                    if (!v) return;
-                    const m = n === 1 ? v.m1 : v.m2, a = (n === 1 ? v.a1 : v.a2) * Math.PI / 180;
-                    const deg = n === 1 ? v.a1 : v.a2, angTxt = m > 5e-7 ? (Math.abs(deg) < 0.05 ? 0 : deg).toFixed(1) + '°' : '--'; // no angle for a zero phasor
+                    if (!v) return; const dv = dif[i], top = n === 3 ? maxD : maxM;
+                    const m = n === 1 ? v.m1 : n === 2 ? v.m2 : dv.m, a = (n === 1 ? v.a1 : n === 2 ? v.a2 : dv.a) * Math.PI / 180;
+                    const deg = n === 1 ? v.a1 : n === 2 ? v.a2 : dv.a, angTxt = m > 5e-7 ? (Math.abs(deg) < 0.05 ? 0 : deg).toFixed(1) + '°' : '--'; // no angle for a zero phasor
                     lines.push(`<span class="pv-sw" style="background:${cols[i]}"></span>${escapeHtml(names[i])} ${m.toFixed(3)} ${escapeHtml(v.unit)} ∠${angTxt}`);
-                    if (!(maxM > 0) || !(m > 0)) return;
-                    const L = R * m / maxM, x = cx + L * Math.cos(a), y = cy - L * Math.sin(a);
+                    if (!(top > 0) || !(m > 0)) return;
+                    const L = R * m / top, x = cx + L * Math.cos(a), y = cy - L * Math.sin(a);
                     c.strokeStyle = cols[i]; c.fillStyle = cols[i]; c.lineWidth = 2.2;
                     c.beginPath(); c.moveTo(cx, cy); c.lineTo(x, y); c.stroke();
                     const h = Math.min(9, L * 0.35); // arrow head
@@ -6805,25 +7035,43 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // BEGIN SHAPE block of elements. Supported elements: LINE R,X,angle  LINEP Z,phi,angle (a polygon side through a
     // point at an angle; corners are where neighbouring sides meet), ARC R,X,radius,start,end[,CW]  ARCP Z,phi,radius,
     // start,end[,CW]  CIRCLE R,X,radius  MHO angle,reach[,offset]  LENS angle,reach,offset,width-ratio.
+    // 1.47.0 (sheet SN 30.23): the fault loop of a RIO zone in the ways relays and test sets write it. Phase-ground (LN):
+    // LN, L-N, LE, L-E, PE, PG, LG, L1E / L2N ..., PH-E, single-phase, ground / earth. Phase-phase (LL): LL, L-L, PP, L1L2 ...,
+    // PH-PH, and three-phase (LLL, 3PH: measured on the phase-phase loops). Anything else (ALL, LLE ...) goes on both charts.
+    function rioLoopKind(l) {
+        l = String(l || '').toUpperCase().replace(/["']/g, '').trim();
+        if (/^(LN|L-N|LE|L-E|LG|L-G|PE|P-E|PG|P-G|PN|P-N|L[123]-?[ENG]|[ABC]-?[ENG]|PH-?[ENG]\b|1PH|SINGLE|PHASE.?(GROUND|EARTH|NEUTRAL)|GROUND|EARTH)/.test(l)) return 'LN';
+        if (/^(LLL|L-L-L|3PH|THREE)/.test(l)) return 'LL';
+        if (/^(LL|L-L|PP|P-P|L[123]-?L[123]|[ABC]-?[ABC]\b|PH-?PH|2PH|PHASE.?PHASE)/.test(l) && !/^(LLE|LLG|L-L-E|L-L-G)/.test(l)) return 'LL';
+        return 'ALL';
+    }
+    // a zone with no FAULTLOOP line: the label may say it (Z1 PE, Z2G, Zone 1 PP ...)
+    function rioLoopFromLabel(lb) {
+        const t = String(lb || '').toUpperCase();
+        if (/(\b|\d)(PE|PG|LE|LN|LG|E|G|GND|GROUND|EARTH)\b/.test(t)) return 'LN';
+        if (/(\b|\d)(PP|LL|PH-?PH|P)\b/.test(t)) return 'LL';
+        return 'ALL';
+    }
     function parseRioZones(text) {
         const zones = []; let cur = null, inShape = false; const meta = { vnom: 0, vprim: 0, inom: 0, iprim: 0, impPrim: false };
         const NUM = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g, SHAPES = /^(LINE|LINEP|ARC|ARCP|CIRCLE|MHO|LENS)$/;
         text.split(/\r?\n/).forEach(raw => {
             const line = raw.trim(); if (!line) return; const up = line.toUpperCase(); const kw = up.split(/[\s,]+/)[0];
-            if (/^BEGIN\s+ZONE\b/.test(up)) { cur = { label: '', loop: 'ALL', type: 'TRIP', active: true, close: true, elems: [] }; inShape = false; return; }
+            if (/^BEGIN\s+ZONE\b/.test(up)) { cur = { label: '', loop: 'ALL', loopSet: false, type: 'TRIP', active: true, close: true, elems: [] }; inShape = false; return; }
             if (!cur) {   // test object data: nominal values and whether the zones are in primary ohms
                 const v = parseFloat((line.slice(kw.length).match(NUM) || [])[0]);
                 if (kw === 'VNOM') meta.vnom = v; else if (kw === 'VPRIM-LL') meta.vprim = v; else if (kw === 'INOM') meta.inom = v; else if (kw === 'IPRIM') meta.iprim = v;
                 else if (kw === 'IMPPRIM') meta.impPrim = /\bYES\b/.test(up);
                 return;
             }
+            if (/^END\s+ZONE\b/.test(up) && !cur.loopSet) cur.loop = rioLoopFromLabel(cur.label);
             if (/^END\s+ZONE\b/.test(up)) { const sh = rioShapePoints(cur.elems, cur.close); if (cur.active && sh.pts.length > 1) zones.push({ label: cur.label || `Zone ${zones.length + 1}`, loop: cur.loop, trip: !/^NON/.test(cur.type), pts: sh.pts, fit: sh.fit }); cur = null; return; }
             if (kw === 'AUTOCLOSE') { cur.close = !/\bNO\b/.test(up); return; }
             if (/^BEGIN\s+SHAPE\b/.test(up)) { inShape = true; return; } if (/^END\s+SHAPE\b/.test(up)) { inShape = false; return; }
             if (SHAPES.test(kw)) { const rest = line.slice(kw.length); cur.elems.push({ kw, n: (rest.match(NUM) || []).map(Number), cw: /\bCW\b/i.test(rest) }); return; }
             if (inShape) return;
             if (kw === 'LABEL') cur.label = (line.match(/"([^"]*)"/) || [, line.slice(5).trim()])[1];
-            else if (kw === 'FAULTLOOP') { const l = up.slice(9).trim(); cur.loop = /^(LN|L-N|LE|L-E|PE|P-E)/.test(l) ? 'LN' : /^(LL|L-L|PP|P-P)/.test(l) && !/LLL/.test(l) ? 'LL' : 'ALL'; }
+            else if (kw === 'FAULTLOOP') { cur.loop = rioLoopKind(up.slice(9).trim()); cur.loopSet = true; }
             else if (kw === 'TYPE') cur.type = up.slice(4).trim();
             else if (kw === 'ACTIVE') cur.active = !/\bNO\b|\bFALSE\b|\b0\b/.test(up.slice(6));
         });
@@ -7106,7 +7354,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // Fault timing: the inception and clearing are found from the one-cycle change of the phase currents; the fault
     // phasors are taken where the loop impedance is steadiest (or at C2), the pre-fault phasors one cycle before the
     // inception (or at C1, or from the first cycle of the record).
-    const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', twoEndSel: 'best', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '',
+    const faState = { v: null, i: null, ip: '', at: 'auto', pre: 'auto', units: 'P', twoEndSel: 'best', len: '', R1: '', X1: '', B1: '', R0: '', X0: '', B0: '', R0M: '', X0M: '', lpNote: '',
         mutOn: false, mutRatio: '80', ipInv: false, rmdRef: 'I2', rmdAngPP: '0', rmdAngPG: '0', locPP: 'react', locPG: 'react', impPP: 'loop', impPG: 'k0', type: 'auto', collapsed: false,
         recType: 'auto', tx2: '15', tx5: '30', txSat: '20', txGroup: null, txCollapsed: false,
         bwMode: 'single', bwD: '', bwV: '', bwN: '4', bwCollapsed: false };
@@ -7506,6 +7754,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 const v = (k) => { const x = parseFloat(faState[k]); return isFinite(x) ? x.toFixed(k === 'len' ? 3 : 3) : '--'; }, uk = faState.units === 'S' ? 'Ω sec/km' : 'Ω pri/km';
                 const lp = [['Length', `${v('len')} km`], ['R1, X1', `${v('R1')}, ${v('X1')} ${uk}`], ['R0, X0', `${v('R0')}, ${v('X0')} ${uk}`], ['R0M, X0M', `${v('R0M')}, ${v('X0M')} ${uk}`], ['B1, B0', `${v('B1')}, ${v('B0')} µS/km`],
                     ['Line Z1', r.hasParams ? `${faPol(cScale(r.Z1, len), 3)} ${ohm}` : '--'], ['Line Z0', r.hasParams ? `${faPol(cScale(r.Z0, len), 3)} ${ohm}` : '--'], ['Line Z0M', r.hasParams && r.hasMutual ? `${faPol(cScale(r.Z0M, len), 3)} ${ohm}` : '--'], ['VT/CT Ratio', fmt(r.zr, 4)]];
+                if (faState.lpNote) lp.push(['Remarks', escapeHtml(faState.lpNote)]);
                 extra = ph('Pre-Fault Phasors', pre, remList(oe && oe.P));
                 lpTab = `<table class="stats-table fa-table"><thead><tr><th colspan="2">Line Parameter Summary</th></tr></thead><tbody>${lp.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
             }
@@ -7552,6 +7801,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     </section>
     <section class="fa-box"><h4>Parallel Line Effect</h4>
       ${row('Parallel line IN', 'ip', '')}
+      <div class="fa-row"><span>IN in another record</span><button type="button" class="btn-action btn-small" id="fa-extin" title="Take the parallel line IN from another record (CFG + DAT or CFF), lined up by fault inception">From another record…</button></div>
       <div class="fa-row"><span>Mutual compensation</span><span class="fa-switch-wrap"><input type="checkbox" class="fa-switch" id="fa-mutOn"><em id="fa-mut-state"></em></span></div>
       <div class="fa-row"><span>Invert parallel line IN</span><span class="fa-switch-wrap"><input type="checkbox" class="fa-switch" id="fa-ipInv"><em id="fa-inv-state"></em></span></div>
       <div class="fa-row"><span>Min. IN / IN parallel</span><span class="fa-num"><input type="number" step="any" min="0" id="fa-mutRatio"><em>%</em></span></div>
@@ -7572,6 +7822,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         <div class="fa-prow"><b>Positive</b>${par('R1', 'R1', 'Ω/km')}${par('X1', 'X1', 'Ω/km')}${par('B1', 'B1', 'µS/km', 'optional')}</div>
         <div class="fa-prow"><b>Zero</b>${par('R0', 'R0', 'Ω/km')}${par('X0', 'X0', 'Ω/km')}${par('B0', 'B0', 'µS/km', 'optional')}</div>
         <div class="fa-prow"><b>Mutual</b>${par('R0M', 'R0M', 'Ω/km', 'optional')}${par('X0M', 'X0M', 'Ω/km', 'optional')}</div>
+        <div class="fa-prow fa-note-row"><b>Remarks</b><input type="text" id="fa-lpNote" maxlength="40" placeholder="Line name, data source … (up to 40 characters)" title="Remarks on these line parameters (up to 40 characters); kept with them and in the exported JSON"></div>
       </div>
     </section>
   </div>
@@ -7592,7 +7843,8 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             m.addEventListener('change', (e) => { if (e.target.type === 'number') fixLeadingZero(e.target); paintFaDeps(); });
             m.querySelector('#fa-lp-export').addEventListener('click', exportLineParams);
             m.querySelector('#fa-lp-import').addEventListener('click', importLineParams);
-            m.querySelector('#fa-ctsum').addEventListener('click', openCtSum);   // 1.42.0, NHM 29.28: CT summing also from the Signals panel
+            m.querySelector('#fa-ctsum').addEventListener('click', openCtSum);
+            m.querySelector('#fa-extin').addEventListener('click', openExtIn);   // 1.47.0, sheet SN 29.29   // 1.42.0, NHM 29.28: CT summing also from the Signals panel
         }
         // fill the signal lists for the record that is open now
         const c = faChannels(), fill = (id, list, val, none) => {
@@ -7602,7 +7854,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         fill('#fa-v', c.V.map(x => x.g.name), faState.v || zvState.v); fill('#fa-i', c.A.map(x => x.g.name), faState.i || zvState.i);
         fill('#fa-ip', c.N.map(x => cleanChName(x.i)), faState.ip, 'None');
         ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG', 'rmdRef', 'rmdAngPP', 'rmdAngPG'].forEach(k => { const s = m.querySelector('#fa-' + k); if (s && faState[k] !== undefined) s.value = String(faState[k]); });
-        FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
+        FA_PARAMS.forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; }); m.querySelector('#fa-lpNote').value = faState.lpNote || '';
         ['tx2', 'tx5', 'txSat'].forEach(k => { m.querySelector('#fa-' + k).value = faState[k]; });
         const rt = faRecType(); m.querySelectorAll('input[name="fa-rt"]').forEach(r => { r.checked = r.value === rt; }); m.querySelector('.fa-modal').classList.toggle('fa-xf', rt === 'xfmr');
         m.querySelector('#fa-mutOn').checked = faState.mutOn; m.querySelector('#fa-ipInv').checked = faState.ipInv; m.querySelector('#fa-mutRatio').value = faState.mutRatio;
@@ -7627,7 +7879,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // line parameters to and from a JSON file
     const FA_LP_KEYS = ['units'].concat(FA_PARAMS);
     function exportLineParams() {
-        readFaultForm(); const o = { type: 'ComtradeAnalyzer line parameters', version: 1 }; FA_LP_KEYS.forEach(k => { o[k] = k === 'units' ? faState.units : (faState[k] === '' ? null : parseFloat(faState[k])); });
+        readFaultForm(); const o = { type: 'ComtradeAnalyzer line parameters', version: 1 }; FA_LP_KEYS.forEach(k => { o[k] = k === 'units' ? faState.units : (faState[k] === '' ? null : parseFloat(faState[k])); }); o.remarks = faState.lpNote || '';   // 1.47.0: remarks (older files have none)
         const blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' }), a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = (filesLoaded.baseName || 'line') + '_line.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
@@ -7639,6 +7891,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 let o; try { o = JSON.parse(String(rd.result)); } catch (e) { alert('This is not a JSON file.'); return; }
                 if (!o || typeof o !== 'object' || !FA_PARAMS.some(k => k in o)) { alert('No line parameters were found in this file.'); return; }
                 if (o.units === 'P' || o.units === 'S') faState.units = o.units;
+                faState.lpNote = typeof o.remarks === 'string' ? o.remarks.slice(0, 40) : '';   // 1.47.0 (sheet SN 29.30); a file from before 1.47.0 has no remarks
                 FA_PARAMS.forEach(k => { if (k in o) faState[k] = o[k] === null || o[k] === undefined || !isFinite(parseFloat(o[k])) ? '' : String(parseFloat(o[k])); });
                 saveViewState(); openFaultAnalysis(); drawImpedanceView();
             };
@@ -7661,7 +7914,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const m = document.getElementById('faultModal'); if (!m) return; const g = (k) => m.querySelector('#fa-' + k);
         faState.v = g('v').value || null; faState.i = g('i').value || null; faState.ip = g('ip').value || '';
         ['at', 'pre', 'type', 'locPP', 'locPG', 'impPP', 'impPG', 'rmdRef', 'rmdAngPP', 'rmdAngPG'].forEach(k => { faState[k] = g(k).value; });
-        FA_PARAMS.forEach(k => { faState[k] = g(k).value; });
+        FA_PARAMS.forEach(k => { faState[k] = g(k).value; }); faState.lpNote = g('lpNote').value.slice(0, 40);
         ['tx2', 'tx5', 'txSat'].forEach(k => { faState[k] = g(k).value; });
         faState.mutOn = g('mutOn').checked; faState.mutRatio = g('mutRatio').value; faState.ipInv = g('ipInv').checked;
         const r = m.querySelector('input[name="fa-units"]:checked'); faState.units = r ? r.value : 'P';

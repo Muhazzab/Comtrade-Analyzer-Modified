@@ -2,6 +2,20 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.47.0] - 2026-12-18
+
+### Added
+- Phasor View: a third circle per diagram for C1 − C2 (each phasor at C1 minus the same phasor at C2, vector subtraction, own scale); in print the three circles fit side by side (sheet SN 27.9).
+- Fault Analysis, Parallel Line Effect: **From another record…** reads the parallel line's IN from another record (CFG + DAT or CFF) without opening it, lines the two records up by fault inception (extra ms offset possible), resamples it to this record's sample times and adds it as a new analog channel (primary values, that record's CT ratio), chosen as the parallel line IN; kept on refresh and in a saved configuration (sheet SN 29.29).
+- Line parameters: a Remarks field (up to 40 characters), exported and imported with the line parameters JSON and shown in the Fault Location summary; a JSON from before 1.47.0 (no remarks) still imports (sheet SN 29.30).
+- Header setting Chart: As set (C/A) (default, as before), Instantaneous, or RMS (phasor) on every analog chart; in RMS the hover read-out adds the phasor angle (magnitude ∠ angle). Frequency, ROCOF and other scalar signals stay instantaneous (sheet SN 56.9).
+- Units in English, German and Russian, as symbols or words (кВ, А, Гц, Вт, Ом, Volt, Ampere, Kilovolt …); a CFG that is not UTF-8 is read as Windows-1251 when it holds Cyrillic, otherwise Windows-1252 (sheet SN 56.10).
+
+### Changed
+- Record information shows the signals changed with Tools → Edit signals with their new name, unit and scale, and counts them (sheet SN 56.4).
+- Load Configuration refuses a JSON that is not a configuration saved by the app, or one saved for a record with other channels, and says why (sheet SN 56.8).
+- Impedance Analysis, Import RIO: more fault-loop spellings are recognised (L-E, PG, AN, L-L, PP, AB, LLL …) and a zone with no FAULTLOOP is placed by its label, so phase-ground zones stay on the PG plot and phase-phase zones on the PP plot (sheet SN 30.23).
+
 ## [1.46.0] - 2026-12-18
 
 ### Added
