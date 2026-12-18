@@ -59,7 +59,6 @@ These change how every value in the app is calculated.
 | **ROCOF window** | Window (power cycles) for the ROCOF (Hz/s) trace, shown when a frequency is available. The list sits on the ROCOF chart itself. Frequency and ROCOF charts are 300 px tall (a dragged height stays when the window changes) and show only the instantaneous value plus the record's maximum and minimum, without units; the table rows keep their height when the chart is dragged taller (minimum 300 px). In print they share a page of their own. |
 | **RMS Win / FFT Win** | 1, 2 or 5 cycles for true RMS and for every phasor (DFT). Longer filters better but responds more slowly. |
 | **Ref Angle** | *Abs (0°)*, or a channel: all angles are then measured from that channel at C1, for both cursors. |
-| **Chart** | *As set (C/A)* (default, each chart as its C/A switch says), *Instantaneous* or *RMS (phasor)*: the fundamental magnitude, with magnitude ∠ angle in the hover read-out. Frequency and ROCOF stay instantaneous. |
 | **Phase Seq** | *ABC* (default) or *ACB*: sequence components, fault type, RMD and the negative-sequence and two-ended methods follow the system's phase rotation. |
 
 ### 4. Menu bar and toolbar
@@ -81,7 +80,7 @@ The menu bar holds every toolbar action in words, with the same icons. View → 
 - Left click sets **C1**, right click sets **C2**. Drag a cursor line to move it.
 - Left-drag draws a zoom box, right-drag pans.
 - Drag the time axis right to zoom in and left to zoom out (all charts follow). Drag a value axis to zoom that chart only. Double-click an axis to reset it.
-- Hover to read every value at that time.
+- Hover to read every value at that time; on an instantaneous (A) chart, voltages and currents show Inst and RMS side by side.
 
 **Touch (phone/tablet):** tap moves the cursor chosen with the C1/C2 switch, pinch zooms, swipe sideways pans, swipe up/down scrolls.
 

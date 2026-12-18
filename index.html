@@ -701,6 +701,9 @@
         .hover-values .hv-row.hv-near { opacity: 1; font-weight: bold; background: rgba(128, 128, 128, 0.22); }
         .hover-values .hv-sw { width: 10px; height: 10px; border-radius: 2px; }
         .hover-values .hv-val { text-align: right; }
+        .hover-values.hv-two .hv-row { grid-template-columns: 10px auto auto auto; column-gap: 12px; }
+        .hover-values .hv-head { opacity: 1; font-size: 11px; color: var(--text-muted); padding-bottom: 2px; }
+        .hover-values .hv-rms { color: var(--text-main); }
         /* the signal selected on the Digital Event Chart is highlighted and bold in Signal Timing */
         #row-SignalTiming tr.dig-sel td, #row-SignalTiming tr.dig-sel td span { font-weight: bold; }
         #row-SignalTiming tr.dig-sel td { background-color: rgba(14, 165, 233, 0.2) !important; } /* same highlight as the selected Sequence of Events row */
@@ -725,6 +728,11 @@
             .control-panel .header-stats .cursor-time-input { font-weight: 600; height: 32px; box-sizing: border-box; padding: 0 8px; width: calc(8ch + 16px); }
             .control-panel .delta-display { font-weight: 600; height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; }
             .control-panel .theme-btn { width: 32px; height: 32px; box-sizing: border-box; }
+        }
+        /* 1.47.1: the phone bottom bar on 360-390 px screens (P / S added) */
+        @media screen and (max-width: 390px) {
+            .header-right { column-gap: 4px !important; padding-left: 6px !important; padding-right: 6px !important; }
+            .rec-tabs button { padding: 6px 8px !important; } .ps-toggle button, .tap-cursor-toggle button { padding: 8px 8px !important; }
         }
         /* Phone layout: narrow screens, and phones held in landscape (touch screen, short height) */
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-height: 500px) {
@@ -760,6 +768,14 @@
             .tap-cursor-toggle button { border-radius: 0; box-shadow: none; padding: 8px 12px; background: var(--input-bg); color: var(--text-muted); transform: none; font-size: 0.85em; }
             .tap-cursor-toggle button.active[data-cursor="1"] { background: #ec4899; color: #fff; }
             .tap-cursor-toggle button.active[data-cursor="2"] { background: #06b6d4; color: #fff; }
+            /* 1.47.1 (Nahid): Scale P / S sits in the bottom bar on phones, not in the folded settings */
+            .header-left .control-group:has(#viewModeToggle) { display: none; }
+            .header-right { flex-wrap: wrap; row-gap: 6px; }
+            .header-right .header-stats { order: 10; flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; }
+            body { padding-bottom: 104px; }
+            .ps-toggle { gap: 0; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+            .ps-toggle button { border-radius: 0; box-shadow: none; padding: 8px 10px; background: var(--input-bg); color: var(--text-muted); transform: none; font-size: 0.85em; font-weight: bold; margin: 0; }
+            .ps-toggle button.active { background: var(--primary-color); color: #fff; }
 
             /* Upload box fits the screen */
             .drop-overlay { width: calc(100% - 32px); box-sizing: border-box; padding: 36px 16px; text-align: center; }
@@ -935,7 +951,6 @@
         <div class="control-group"><label>RMS Win</label><select id="rmsWindowSelect" onchange="updateCursors()"><option value="1" selected>1 Cyc</option><option value="2">2 Cyc</option><option value="5">5 Cyc</option></select></div>
         <div class="control-group"><label>FFT Win</label><select id="fftWindowSelect" onchange="processDataAndRender(true)"><option value="1" selected>1 Cyc</option><option value="2">2 Cyc</option><option value="5">5 Cyc</option></select></div>
         <div class="control-group"><label>Ref Angle</label><select id="refAngleSelect" onchange="updateCursors()"><option value="-1">Abs (0°)</option></select></div>
-        <div class="control-group"><label>Chart</label><select id="chartValSelect" onchange="processDataAndRender(true)" title="What the analog charts plot for voltages and currents: as each chart's C / A switch is set, all instantaneous, or all RMS (fundamental phasor magnitude, with magnitude ∠ angle when the mouse rests on a curve). Frequency, ROCOF and other scalar signals always stay instantaneous"><option value="auto" selected>As set (C/A)</option><option value="inst">Instantaneous</option><option value="rms">RMS (phasor)</option></select></div>
         <div class="control-group"><label>Phase Seq</label><select id="phaseSeqSelect" onchange="processDataAndRender(true)" title="Phase sequence (rotation) of the system: ABC (default) or ACB. Sequence components, fault type, RMD and the negative-sequence methods follow it"><option value="ABC" selected>ABC</option><option value="ACB">ACB</option></select></div>
     </div>
     
@@ -960,6 +975,7 @@
 
     <div class="header-right">
         <div class="rec-tabs" id="recTabs" style="display:none"><button type="button" data-tab="L">L</button><button type="button" data-tab="R">R</button><button type="button" id="recSyncBtn" title="Local / remote synchronisation">⇄</button></div>
+        <div class="ps-toggle phone-only" title="Primary or secondary values (same as Scale P / S)"><button type="button" data-sm="P" class="active">P</button><button type="button" data-sm="S">S</button></div>
         <div class="tap-cursor-toggle phone-only" title="Which cursor a tap on a chart moves">
             <button type="button" data-cursor="1" class="active">C1</button><button type="button" data-cursor="2">C2</button>
         </div>
@@ -1352,7 +1368,7 @@
 <li><b>Install as an app:</b> <i>Help &rarr; Install as app</i>. On <b>Android</b> (Chrome, Edge, Samsung Internet) this asks to install straight away; otherwise use the browser menu <b>&#8942; &rarr; Install app</b> (or <i>Add to Home screen</i>). On <b>iPhone / iPad</b> open the page in Safari, tap <b>Share</b> (the square with the arrow) &rarr; <b>Add to Home Screen</b>. The app then opens full screen from its own icon.</li>
 <li><b>Works offline:</b> the chart and Excel libraries come with the app itself, so no outside service is needed. Once the page has been opened with a connection, the app and its chart libraries are kept on the phone, so it opens and reads records with no signal (for example in a substation). When there is a connection the newest version is loaded automatically.</li>
 <li><b>Opening a record:</b> tap the drop area (or <i>File &rarr; Open</i>) and pick the <code>.cfg</code> and the <code>.dat</code> <b>together</b>: on iPhone tap <i>Browse</i>, then <i>Select</i> (top right) and tick both files; on Android long-press the first file, then tap the second. A single <code>.cff</code> needs no partner. Every file type is listed, so the phone never greys out the COMTRADE files. If the phone saved them as <code>.txt</code> (for example <code>rec.cfg.txt</code> or <code>rec.txt</code>) or without an extension, just pick them: the app reads their contents to tell the CFG from the DAT (and a CFF). Records that arrive as a <code>.zip</code> (mail, WhatsApp) must be unzipped first: in the iPhone <i>Files</i> app tap the zip; on Android use <i>Files by Google</i> &rarr; <i>Extract</i>.</li>
-<li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen; pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (<i>View &rarr; Box zoom</i>) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
+<li><b>Touch:</b> a tap moves the cursor chosen in the C1 / C2 switch of the bar at the bottom of the screen (the bar also holds Scale P / S and the T1, T2, &Delta;T times); pinch zooms, a sideways swipe pans, an up / down swipe scrolls the page. <b>Box Zoom</b> (<i>View &rarr; Box zoom</i>) zooms to a dragged rectangle. Value tables are folded under each chart; tap its table button to open them.</li>
 <li><b>Toolbar:</b> on a phone the row of toolbar icons is hidden to save space; every action is in the menu bar (File, View, Tools, Analysis, Help). The settings (Scale, Methodology, AFC source, RMS / FFT window, reference angle) are folded away too: tap the settings icon at the right end of the menu bar (or <i>View &rarr; Settings</i>) to show them; they fold again after you change one or tap elsewhere.</li>
 <li><b>Menus:</b> the menu bar stays at the top while you scroll. Tap a menu to open it, tap another to switch, swipe sideways on an open menu for the next / previous one; a tap on the dimmed page (or Back) closes it.</li>
 <li><b>Back button / gesture:</b> while a record is open, the phone's Back closes an open menu or pop-up first, and otherwise asks to go Home (Save &amp; Home, Home or Cancel) instead of leaving the app. With no record open it works as usual.</li>
@@ -1374,7 +1390,6 @@
 <dt>RMS Win</dt><dd>Window length (1, 2 or 5 cycles) of the true RMS shown in the value tables.</dd>
 <dt>FFT Win</dt><dd>Window length (1, 2 or 5 cycles) of the DFT used for every phasor (tables, Phasor View, sequence components, impedance, fault analysis). Longer windows filter better but respond more slowly.</dd>
 <dt>Ref Angle</dt><dd><b>Absolute (0&deg;)</b> shows angles against a fixed rotating reference: a sine wave at the frequency used, at 0&deg; at the trigger time (time 0), as SIGRA shows them (a sine wave crossing zero upwards at the trigger reads 0&deg;, a cosine 90&deg;). Choosing a channel shows all angles relative to that channel <b>at cursor C1</b>, for both cursors, so the C1 &rarr; C2 angle change is visible. Frequency and ROCOF traces are not offered here nor as AFC source.</dd>
-<dt>Chart</dt><dd>What the analog charts plot for voltages and currents. <b>As set (C/A)</b> (default): each chart as its C/A switch says, as before. <b>Instantaneous</b>: the sampled waveform on every chart. <b>RMS (phasor)</b>: the magnitude of the fundamental phasor (FFT Win, Methodology), and the hover read-out adds its angle (against the Ref Angle at C1), for example <i>9.58 kA &ang;4.6&deg;</i>. Frequency, ROCOF and other scalar signals always show their instantaneous value. The Time Line keeps the waveform.</dd>
 <dt>Phase Seq</dt><dd>Phase sequence (rotation) of the system: <b>ABC</b> (default) or <b>ACB</b>. Sequence components, fault type detection, the RMD polarising current, the negative-sequence and long-line location methods and the two-ended methods follow it (a and a&sup2; swap places for ACB). Kept with the record.</dd>
 </dl>
 <h3>Calculations</h3>
@@ -1482,7 +1497,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 <h3>Charts</h3>
 <ul>
 <li>One chart per signal or group; all time axes are linked (zoom and pan move them together). The black dashed line is the trigger (t = 0); hover on it to see the absolute trigger time.</li>
-<li><b>Mouse (desktop):</b> left click sets C1, right click sets C2, drag a cursor line to move it, left-drag draws a zoom box, right-drag pans. On the time axis drag right to zoom in and left to zoom out (all charts follow); on a value axis drag up or down (this chart only); double-click an axis to reset it. The mouse wheel scrolls the page. Hover a moment to read every value at that time (the nearest trace is highlighted).</li>
+<li><b>Mouse (desktop):</b> left click sets C1, right click sets C2, drag a cursor line to move it, left-drag draws a zoom box, right-drag pans. On the time axis drag right to zoom in and left to zoom out (all charts follow); on a value axis drag up or down (this chart only); double-click an axis to reset it. The mouse wheel scrolls the page. Hover a moment to read every value at that time (the nearest trace is highlighted). On an instantaneous (A) chart each voltage and current shows its sample value and its true RMS (RMS Win) side by side.</li>
 <li><b>Touch:</b> tap moves the cursor chosen with the C1 / C2 switch, pinch zooms, horizontal swipe pans; vertical swipes scroll the page; drag the grey grip at the bottom right of a chart to change its height.</li>
 <li><b>Chart header:</b> colour picker, title, show / hide values table, hide signal, wipe (delete) a math trace. The grip (&#8942;&#8942;) drags the chart to a new place; the order is kept. Drag the bottom edge of a chart to make it taller.</li>
 </ul>
@@ -3262,7 +3277,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             virtualSignals: virtualSignals, customGroups: customGroups, colorMap: colorMap, globalIsComplexMap: globalIsComplexMap,
             hiddenAnalogs: cfgData.analogs.map(ch => ch.hidden), deletedAnalogs: cfgData.originalAnalogs.map(ch => ch.deleted || false), digitalVisible: digitalVisible,
             triggerTimeStr: cfgData.triggerTimeStr, startTimeSec: cfgData.startTimeSec,
-            controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rocofWindow: sel('rocofWindowSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect'), phaseSeq: sel('phaseSeqSelect'), chartVal: sel('chartValSelect') },
+            controls: { scalingMode: document.querySelector('input[name="scalingMode"]:checked').value, calcMethod: sel('calcMethodSelect'), afcSource: sel('afcSourceSelect'), rocofWindow: sel('rocofWindowSelect'), rmsWindow: sel('rmsWindowSelect'), fftWindow: sel('fftWindowSelect'), refAngle: sel('refAngleSelect'), phaseSeq: sel('phaseSeqSelect') },
             zoom: zoom, cursor1: cursor1, cursor2: cursor2, chartOrder: chartOrder, sections: { tl: tlState.sel, tlHidden: tlState.hidden, pv: pvState.collapsed, hv: hvState.collapsed, hvCycles: hvState.cycles, hvShow: hvState.show, hvHeights: hvState.heights, hvTables: hvState.tables, pvSel: pvState.sel ? [...pvState.sel] : null, pvSizes: pvState.sizes, hvSel: hvState.sel ? [...hvState.sel] : null, zv: zvState.collapsed, zvSel: zvState.sel ? [...zvState.sel] : null, zvV: zvState.v, zvI: zvState.i, zvK0m: zvState.k0m, zvK0a: zvState.k0a, zvShow: zvState.show, zvHeights: zvState.heights, zvTables: zvState.tables, zvRio: zvState.rio, zvOff: zvState.off, zvZb: zvState.zb || null, zvCur: zvState.cur, fold: Object.assign({}, foldState), removed: [...viewRemoved], order: sectionOrder.slice(), fa: Object.fromEntries(Object.keys(faState).map(k => [k, faState[k]])) },
             lightTheme: document.body.classList.contains('light-theme'), scrollY: window.scrollY
         };
@@ -3507,7 +3522,7 @@ R  = R<sub>line</sub> + (Rm &minus; R<sub>line</sub>) &middot; |I<sub>loop</sub>
             s.value = v;
         };
         if (c.scalingMode) { const r = document.querySelector(`input[name="scalingMode"][value="${c.scalingMode}"]`); if (r) r.checked = true; }
-        setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rocofWindowSelect', c.rocofWindow); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle); setSelect('phaseSeqSelect', c.phaseSeq || 'ABC'); setPhaseSeq(); setSelect('chartValSelect', c.chartVal || 'auto');
+        setSelect('calcMethodSelect', c.calcMethod); setSelect('afcSourceSelect', c.afcSource); setSelect('rocofWindowSelect', c.rocofWindow); setSelect('rmsWindowSelect', c.rmsWindow); setSelect('fftWindowSelect', c.fftWindow); setSelect('refAngleSelect', c.refAngle); setSelect('phaseSeqSelect', c.phaseSeq || 'ABC'); setPhaseSeq();
         savedZoom = state.zoom || null; cursor1 = state.cursor1 ?? null; cursor2 = state.cursor2 ?? null;
         chartOrder = Array.isArray(state.chartOrder) ? state.chartOrder : [];
         const sec = state.sections || {}; viewRemoved = new Set(Array.isArray(sec.removed) ? sec.removed : []); sectionOrder = Array.isArray(sec.order) ? sec.order.filter(id => SECTION_NAMES[id]) : []; paintViewRemoved(); tlState.sel = sec.tl || null; tlState.hidden = !!sec.tlHidden; pvState.collapsed = !!sec.pv; hvState.collapsed = !!sec.hv; hvState.cycles = sec.hvCycles || 2; hvState.heights = sec.hvHeights && typeof sec.hvHeights === 'object' ? sec.hvHeights : {}; hvState.tables = sec.hvTables && typeof sec.hvTables === 'object' ? sec.hvTables : {}; hvState.show = Array.isArray(sec.hvShow) && (sec.hvShow[0] || sec.hvShow[1]) ? [!!sec.hvShow[0], !!sec.hvShow[1]] : [true, false];
@@ -4210,7 +4225,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.47.0', APP_RELEASE = '18 Dec 2026';
+    const APP_VERSION = '1.47.1', APP_RELEASE = '18 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -4540,6 +4555,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const h = Math.sqrt(3) / 2 * (SEQ.acb ? -1 : 1); SEQ.a = { r: -0.5, i: h }; SEQ.a2 = { r: -0.5, i: -h };
     }
     function processDataAndRender(preserveZoom = false) {
+        if (typeof syncPsToggle === 'function') syncPsToggle();
         armBackGuard();
         setPhaseSeq();
         const currentScrollY = window.scrollY;
@@ -4979,6 +4995,13 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     const rejectScrollPan = ({event}) => !(event && event.srcEvent && /cancel/.test(event.srcEvent.type));
     if (window.Hammer && Hammer.Pan && Hammer.Pan.prototype.defaults) Hammer.Pan.prototype.defaults.direction = Hammer.DIRECTION_HORIZONTAL;
     let tapCursorTarget = 1;
+    // phone bottom bar P / S (1.47.1): sets the Scale radios, and shows whichever is checked
+    function syncPsToggle() { const v = (document.querySelector('input[name="scalingMode"]:checked') || {}).value; document.querySelectorAll('.ps-toggle button').forEach(b => b.classList.toggle('active', b.dataset.sm === v)); }
+    document.querySelectorAll('.ps-toggle button').forEach(btn => btn.addEventListener('click', () => {
+        const r = document.querySelector(`input[name="scalingMode"][value="${btn.dataset.sm}"]`); if (!r || r.checked) return;
+        r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    document.querySelectorAll('input[name="scalingMode"]').forEach(r => r.addEventListener('change', syncPsToggle));
     document.querySelectorAll('.tap-cursor-toggle button').forEach(btn => btn.addEventListener('click', () => {
         tapCursorTarget = parseInt(btn.dataset.cursor); lastActiveCursor = tapCursorTarget;
         document.querySelectorAll('.tap-cursor-toggle button').forEach(b => b.classList.toggle('active', b === btn));
@@ -4999,18 +5022,6 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // Values at the mouse's time, shown when the mouse rests near a curve: the time on the first line, then one
     // line per signal on the chart (one for a single chart, one per signal for a group), with the curve closest
     // to the mouse highlighted and marked with a dot.
-    // 1.47.0 (sheet SN 56.9): with Chart = RMS, a voltage or current curve shows magnitude ∠ angle (against the Ref Angle, as
-    // the value tables: absolute, or the chosen signal at C1)
-    function hoverAngle(rw) {
-        const i = rw.ds.phIdx; if (i === undefined || !cfgData || !cfgData.analogs[i]) return '';
-        const fft = parseInt(document.getElementById('fftWindowSelect').value) || 1, ph = getPhasorForChannel(i, fft), k = getIndexForTime(rw.pt.x);
-        if (!ph || k < 0 || !isFinite(ph.r[k])) return '';
-        let a = Math.atan2(ph.i[k], ph.r[k]) * 180 / Math.PI;
-        const ref = parseInt(document.getElementById('refAngleSelect').value), k1 = getIndexForTime(cursor1);
-        if (ref >= 0 && cfgData.analogs[ref] && k1 >= 0) { const pr = getPhasorForChannel(ref, fft); if (pr) a -= Math.atan2(pr.i[k1], pr.r[k1]) * 180 / Math.PI; }
-        a = ((a + 180) % 360 + 360) % 360 - 180; if (a <= -180) a += 360;
-        return ` &ang;${a.toFixed(1)}&deg;`;
-    }
     function showNearestValue(chart, e) {
         const xs = chart.scales.x, ys = chart.scales.y, a = chart.chartArea;
         if (e.offsetX < a.left || e.offsetX > a.right || e.offsetY < a.top || e.offsetY > a.bottom) return;
@@ -5031,8 +5042,15 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         const px = r.left + xs.getPixelForValue(best.pt.x), py = r.top + ys.getPixelForValue(best.pt.y);
         const fmt = (y) => !isFinite(y) ? '--' : Math.abs(y) >= 1000 ? y.toFixed(1) : y.toFixed(3);
         valueTip.classList.add('hover-values');
-        valueTip.innerHTML = `<div class="hv-time"><span class="hv-time-lbl">Time</span>${best.pt.x.toFixed(3)} ${escapeHtml(timeUnit)}</div>` + rows.map(rw =>
-            `<div class="hv-row${rw === best.row ? ' hv-near' : ''}"><span class="hv-sw" style="background:${escapeHtml(rw.ds.borderColor)}"></span><span>${escapeHtml(rw.ds.label || '')}</span><span class="hv-val">${fmt(rw.pt.y)} ${escapeHtml(rw.ds.unit || '')}${hoverAngle(rw)}</span></div>`).join('');
+        // 1.47.1 (sheet SN 56.9): on an instantaneous (A) chart each voltage / current also shows its true RMS (RMS Win) beside the
+        // sample value; frequency, ROCOF and complex (C) traces keep the one value
+        const rmsCyc = parseInt(document.getElementById('rmsWindowSelect').value) || 1, fftCyc = parseInt(document.getElementById('fftWindowSelect').value) || 1;
+        rows.forEach(rw => { const i = rw.ds.rmsIdx, k = i === undefined ? -1 : getIndexForTime(rw.pt.x); rw.rms = k >= 0 ? calculateMetrics(k, i, rmsCyc, fftCyc).rms / (channelScales[i] || 1) : undefined; });
+        const two = rows.some(rw => rw.rms !== undefined);
+        valueTip.classList.toggle('hv-two', two);
+        valueTip.innerHTML = `<div class="hv-time"><span class="hv-time-lbl">Time</span>${best.pt.x.toFixed(3)} ${escapeHtml(timeUnit)}</div>` +
+            (two ? `<div class="hv-row hv-head"><span></span><span></span><span class="hv-val">Inst</span><span class="hv-val">RMS</span></div>` : '') + rows.map(rw =>
+            `<div class="hv-row${rw === best.row ? ' hv-near' : ''}"><span class="hv-sw" style="background:${escapeHtml(rw.ds.borderColor)}"></span><span>${escapeHtml(rw.ds.label || '')}</span><span class="hv-val">${fmt(rw.pt.y)} ${escapeHtml(rw.ds.unit || '')}</span>${two ? `<span class="hv-val hv-rms">${rw.rms === undefined ? '' : fmt(rw.rms) + ' ' + escapeHtml(rw.ds.unit || '')}</span>` : ''}</div>`).join('');
         valueDot.style.background = best.ds.borderColor; valueDot.style.left = px + 'px'; valueDot.style.top = py + 'px'; valueDot.style.display = 'block';
         valueTip.style.display = 'block';
         const w = valueTip.offsetWidth, h = valueTip.offsetHeight;
@@ -5282,19 +5300,6 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         apply(); actionBox.appendChild(btn);
     }
 
-    // 1.47.0 (sheet SN 56.9): the Chart setting. As set: each chart by its C / A switch (as before). Instantaneous: every
-    // signal as samples (a complex trace as its instantaneous form). RMS: voltages and currents (and complex traces) as
-    // the fundamental phasor magnitude, and the hover read-out adds the angle. Frequency, ROCOF and other scalars: samples.
-    function chartSource(ch, idx) {
-        const mode = (document.getElementById('chartValSelect') || {}).value || 'auto', inst = signalData[idx];
-        const asSet = { arr: ch.isComplex && ch.complexData ? ch.complexData.mag : inst, rms: false };
-        if (mode === 'inst') return ch.isComplex && inst && inst.length === timeData.length ? { arr: inst, rms: false } : asSet;
-        if (mode === 'rms') {
-            const vec = /^(V|A)$/.test(sigKind(ch.units)) && !isFreqChannel(idx);
-            if (vec || ch.isComplex) { const ph = ch.complexData || getPhasorForChannel(idx, parseInt(document.getElementById('fftWindowSelect').value) || 1); if (ph && ph.mag) return { arr: ph.mag, rms: true }; }
-        }
-        return asSet;
-    }
     function createChartRow(channel, idx, cleanName) {
         const row = document.createElement('div'); row.className = 'chart-row'; row.id = `row-A-${idx}`;
         if (channel.hidden) row.style.display = 'none';
@@ -5372,12 +5377,12 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         tableSec.appendChild(tableWrapper); row.appendChild(canvasSec); row.appendChild(tableSec); document.getElementById('workspaceContainer').appendChild(row);
         if (isFreq && !channel.isComplex) { fitFreqRows(canvasContainer); requestAnimationFrame(() => fitFreqRows(canvasContainer)); }
 
-        const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const cs = chartSource(channel, idx), sourceArr = cs.arr;
+        const scale = channelScales[idx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = channel.isComplex && channel.complexData ? channel.complexData.mag : signalData[idx];
         for(let i=0; i<timeData.length; i++) chartFormattedData[i] = { x: timeData[i], y: sourceArr[i] / scale };
         const ctx = canvas.getContext('2d'); const minX = savedZoom ? savedZoom.min : timeData[0], maxX = savedZoom ? savedZoom.max : timeData[timeData.length - 1]; const gridCol = getGridColor();
         const yAxisLabel = getAxisLabel(idx);
         const chart = new Chart(ctx, {
-            type: 'line', data: { datasets: [{ label: cleanName, unit: channelMetadata[idx].unit, data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5, phIdx: cs.rms ? idx : undefined }] },
+            type: 'line', data: { datasets: [{ label: cleanName, unit: channelMetadata[idx].unit, data: chartFormattedData, borderColor: defaultColor, borderWidth: 1.5, rmsIdx: !channel.isComplex && !isFreqChannel(idx) ? idx : undefined }] },
             options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, decimation: { enabled: true, algorithm: 'min-max' }, tooltip: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, pinch: { enabled: isPhoneLayout() }, drag: zoomDragOptions(), mode: 'x', onZoomComplete: ({chart}) => syncAxes(chart) }, pan: { enabled: panEnabled(), mode: 'x', onPanStart: rejectScrollPan, onPan: ({chart}) => syncAxes(chart) } } }, scales: { x: { type: 'linear', min: minX, max: maxX, title: { display: true, text: `Time (${timeUnit})`, color: getTextColor() }, grid: { color: gridCol }, ticks: { color: getTextColor(), includeBounds: false, callback: timeTickLabel } }, y: { grid: { color: gridCol }, ticks: { color: getTextColor() }, title: { display: !!yAxisLabel, text: yAxisLabel, color: getTextColor() }, afterFit: (scale) => { scale.width = 75; } } } }, plugins: [cursorRendererPlugin]
         });
         colorPicker.addEventListener('input', (e) => { chart.data.datasets[0].borderColor = e.target.value; titleText.style.color = e.target.value; colorMap[mapKey] = e.target.value; chart.update('none'); });
@@ -5412,9 +5417,9 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const span = document.createElement('span'); span.style.color = col; span.textContent = `${cleanName}`;
             wrapper.appendChild(picker); wrapper.appendChild(span); titleBox.appendChild(wrapper);
             
-            const scale = channelScales[cIdx] || 1; const chartFormattedData = new Array(timeData.length); const cs = chartSource(ch, cIdx), sourceArr = cs.arr;
+            const scale = channelScales[cIdx] || 1; const chartFormattedData = new Array(timeData.length); const sourceArr = ch.isComplex && ch.complexData ? ch.complexData.mag : signalData[cIdx];
             for(let k=0; k<timeData.length; k++) chartFormattedData[k] = { x: timeData[k], y: sourceArr[k] / scale };
-            datasets.push({ label: cleanName, unit: channelMetadata[cIdx].unit, data: chartFormattedData, borderColor: col, borderWidth: 1.5, phIdx: cs.rms ? cIdx : undefined });
+            datasets.push({ label: cleanName, unit: channelMetadata[cIdx].unit, data: chartFormattedData, borderColor: col, borderWidth: 1.5, rmsIdx: !ch.isComplex && !isFreqChannel(cIdx) ? cIdx : undefined });
         });
         
         header.appendChild(titleBox);

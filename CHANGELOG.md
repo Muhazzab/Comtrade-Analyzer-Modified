@@ -2,6 +2,13 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.47.1] - 2026-12-18
+
+### Changed
+- The Chart setting of 1.47.0 (As set / Instantaneous / RMS) is removed again; the C/A switch on each chart stays as it was (Nahid, sheet SN 56.9).
+- Hover read-out: on an instantaneous (A) chart each voltage and current shows its sample value and its true RMS (RMS Win, as in the value tables) side by side, under Inst and RMS headings. Complex (C) traces, frequency and ROCOF keep one value (sheet SN 56.9).
+- Phones: Scale P / S moved from the folded settings to the bar at the bottom of the screen, next to C1 / C2 and the T1 / T2 times (the times now sit in one row under the buttons).
+
 ## [1.47.0] - 2026-12-18
 
 ### Added
