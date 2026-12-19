@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.49.0] - 2026-12-19
+
+### Added
+- View → Signals headsup (under Fault headsup): a card at the bottom right listing only the digital signals that are high at cursor C1, each with the time it went high, and how many of all signals are high. It follows C1 as it moves; × or the menu item closes it.
+
 ## [1.48.0] - 2026-12-19
 
 ### Added
