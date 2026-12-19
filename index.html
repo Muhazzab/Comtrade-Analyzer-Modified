@@ -406,11 +406,11 @@
         @media screen and (max-width: 768px) { #faultSummary { top: 8px; right: 8px; left: 8px; width: auto; max-width: none; } }
         @media print { #faultSummary { display: none !important; } }
         /* 1.49.0: Signals headsup, the digital signals that are high at cursor C1 */
-        #sigHeadsup { position: fixed; bottom: 16px; right: 16px; z-index: 949; width: 320px; max-width: calc(100vw - 32px); max-height: 45vh; display: flex; flex-direction: column; background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); border-left: 4px solid #0ea5e9; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 0.86em; }
-        #sigHeadsup .sh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 6px 12px; border-bottom: 1px solid var(--border-color); }
+        #sigHeadsup { box-sizing: border-box; position: fixed; bottom: 16px; right: 16px; z-index: 949; width: 320px; max-width: calc(100vw - 32px); max-height: 90vh; min-width: 200px; min-height: 90px; display: flex; flex-direction: column; overflow: hidden; resize: both; background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); border-left: 4px solid #0ea5e9; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 0.86em; }
+        #sigHeadsup .sh-head { cursor: move; user-select: none; touch-action: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 6px 12px; border-bottom: 1px solid var(--border-color); }
         #sigHeadsup .sh-head .close-btn { font-size: 1.4em; line-height: 1; padding: 0 4px; }
         #sigHeadsup .sh-sub { color: var(--text-muted); padding: 4px 12px; }
-        #sigHeadsup .sh-list { overflow-y: auto; padding: 0 0 6px; }
+        #sigHeadsup .sh-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 0 6px; }
         #sigHeadsup table { width: 100%; border-collapse: collapse; }
         #sigHeadsup td { padding: 3px 12px; border: 0; vertical-align: top; }
         #sigHeadsup td:first-child { font-weight: 600; color: #22c55e; overflow-wrap: anywhere; }
@@ -1370,7 +1370,7 @@
 <li><b>Open a saved configuration:</b> drop a <code>.json</code> made with <i>Save Configuration</i> together with (or after) the record to get back groups, math traces, colours, cursors and views. A JSON that is not such a configuration, or that was saved for a record with other channels, is not loaded, and a message says why.</li>
 <li><b>Refresh keeps the record:</b> the open record and the view (cursors, zoom, sections, settings) are kept in this browser tab, so a page refresh brings you back to the same place. <b>Home</b> closes the record.</li>
 <li><b>Fault headsup:</b> when a record is opened, a card at the top right gives the fault type, the inception (time of day and ms from the trigger), fault current, faulted voltage, distance (once the line parameters are entered in Fault Analysis) and the faulty loop. Then, each on its own line: <b>Relay trip</b> (inception to the first trip signal), <b>CB opening</b> (trip to breaker open, or to the end of the fault current, marked *), <b>Fault clearing</b> (inception to the end of the fault current) and <b>Autoreclose</b> (dead time from breaker open to the close command, and successful / unsuccessful from the 79 signals or a trip after reclosing; the line is shown only when the autoreclose started or a reclosing happened). Without 79 / breaker signals (or without a breaker-open time) the dead time comes from the analog signals: the line voltage disappears (under 20 %) or the line current stops when the breaker opens, and the voltage (back over 80 %) or current comes back when it recloses; a fault current again after reclosing means unsuccessful. A close signal, voltage or current back within 100 ms of the breaker opening or the line going dead is not taken as a reclosure. Signals are found by channel name; hover a time for its signal. <b>Possible CT saturation</b> is added when it is clear. For a transformer record it shows the transformer verdicts instead. <b>Copy</b> copies it as text; <b>Fault Analysis</b> opens the full results; &times; closes it; <b>View &rarr; Fault headsup</b> (F8) shows it again.</li>
-<li><b>Signals headsup:</b> <b>View &rarr; Signals headsup</b> opens a card at the bottom right that lists only the digital signals that are high at cursor C1, each with the time it went high. It updates as you move C1 back and forth. &times; or the menu item closes it.</li>
+<li><b>Signals headsup:</b> <b>View &rarr; Signals headsup</b> opens a card at the bottom right that lists only the digital signals that are high at cursor C1, each with the time it went high. It updates as you move C1 back and forth. Drag its title bar to move it and its bottom-right corner to resize it; it opens where you left it. &times; or the menu item closes it.</li>
 <li><b>Escape</b> closes the top pop-up and cancels box zoom.</li>
 <li>Every panel title has a small <span class="help-q-demo">?</span> that opens this guide at the part for that panel. The <span class="help-q-demo">?</span> in the header opens the whole guide.</li>
 </ul>
@@ -4243,7 +4243,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.49.0', APP_RELEASE = '19 Dec 2026';
+    const APP_VERSION = '1.49.1', APP_RELEASE = '19 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -4388,9 +4388,27 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     function showSignalsHeadsup() {
         hideSignalsHeadsup(); if (!cfgData || !(cfgData.digitals || []).length) return;
         const el = document.createElement('div'); el.id = 'sigHeadsup';
-        el.innerHTML = '<div class="sh-head"><b>Signals headsup</b><button type="button" class="close-btn" title="Close the signals headsup">&times;</button></div><div class="sh-sub"></div><div class="sh-list"></div>';
+        el.innerHTML = '<div class="sh-head" title="Drag to move; drag the bottom-right corner to resize"><b>Signals headsup</b><button type="button" class="close-btn" title="Close the signals headsup">&times;</button></div><div class="sh-sub"></div><div class="sh-list"></div>';
         el.querySelector('.close-btn').addEventListener('click', hideSignalsHeadsup);
-        document.body.appendChild(el); updateSignalsHeadsup();
+        // 1.49.1: drag the card by its title bar, resize it from the bottom-right corner; place and size are remembered
+        const KEY = 'comtradeAnalyzer.sigHeadsupBox';
+        const save = () => { try { const r = el.getBoundingClientRect(); localStorage.setItem(KEY, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: el.style.height ? r.height : 0 })); } catch (e) {} };
+        const clamp = (x, y) => { const r = el.getBoundingClientRect(); return [Math.min(Math.max(0, x), innerWidth - Math.min(r.width, 80)), Math.min(Math.max(0, y), innerHeight - 40)]; };
+        const place = (x, y) => { [x, y] = clamp(x, y); Object.assign(el.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); };
+        document.body.appendChild(el);
+        try { const b = JSON.parse(localStorage.getItem(KEY) || 'null'); if (b && b.w > 0 && !isPhoneLayout()) { el.style.width = b.w + 'px'; if (b.h > 0) el.style.height = b.h + 'px'; place(b.x, b.y); } } catch (e) {}
+        const head = el.querySelector('.sh-head');
+        head.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button')) return; e.preventDefault();
+            const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; head.setPointerCapture(e.pointerId);
+            const move = (ev) => place(ev.clientX - dx, ev.clientY - dy);
+            const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up); save(); };
+            head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+        });
+        // it stays anchored at the bottom right until it is first moved or resized, then sits at left / top
+        el.addEventListener('pointerdown', () => { if (!el.style.left && !isPhoneLayout()) { const r = el.getBoundingClientRect(); place(r.left, r.top); } }, true);
+        let shT = 0; const shRo = new ResizeObserver(() => { clearTimeout(shT); shT = setTimeout(() => { if (el.isConnected && el.style.left) save(); }, 300); }); shRo.observe(el);
+        updateSignalsHeadsup();
     }
     function updateSignalsHeadsup() {
         const el = document.getElementById('sigHeadsup'); if (!el) return;

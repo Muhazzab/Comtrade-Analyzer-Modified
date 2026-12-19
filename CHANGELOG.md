@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.49.1] - 2026-12-19
+
+### Changed
+- Signals headsup can be moved (drag its title bar) and resized (drag its bottom-right corner); its place and size are remembered in the browser.
+
 ## [1.49.0] - 2026-12-19
 
 ### Added
