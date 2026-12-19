@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.50.1] - 2026-12-19
+
+### Fixed
+- Impedance Analysis: the thicker zone boundary now follows cursor C1. A zone is drawn thick (4.5 px) while the impedance of a shown loop at C1 lies inside it, and thin again when C1 moves out (C2 is used when the C1 points are off). In 1.50.0 it was judged from the whole locus in view, so it did not change as C1 moved.
+
 ## [1.50.0] - 2026-12-19
 
 ### Added

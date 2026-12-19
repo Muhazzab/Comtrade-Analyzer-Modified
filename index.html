@@ -1559,7 +1559,7 @@ Phase-ground:  Z<sub>AG</sub> = Va / (Ia + k0&middot;IN [+ k0M&middot;INp])     
 <li>Click a loop name in the legend to hide or show it. Drag the bottom edge to resize. <b>Table</b> shows or hides the table.</li>
 <li><b>Import RIO</b> (or drop a <code>.rio</code> on the page): draws the zones of a relay test file (Omicron RIO: LINE, LINEP, ARC, ARCP, CIRCLE, MHO, LENS; FAULTLOOP LN / LL / ALL). Phase-ground zones (LN, L-E, PG, AN, BN, CN ...) go on the phase-ground plot only, phase-phase zones (LL, L-L, PP, AB, BC, CA, LLL ...) on the phase-phase plot only, zones for all loops on both; a zone with no FAULTLOOP is placed by its label (for example <i>Z1 PG</i>, <i>Z2 L-L</i>). Secondary zones are converted with the VT/CT ratios of the RIO. Export puts the imported file back out; the bin removes the zones.</li>
 <li><b>Zones</b> opens the zone builder.</li>
-<li><b>Zone entered:</b> when the impedance locus of a shown loop enters a trip zone (anywhere in the time range shown on the charts), that zone's boundary is drawn thicker. Zoom the time axis to a part of the record to see which zones the locus reached there.</li>
+<li><b>Zone entered:</b> while the impedance of a shown loop at cursor C1 lies inside a trip zone, that zone's boundary is drawn thicker. Move C1 through the fault to see the locus enter and leave each zone (with the C1 points switched off, C2 is used).</li>
 </ul>
 </section>
 
@@ -4244,7 +4244,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.50.0', APP_RELEASE = '19 Dec 2026';
+    const APP_VERSION = '1.50.1', APP_RELEASE = '19 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -7346,8 +7346,10 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             const zk0 = !zvState.rio ? 1 : zvState.rio.primary ? (viewS ? 1 / rr : 1) : (viewS ? 1 : rr);
             const zones = rioZones.map(z => Object.assign({ k: zk0 }, z)).concat(zbPlotZones(card).map(z => Object.assign({ k: 1 }, z)));
             const zoneCol = {}; let nCol = 0;
-            // 1.50.0: a trip zone the locus enters (any point of a shown loop inside it, over the time range shown) is drawn with a thicker boundary
-            const locus = loops.flatMap((lp, j) => off.has(lp[0]) ? [] : datasets[j].data.filter(q => isFinite(q.x) && isFinite(q.y)));
+            // 1.50.1: a trip zone is drawn with a thicker boundary while the locus is inside it at cursor C1 (the impedance
+            // point of any shown loop at C1; at C2 when the C1 points are switched off), so it follows C1 as it moves
+            const cHit = show[0] ? 0 : 1;
+            const locus = loops.flatMap((lp, j) => { const z = at[j][cHit]; return off.has(lp[0]) || !z || !isFinite(z[0]) || !isFinite(z[1]) ? [] : [{ x: z[0], y: z[1] }]; });
             const inPoly = (q, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > q.y) !== (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
             card.entered = [];
             zones.forEach(z => {
@@ -7356,7 +7358,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
                 const poly = z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })).filter(q => isFinite(q.x) && isFinite(q.y));
                 const hit = z.trip !== false && !z.dash && !off.has(z.label) && poly.length >= 3 && locus.some(q => inPoly(q, poly));
                 if (hit && !card.entered.includes(z.label)) card.entered.push(z.label);
-                datasets.push({ label: z.label, zone: true, raw: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: z.dash ? 1.3 : hit ? 4 : 1.6, entered: hit, borderDash: z.dash || (z.trip === false ? [5, 4] : []), pointRadius: 0, hidden: off.has(z.label) });
+                datasets.push({ label: z.label, zone: true, raw: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), data: z.pts.map(p => ({ x: p[0] * zk, y: p[1] * zk })), showLine: true, borderColor: col, backgroundColor: col, fill: false, borderWidth: z.dash ? 1.3 : hit ? 4.5 : 1.6, entered: hit, borderDash: z.dash || (z.trip === false ? [5, 4] : []), pointRadius: 0, hidden: off.has(z.label) });
             });
             [[0, 'circle'], [1, 'rectRot']].forEach(([c, ps]) => { if (show[c]) loops.forEach((lp, j) => {
                 const z = at[j][c]; if (!z) return;
