@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.50.0] - 2026-12-19
+
+### Added
+- Impedance Analysis: a distance zone (RIO or zone builder) whose boundary the impedance locus crosses into is drawn with a thicker line (4 px instead of 1.6 px), so the zones the locus entered stand out. It follows the loops shown and the time range shown on the charts; the load characteristic and non-trip zones are left out.
+
 ## [1.49.1] - 2026-12-19
 
 ### Changed
