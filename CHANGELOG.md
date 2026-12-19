@@ -2,6 +2,11 @@
 
 All notable changes to Comtrade Analyzer. Versions follow `MAJOR.MINOR.PATCH`: a new minor number for new features, a new patch number for fixes only.
 
+## [1.48.0] - 2026-12-19
+
+### Added
+- Harmonic View: each bar shows its value (% of the fundamental) at its tip, on screen and in print. A label wider than its bar is turned upright, and the y axis leaves room above the tallest bar.
+
 ## [1.47.1] - 2026-12-18
 
 ### Changed

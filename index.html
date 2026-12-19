@@ -15,7 +15,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bb86fc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 12h-4l-3 9L9 3l-3 9H2'/></svg>">
     
-    <!-- libraries kept with the app (1.44.0, sheet SN 8): no CDN needed; licences in lib/LICENSES.txt -->
+    <!-- libraries kept with the app (1.44.0, sheet SN 8): no CDN needed; licences in lib/LICENSES.txt -->
+
     <script src="lib/chart-4.6.2.umd.min.js"></script>
     <script src="lib/hammer-2.0.8.min.js"></script>
     <script src="lib/chartjs-plugin-zoom-2.0.1.min.js"></script>
@@ -1524,7 +1525,7 @@ X2 = (Xa + a&sup2;&middot;Xb + a&middot;Xc) / 3</span>
 
 <section id="help-harmonic" data-toc="Harmonic View">
 <h2>Harmonic View</h2>
-<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic: one row per signal, the harmonics in columns (on screen and in print). The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
+<p>Harmonic spectrum at cursor C1 for each signal: bars in % of the fundamental with each value printed at the tip of its bar, the THD above the bars, and a table (Table button) with fundamental, DC, THD, I2/I1 and each harmonic: one row per signal, the harmonics in columns (on screen and in print). The window is 1, 2, 4 or 10 cycles; longer windows separate harmonics better.</p>
 <span class="help-f">H<sub>h</sub> = (&radic;2 / N) | &Sigma; x[k]&middot;e<sup>&minus;j h &theta;[k]</sup> |      h = 1 &hellip; 31 (or up to half the sample rate)
 DC = &Sigma; x[k] / N
 THD = &radic;( &Sigma;<sub>h&ge;2</sub> H<sub>h</sub>&sup2; ) / H<sub>1</sub> &times; 100 %</span>
@@ -4225,7 +4226,7 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
     // ---- Automatic fault summary: a card at the top right after a record is opened (not on a refresh or tab
     // switch), from the Fault Analysis calculation with its current settings; Fault Analysis opens the details.
     // version and release date shown in the About footer (keep in step with CHANGELOG.md)
-    const APP_VERSION = '1.47.1', APP_RELEASE = '18 Dec 2026';
+    const APP_VERSION = '1.48.0', APP_RELEASE = '19 Dec 2026';
     document.getElementById('aboutVersion').textContent = APP_VERSION; document.getElementById('aboutDate').textContent = APP_RELEASE;
     function hideFaultSummary() { const el = document.getElementById('faultSummary'); if (el) el.remove(); }
     function faultSummaryData() {
@@ -6553,6 +6554,26 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
         let sq = 0; for (let h = 2; h <= hmax; h++) sq += mag[h] * mag[h];
         return { dc, mag, hmax, thd: mag[1] > 0 ? 100 * Math.sqrt(sq) / mag[1] : NaN };
     }
+    // 1.48.0: the % of the fundamental printed at the tip of every harmonic bar (screen and print). The label is
+    // turned upright (reads bottom to top) when it is wider than the bar, and empty orders get no label.
+    const hvBarLabels = {
+        id: 'hvBarLabels',
+        afterDatasetsDraw(chart) {
+            const c = chart.ctx, area = chart.chartArea, col = chart.options.scales.y.ticks?.color || '#888';
+            const fs = 10; c.save(); c.font = `${fs}px sans-serif`; c.fillStyle = col;
+            chart.data.datasets.forEach((ds, di) => {
+                const meta = chart.getDatasetMeta(di); if (meta.hidden) return;
+                meta.data.forEach((bar, j) => {
+                    const v = ds.data[j]; if (v == null || !isFinite(v)) return;
+                    const t = (v < 10 ? v.toFixed(2) : v.toFixed(1)) + '%', w = c.measureText(t).width, bw = bar.width || 0;
+                    const y = Math.max(area.top, bar.y) - 3;
+                    if (w <= bw + 2) { c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(t, bar.x, y); }
+                    else { c.save(); c.translate(bar.x, Math.max(y, area.top + w)); c.rotate(-Math.PI / 2); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t, 0, 0); c.restore(); }
+                });
+            });
+            c.restore();
+        }
+    };
     function createHarmonicViewRow(groupedChannels) {
         createAnalysisSection(hvState, 'Harmonic View', analysisCardList(groupedChannels, i => !cfgData.analogs[i].isComplex && !isFreqChannel(i)), (card, el) => {
             // hide icon at the right of the card title: takes this chart out of the Show selection
@@ -6628,10 +6649,10 @@ ${ev.length ? `<h2>Sequence of events${ev.length > 500 ? ' (first 500)' : ''}</h
             }));
             if (!card.bar) {
                 card.bar = new Chart(card.barCanvas.getContext('2d'), {
-                    type: 'bar', data: { labels, datasets },
-                    options: { responsive: true, maintainAspectRatio: false, animation: false,
+                    type: 'bar', data: { labels, datasets }, plugins: [hvBarLabels],
+                    options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { top: 6 } },
                         plugins: { legend: { display: true, labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true, callbacks: { label: (c) => `${c.dataset.label}: ${fmtP(c.parsed.y)} %` } }, decimation: { enabled: false }, zoom: { zoom: { wheel: { enabled: false }, drag: { enabled: false }, pinch: { enabled: false } }, pan: { enabled: false } } },
-                        scales: { x: { title: { display: true, text: 'Harmonic order' } }, y: { beginAtZero: true, suggestedMax: 5, title: { display: true, text: '% of fundamental' } } } }
+                        scales: { x: { title: { display: true, text: 'Harmonic order' } }, y: { beginAtZero: true, suggestedMax: 5, grace: '18%', title: { display: true, text: '% of fundamental' } } } }
                 });
             } else { card.bar.data.labels = labels; card.bar.data.datasets = datasets; }
             const o = card.bar.options; o.scales.x.ticks = { color: txt }; o.scales.y.ticks = { color: txt }; o.scales.x.grid = { color: grid }; o.scales.y.grid = { color: grid };
